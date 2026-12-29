@@ -166,10 +166,10 @@ export class World {
     E('Auenheim', 'Talheim', 'land', [[-3700, -400], [-3450, -1000], [-3550, -1550]], 'L 1200');
     E('Talheim', 'see', 'land', [[-2950, -2500], [-2650, -2800]], 'Seestraße'); E('see', 'Waldhausen', 'land', [[-1550, -3030], [-950, -2900], [-500, -3000], [0, -2820]], 'Seestraße');
     // Kreisstraßen und Stadtrand
-    E(out(28), 'NE', 'stadt', [[1300, -950]], 'Industriestraße', { rural: 1 }); E('NE', 'gew1', 'stadt', [[1560, -1050]], 'Industriestraße', { rural: 1, ind: 1 }); E('gew1', 'gew2', 'stadt', [[1890, -1180]], 'Hafenstraße', { rural: 1, ind: 1 }); E('gew2', 'NE', 'stadt', [[1620, -1500], [1400, -1400]], 'Werkstraße', { rural: 1, ind: 1 });
+    E(out(28), 'NE', 'stadt', [[1300, -950]], 'Industriestraße', { rural: 1 }); E('NE', 'gew1', 'stadt', [[1560, -1050]], 'Industriestraße', { rural: 1, ind: 1 }); E('gew1', 'gew2', 'stadt', [[1890, -1180]], 'Hafenstraße', { rural: 1, ind: 1 }); E('gew2', 'NE', 'stadt', [[1812, -1548], [1716, -1590], [1660, -1552], [1604, -1462], [1530, -1360], [1430, -1262]], 'Werkstraße', { rural: 1, ind: 1 });
     E('gew2', 'Steinach', 'kreis', [[2150, -1800], [2400, -2250]], 'K 7001'); E('E1', 'gew1', 'kreis', [[1800, -320], [1820, -640]], 'K 7002');
     E(out(4), 'SE', 'stadt', [[1110, 1070]], 'Südostallee', { rural: 1 }); E('SE', 'race', 'kreis', [[1500, 1330], [1850, 1400]], 'Am Motodrom'); E('SE', 'S1', 'kreis', [[1080, 1400], [620, 1630]], 'K 7003'); E('race', 'sued', 'kreis', [[2420, 1900], [2000, 2350]], 'K 7004'); E('SE', 'E1', 'kreis', [[1450, 820], [1640, 400]], 'K 7005');
-    E(out(12), 'SW', 'stadt', [[-1110, 1240]], 'Flussstraße', { rural: 1 }); E('SW', 'S1', 'kreis', [[-800, 1640], [-350, 1665]], 'K 7006'); E('SW', 'ried', 'kreis', [[-1550, 1610]], 'K 7006'); E('ried', 'Fischbach', 'kreis', [[-2100, 2200], [-2450, 2700]], 'K 7006'); E('ried', 'W1', 'kreis', [[-1900, 1200], [-1750, 600]], 'K 7007');
+    E(out(12), 'SW', 'stadt', [[-1110, 1240]], 'Flussstraße', { rural: 1 }); E('SW', 'S1', 'kreis', [[-800, 1640], [-350, 1665]], 'K 7006'); E('SW', 'ried', 'kreis', [[-1550, 1610]], 'K 7006'); E('ried', 'Fischbach', 'kreis', [[-2100, 2200], [-2450, 2700]], 'K 7006'); E('ried', 'W1', 'kreis', [[-2000, 1640], [-1980, 1535], [-1884, 1462], [-1838, 1360], [-1800, 1120], [-1750, 600]], 'K 7007');
     E(out(20), 'NW', 'stadt', [[-1075, -1220]], 'Klinikstraße', { rural: 1 }); E('NW', 'N0', 'kreis', [[-700, -1560], [-300, -1540]], 'K 7008'); E('NW', 'W1', 'kreis', [[-1480, -1200], [-1700, -800], [-1790, -350]], 'K 7009');
     // Feldwege: hängen an Landstraßen, enden im Feld oder verbinden Orte
     const F = (a, b, mid) => { const A = this.splitAt(...a), B = b.length === 2 ? this.splitAt(...b) : this.node(b[0], b[1], { end: 1 }); this.edge(A, B, 'feld', spline([[A.x, A.z], ...mid, [B.x, B.z]], 10), { name: 'Feldweg' }); };
@@ -240,7 +240,7 @@ export class World {
         this.edge(a, nd, 'ramp', inP, { name: 'Ausfahrt ' + c.as, exit: 1 }); this.edge(nd, b, 'ramp', outP, { name: 'Auffahrt ' + name, entry: 1 });
       }
     }
-    for (const c of cross) this.crossings.push({ x: c.x, z: c.z, i: c.k + c.u, hw: c.e.T.hw, e: c.e.id, mid });
+    for (const c of cross) { const p = c.e.p, pl = []; let b = 0, bd = 1e9; p.forEach((q, i) => { const d = Math.hypot(q[0] - c.x, q[1] - c.z); if (d < bd) { bd = d; b = i; } }); for (const s of [-1, 1]) for (let i = s < 0 ? b : b + 1; i >= 0 && i < p.length && Math.hypot(p[i][0] - c.x, p[i][1] - c.z) < 90; i += s) s < 0 ? pl.unshift(p[i]) : pl.push(p[i]); this.crossings.push({ x: c.x, z: c.z, i: c.k + c.u, hw: c.e.T.hw, w: c.e.T.hw + 2.7, pl, mid, up }); } // pl: Achse der unterführten Straße, w: halbe lichte Weite
   }
 
   // ---- Kreuzungen: Fahrbahnränder verschneiden, Vorrang festlegen
@@ -346,7 +346,23 @@ export class World {
   heights(ci, cj) {
     const k = cj * 64 + ci; let g = this.hc.get(k); if (g) return g;
     if (this.hc.size > 260) { let i = 0; for (const q of this.hc.keys()) { this.hc.delete(q); if (++i > 60) break; } }
-    g = new Float32Array((GN + 1) * (GN + 1)); const x0 = -HALF + ci * CH, z0 = -HALF + cj * CH; for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) g[j * (GN + 1) + i] = this.T(x0 + i * CELL, z0 + j * CELL); this.hc.set(k, g); return g;
+    g = new Float32Array((GN + 1) * (GN + 1)); const x0 = -HALF + ci * CH, z0 = -HALF + cj * CH; for (let j = 0; j <= GN; j++) for (let i = 0; i <= GN; i++) g[j * (GN + 1) + i] = this.T(x0 + i * CELL, z0 + j * CELL); if (this.segs) this.senke(g, 1, this.proben(ci, cj), 0.05); this.hc.set(k, g); return g;
+  }
+  // Fahrbahnen, Gehwege und Kreuzungsflächen eines Kartenstücks als Punkte (x, z, Höhe); das Gelände muss überall darunter bleiben
+  proben(ci, cj) {
+    const K = cj * 64 + ci; if (this.pbK === K) return this.pb; const R = 4 * CELL, x0 = -HALF + ci * CH, z0 = -HALF + cj * CH, L = [], st = this.pbS = (this.pbS || 0) + 1, dl = CELL * 0.45, J = new Set(), rein = (x, z) => x > x0 - R && z > z0 - R && x < x0 + CH + R && z < z0 + CH + R;
+    for (let b = Math.floor((z0 - R) / SEG); b <= Math.floor((z0 + CH + R) / SEG); b++) for (let a = Math.floor((x0 - R) / SEG); a <= Math.floor((x0 + CH + R) / SEG); a++) { const c = this.cells.get(b * 4096 + a); if (!c) continue; for (const n of c.j) J.add(n);
+      for (const g of c.s) { if (g.pb === st || g.tun) continue; g.pb = st; const T = g.e.T, l = Math.sqrt(g.L2), n = Math.max(1, Math.ceil(l / dl)), ux = g.dx / l, uz = g.dz / l, wr = T.hw + (g.e.city ? 0 : gehweg(T, 1)) + 0.4, wl = T.hw + (g.e.city ? 0 : gehweg(T, -1)) + 0.4, m = Math.max(2, Math.ceil((wr + wl) / (CELL * 0.35)));
+        for (let i = 0; i <= n; i++) { const t = i / n, X = g.ax + g.dx * t, Z = g.az + g.dz * t; if (!rein(X, Z)) continue; for (let j = 0; j <= m; j++) { const o = -wl + (wl + wr) * j / m, x = X - uz * o, z = Z + ux * o; L.push(x, z, g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : this.S(x, z) + Math.max(0, g.y0 + (g.y1 - g.y0) * t)); } } } }
+    for (const n of J) { if (!n.poly || !rein(n.x, n.z)) continue; const e = CELL * 0.4; for (let z = n.z - n.R; z <= n.z + n.R; z += e) for (let x = n.x - n.R; x <= n.x + n.R; x += e) if (this.inPoly(n.poly, x, z)) L.push(x, z, this.S(x, z)); }
+    this.pbK = K; return this.pb = Float32Array.from(L, (v, i) => i % 3 === 0 ? (v - x0) / CELL : i % 3 === 1 ? (v - z0) / CELL : v);
+  }
+  // Geländeraster (Schrittweite st Zellen) so absenken, dass kein Dreieck über eine Fahrbahn ragt
+  senke(g, st, P, luft) {
+    const N = GN / st, n = N + 1; let offen = true; for (let r = 0; r < 7 && offen; r++) { offen = false; const ende = r === 6;
+      for (let q = 0; q < P.length; q += 3) { const u = P[q] / st, v = P[q + 1] / st, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= N || j >= N) continue; const a = u - i, b = v - j, k = j * n + i, o = a + b < 1, k0 = o ? k : k + n + 1, k1 = o ? k + 1 : k + n, k2 = o ? k + n : k + 1, w1 = o ? a : 1 - a, w2 = o ? b : 1 - b, w0 = 1 - w1 - w2, d = w0 * g[k0] + w1 * g[k1] + w2 * g[k2] - P[q + 2] + luft; if (d <= 0) continue;
+        if (ende) { g[k0] -= d; g[k1] -= d; g[k2] -= d; continue; } if (d > 0.01) offen = true; const f = d / (w0 * w0 + w1 * w1 + w2 * w2); g[k0] -= f * w0; g[k1] -= f * w1; g[k2] -= f * w2; } }
+    return g;
   }
   ground(x, z, o) {
     const u = clamp((x + HALF) / CELL, 0, NC * GN - 0.001), v = clamp((z + HALF) / CELL, 0, NC * GN - 0.001), ii = u | 0, jj = v | 0, ci = ii / GN | 0, cj = jj / GN | 0, i = ii - ci * GN, j = jj - cj * GN, a = u - ii, b = v - jj, g = this.heights(ci, cj), k = j * (GN + 1) + i;
@@ -382,8 +398,10 @@ export class World {
     if (mat >= 0 && best > h) { this.S(x, z, o); o.h = best; o.mat = mat; return o; }
     o.h = h; o.mat = h < this.waterLevel - 0.15 ? M.water : o.ny < 0.80 ? M.rock : M.grass; if (ORT && this.cls(x, z) === 4) o.mat = M.asphalt; else if (ORT && this.nass && this.nass(x, z)) o.mat = M.water; else if (this.isField(x, z)) o.mat = !ORT && h < 0 ? o.mat : M.dirt; return o;
   }
-  underSpan(x, z) { for (const c of this.crossings) if (Math.abs(x - c.x) + Math.abs(z - c.z) < 60) { if (!c.dir) { c.dir = this.crossDir(c); } const dx = x - c.x, dz = z - c.z; if (Math.abs(dx * c.dir[0] + dz * c.dir[1]) < c.span) return true; } return false; }
-  crossDir(c) { const m0 = c.mid || this.abMid, n = m0.length, i = Math.floor(c.i), a = m0[i % n], b = m0[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]); c.span = c.hw + 5; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }
+  underSpan(x, z) { return !!this.unter(x, z, 0); }
+  // Unterführung an dieser Stelle: Abstand zur Achse der unteren Straße kleiner als die halbe lichte Weite
+  unter(x, z, rand) { for (const c of this.crossings) if (Math.abs(x - c.x) + Math.abs(z - c.z) < 90 && this.achsAbstand(c, x, z) < c.w + rand) return c; return null; }
+  achsAbstand(c, x, z) { let b = 1e9; const p = c.pl; for (let i = 1; i < p.length; i++) { const a = p[i - 1], dx = p[i][0] - a[0], dz = p[i][1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z)); } return b; }
   isField(x, z) { if (this.roadDist(x, z) < 6 || this.inCity(x, z)) return false; const f = this.field(x, z); return f.k === 1 && this.forest(x, z) < 0.2; }
   field(x, z) { // Flurstücke: verzerrtes Raster, k: 0 Wiese, 1 Acker, 2 Getreide, 3 Raps
     const u = x + 40 * noise(x / 300, z / 300), v = z + 40 * noise(x / 300 + 9, z / 300), a = 0.35, ca = Math.cos(a), sa = Math.sin(a), p = Math.floor((u * ca - v * sa) / 210), q = Math.floor((u * sa + v * ca) / 130), h = hash2(p, q); return { k: h < 0.50 ? 0 : h < 0.70 ? 1 : h < 0.91 ? 2 : 3, h: hash2(p + 91, q) };
@@ -417,6 +435,7 @@ export class World {
     for (const g of c.s) { if (g.e === e || g.e.type === 'bahn' || g.tun || e && e.type === 'auto' && g.e.type === 'feld') continue; const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1), d = Math.hypot(px - g.dx * t, pz - g.dz * t); if (d > g.e.T.hw + rand) continue; const h = g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : this.S(g.ax + g.dx * t, g.az + g.dz * t) + g.y0 + (g.y1 - g.y0) * t; if (Math.abs(h - y) < 1.7) return 1; }
     return 0;
   }
+  amDamm(x, z) { const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); if (c) for (const g of c.s) { const y = Math.max(g.y0, g.y1); if (y < 0.05) continue; const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1); if (Math.hypot(px - g.dx * t, pz - g.dz * t) < g.e.T.hw + 3 + 1.6 * y) return true; } return !!this.unter(x, z, 2.5); }
   unterBruecke(x, z) { const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); if (c) for (const g of c.s) { const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1); if (Math.hypot(px - g.dx * t, pz - g.dz * t) < g.e.T.hw + 1.5 && (g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : this.S(x, z) + g.y0 + (g.y1 - g.y0) * t) > this.S(x, z) + 2.5) return true; } return false; }
   placeAt(x, z) { for (const p of PLACES) if (p.city ? umriss(x, z) < 25 : Math.hypot(x - p.x, z - p.z) < p.r) return p; return null; }
   limitAt(e, x, z) { // km/h, 0 = ohne Beschränkung

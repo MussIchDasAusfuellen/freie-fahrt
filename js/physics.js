@@ -509,7 +509,7 @@ export class Vehicle {
         this.events.push({ t: 'crash', dv: Math.min(5, 1 + dv * 3), kind: 'prop' }); return;
       }
     }
-    this.flach = c.r === undefined; this.contact(b, rx, ry, rz, h.nx, 0, h.nz, h.d, c.im ? c : null, this.units.length > 1 ? 0.02 : 0.12, c.rail ? 0.25 : 0.42, dt, c.rail ? 'rail' : 'wall');
+    this.flach = c.r === undefined; this.contact(b, rx, ry, rz, h.nx, 0, h.nz, h.d, c.im ? c : null, this.units.length > 1 ? 0.02 : 0.12, c.rail && !c.mauer ? 0.25 : 0.42, dt, c.rail && !c.mauer ? 'rail' : 'wall');
   }
   // Stoß mit Reibung, optional gegen bewegliches Fahrzeug m (ebene Bewegung)
   contact(b, rx, ry, rz, nx, ny, nz, depth, m, e, mu, dt, kind) {

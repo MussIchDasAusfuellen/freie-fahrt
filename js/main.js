@@ -1,4 +1,5 @@
 // Freie Fahrt – Spielablauf
+import { symbol } from './symbole.js';
 import * as THREE from './three.js';
 import { clamp, lerp, smooth } from './util.js';
 import { VEHICLES, SURF } from './vehicles.js';
@@ -24,7 +25,7 @@ import { Traffic, Rules } from './traffic.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Hud, buildMenu } from './hud.js';
-export const VERSION = '5.2';
+export const VERSION = '5.3';
 const $ = i => document.getElementById(i), coarse = matchMedia('(pointer:coarse)').matches, P = new URLSearchParams(location.search);
 
 const QUAL = {
@@ -92,7 +93,7 @@ async function vorwaermen(pg) {
     bild.render(cam, sky, model);
   } catch (e) { console.warn('Vorbereitung:', e.message); } for (const [o, v, f, n] of alt) { o.visible = v; o.frustumCulled = f; if (n === 0) o.count = 0; } scene.remove(extra); g.dispose(); bild.neu = true; await idle();
 }
-function carCards() { const c = $('cars'); c.textContent = ''; for (const v of VEHICLES) { const b = document.createElement('button'); b.className = 'car'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', v.id === cfg.car); b.textContent = v.name; const s = document.createElement('small'); s.textContent = v.sub; b.append(s); b.onclick = () => { if (veh) swap(v.id); else { cfg.car = v.id; save(); } carCards(); }; c.append(b); } }
+function carCards() { const c = $('cars'), L = c.children; if (L.length !== VEHICLES.length) { c.textContent = ''; for (const v of VEHICLES) { const b = document.createElement('button'); b.className = 'car'; b.dataset.id = v.id; b.title = v.name; b.setAttribute('role', 'radio'); b.setAttribute('aria-label', v.name); b.innerHTML = symbol(v.id); b.onclick = () => { if (veh) swap(v.id); else { cfg.car = v.id; save(); } carCards(); }; c.append(b); } } for (const b of L) b.setAttribute('aria-checked', b.dataset.id === cfg.car); $('carN').textContent = (VEHICLES.find(v => v.id === cfg.car) || VEHICLES[0]).name; }
 async function start() { if (started) return; started = true; $('start').hidden = true; $('hud').hidden = false; document.body.classList.add('play'); const d = document.documentElement; if (coarse) { try { await (d.requestFullscreen || d.webkitRequestFullscreen || (() => {})).call(d); } catch (e) { /* iPhone ohne Vollbild */ } try { await screen.orientation.lock('landscape'); } catch (e) { /* nicht unterstützt */ } } sound.spec = spec(); sound.setVol(cfg.vol); sound.start().catch(() => {}); try { navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) { /* egal */ } resize(); running = true; }
 $('go').addEventListener('click', start);
 
