@@ -3,7 +3,7 @@
 Open-World-Fahrsimulation im Browser. Elf Fahrzeuge, zwei Welten, Verkehr, Fußgänger, Tageszeit und Wetter. Läuft auf Smartphone, Tablet und Computer ohne Installation.
 
 - **Falkenstadt:** erfundene deutsche Stadt mit Umland, Autobahn, Bergen, Seen und Rennstrecke (9,2 × 9,2 km)
-- **Schwaikheim:** Nachbildung der Gemeinde bei Stuttgart aus amtlichen Geodaten des Landes Baden-Württemberg (4,1 × 4,1 km): 6.775 Gebäude mit echten Dachformen und Höhen, Straßen mit Fahrbahn- und Gehwegbreiten aus dem Liegenschaftskataster, Kreisverkehre, B 14 mit Rampen und Brücken, Bahnstrecke mit Tunnel, Bäche, Teiche, Fußwege, Sportplätze, Stromleitungen und 79.197 Bäume mit gemessener Höhe
+- **Schwaikheim:** Nachbildung der Gemeinde bei Stuttgart aus amtlichen Geodaten des Landes Baden-Württemberg (4,1 × 4,1 km): 6.782 Gebäude mit echten Dachformen und Höhen, Dachfarben aus dem Luftbild, 1.334 gemessenen Gauben und 1.889 Schornsteinen, Straßen mit Fahrbahn- und Gehwegbreiten aus dem Liegenschaftskataster, Kreisverkehre, B 14 mit Rampen und Brücken, Bahnstrecke mit Tunnel, Bäche, Teiche, Fußwege, Sportplätze, Stromleitungen und 79.197 Bäume mit gemessener Höhe
 
 **Spielen:** https://mussichdasausfuellen.github.io/freie-fahrt/
 
@@ -76,6 +76,8 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/audio.js`, `js/engine-worklet.js` | Klang |
 | `js/input.js`, `js/hud.js`, `js/main.js`, `js/daten.js` | Steuerung, Anzeigen, Ablauf, Laden |
 | `data/schwaikheim`, `data/foto`, `data/ton` | Geodaten, Texturen, Klänge |
+
+In Schwaikheim lädt das Spiel ab der Grafikstufe „Mittel“ das amtliche Luftbild mit 20 cm Auflösung rund um das Fahrzeug nach (`js/luftbild.js`), und zwar direkt vom Kartendienst des Landes. Es liegt auf dem Boden und auf den Dächern. Abschalten: Menü, „Grafik und Ton“, „Feines Luftbild“. Ohne Netz bleibt das gespeicherte Bild mit 1 m Auflösung.
 
 Welt direkt öffnen: `?welt=schwaikheim` oder `?welt=falkenstadt`
 

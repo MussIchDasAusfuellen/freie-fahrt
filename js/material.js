@@ -4,7 +4,7 @@ import { LI, DI, detTable } from './textures.js';
 import { ORT, HALF } from './world.js';
 
 export const U = {
-  uAtlas: { value: null }, uDet: { value: null }, uOrtho: { value: null }, uKl: { value: null }, uEnv: { value: null }, uEnvOn: { value: 0 }, uEnvMip: { value: 6 }, uWet: { value: 0 }, uSnow: { value: 0 }, uIce: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uWinLit: { value: 0.4 }, uRain: { value: 0 },
+  uAtlas: { value: null }, uDet: { value: null }, uOrtho: { value: null }, uKl: { value: null }, uDop: { value: null }, uDopA: { value: new THREE.Vector4(0, 0, 1, 0) }, uDopM: { value: new THREE.Vector3(0, 0, 0) }, uEnv: { value: null }, uEnvOn: { value: 0 }, uEnvMip: { value: 6 }, uWet: { value: 0 }, uSnow: { value: 0 }, uIce: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uWinLit: { value: 0.4 }, uRain: { value: 0 },
   uZen: { value: new THREE.Color(0.2, 0.4, 0.8) }, uHor: { value: new THREE.Color(0.7, 0.8, 0.9) }, uGndC: { value: new THREE.Color(0.2, 0.2, 0.18) },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uCity: { value: 0 }, uWin: { value: new THREE.Vector4(0, 0, 0, 0) }, uCloud: { value: 0.3 }, uLampK: { value: 0 },
 };
@@ -12,6 +12,8 @@ export const LUFT = `vec3 luft(vec3 c){ c=pow(c,vec3(1.32))*1.06*vec3(1.07,1.,.8
 export const COMMON = LUFT + /* glsl */`
 
 uniform float uWet,uSnow,uIce,uNight,uTime,uWinLit,uCity,uCloud,uRain,uLampK; uniform vec3 uZen,uHor,uGndC,uSunDir,uSunCol; uniform vec4 uWin;
+uniform sampler2D uDop; uniform vec4 uDopA; uniform vec3 uDopM;
+vec4 fein(vec2 p){ vec4 c=texture(uDop,(p-uDopA.xy)*uDopA.z); vec2 d=abs(p-uDopM.xy); c.rgb/=max(c.a,.01); c.a=smoothstep(.5,.96,c.a)*uDopM.z*smoothstep(uDopA.w,uDopA.w*.84,max(d.x,d.y)); return c; } // feines Luftbild rund um das Fahrzeug
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
 vec3 skyEnv(vec3 d,float r){
@@ -73,12 +75,15 @@ const WEATHER = `
 `;
 const LAMP = `totalEmissiveRadiance+=diffuseColor.rgb*vTint.a*uNight*vec3(1.25,.90,.55)*2.3;`;
 
+// Echte Dachfläche aus dem Luftbild: Sonnenstand der Aufnahme herausgerechnet, Ziegelrelief bleibt erhalten
+const DACH = `if(abs(vAux.z-5.)<.5){ vec4 fo=fein(vWP.xz); if(fo.a>.004){ vec3 l=fo.rgb*vec3(1.05,1.,.90)/clamp(.385+.652*vWN.y-.400*vWN.x+.519*vWN.z,.42,1.6); l.g=max(l.g,min(l.r,l.b)*.98); l=pow(l,vec3(1.15))*1.12; float m=dot(l,vec3(.3,.59,.11)); l=max(mix(vec3(m),l,1.25),0.); l*=(min(m,.34)+max(m-.34,0.)*.38)/max(m,.01); vec3 zm=textureLod(uAtlas,vec3(vAuv,vAux.x),7.).rgb; float td=dot(tx.rgb,vec3(.333))/max(dot(zm,vec3(.333)),.02); float pv=smoothstep(1.02,1.35,l.b/max(l.r,.008))*(1.-smoothstep(.09,.20,m)); diffuseColor.rgb=mix(diffuseColor.rgb,l*mix(clamp(mix(1.,td,.75),.5,1.55),1.,pv),fo.a); rgh=mix(rgh,.30,pv*fo.a); } }`;
+
 export function makeMaterials(hi, det) {
   const M = {}; det = hi && det;
   const staticMap = `
     vec4 tx=texture(uAtlas,vec3(vAuv,vAux.x)); float glass=1.-tx.a; float road=mod(vAux.w,2.); float rgh=.88;
     ${det ? DETMAP + ' tx.rgb*=mix(dLu*dAo,1.,glass);' + (ORT ? ` { float gl=step(abs(vAux.x-${LI.gras}.),.1)+step(abs(vAux.x-${LI.wiese}.),.1); if(gl>.5){ vec3 oo=luft(textureLod(uOrtho,(vWP.xz+${HALF}.)/${2 * HALF}.,2.5).rgb); float ol=dot(oo,vec3(.3,.59,.11)); ol=mix(ol,.105,.55); oo=mix(oo,vec3(.100,.135,.038)*ol/.115,.62); tx.rgb=mix(tx.rgb,oo*clamp(dot(tx.rgb,vec3(.33))/.085,.6,1.3)*.86,.8); } }` : '') + ' vN2=normalize(mix(vN2,vWN,glass)); if(road>.5&&road<1.5){ float mv=vns(vWP.xz*.07)*.6+vns(vWP.xz*.31)*.4; tx.rgb=mix(tx.rgb,vec3(dot(tx.rgb,vec3(.33))),.5)*(1.28+.40*mv); rgh=.93-.12*dLu; }' : ''}
-    diffuseColor.rgb*=tx.rgb*mix(vTint.rgb,vec3(1.),glass); rgh=mix(rgh,.07,glass); bool nas=vAux.z>3.5; if(nas){ float t=uTime*.7; vec2 q=vWP.xz; vec2 g=vec2(vns(q*2.3+vec2(t,t*.6))-vns(q*2.3+vec2(.35,0.)+vec2(t,t*.6)),vns(q*2.3+vec2(t,t*.6))-vns(q*2.3+vec2(0.,.35)+vec2(t,t*.6)))+.5*vec2(vns(q*6.1-t)-vns(q*6.1+vec2(.3,0.)-t),vns(q*6.1-t)-vns(q*6.1+vec2(0.,.3)-t)); ${det ? 'vN2=normalize(vec3(g.x*.55,1.,g.y*.55));' : ''} diffuseColor.rgb=mix(vec3(.030,.040,.026),vec3(.075,.080,.050),vns(q*1.3)); glass=.0; rgh=.05; } if(vAux.w>1.5) rgh=mix(.42,.07,glass);
+    diffuseColor.rgb*=tx.rgb*mix(vTint.rgb,vec3(1.),glass); rgh=mix(rgh,.07,glass); bool nas=abs(vAux.z-4.)<.5; ${ORT ? DACH : ''} if(nas){ float t=uTime*.7; vec2 q=vWP.xz; vec2 g=vec2(vns(q*2.3+vec2(t,t*.6))-vns(q*2.3+vec2(.35,0.)+vec2(t,t*.6)),vns(q*2.3+vec2(t,t*.6))-vns(q*2.3+vec2(0.,.35)+vec2(t,t*.6)))+.5*vec2(vns(q*6.1-t)-vns(q*6.1+vec2(.3,0.)-t),vns(q*6.1-t)-vns(q*6.1+vec2(0.,.3)-t)); ${det ? 'vN2=normalize(vec3(g.x*.55,1.,g.y*.55));' : ''} diffuseColor.rgb=mix(vec3(.030,.040,.026),vec3(.075,.080,.050),vns(q*1.3)); glass=.0; rgh=.05; } if(vAux.w>1.5) rgh=mix(.42,.07,glass);
     ${WEATHER}
     #ifndef STANDARD
       diffuseColor.rgb+=glass*skyEnv(reflect(normalize(vWP-cameraPosition),vWN),.1)*.42*(1.-uNight*.7); if(road>.5) diffuseColor.rgb+=skyEnv(reflect(normalize(vWP-cameraPosition),vec3(0,1,0)),.2)*(uWet*.16+pud*.35)*up;
@@ -86,7 +91,7 @@ export function makeMaterials(hi, det) {
   const staticEmi = `
     ${LAMP}
     if(vAux.z>.5&&vAux.z<1.5) totalEmissiveRadiance+=vec3(1.,.80,.52)*uNight*3.2; if(vAux.z>1.5&&vAux.z<2.5) totalEmissiveRadiance+=diffuseColor.rgb*.6*uNight;
-    if(glass>.3&&uNight>.01){ vec2 cl=floor(vAuv); float q=h21(cl+vAux.y*7.13); float on=vAux.z>3.5?0.:vAux.z>2.5?1.:step(1.-uWinLit,q); vec3 wc=mix(vec3(1.,.70,.38),vec3(.80,.90,1.),step(.72,fract(q*7.7))); vec2 f=fract(vAuv); totalEmissiveRadiance+=glass*on*wc*uNight*(.35+.75*fract(q*13.))*(.72+.5*vns(vAuv*vec2(5.,7.))*step(.25,f.y)); }`;
+    if(glass>.3&&uNight>.01){ vec2 cl=floor(vAuv); float q=h21(cl+vAux.y*7.13); float on=vAux.z>3.5&&vAux.z<6.5?0.:vAux.z>2.5?1.:step(1.-uWinLit,q); vec3 wc=mix(vec3(1.,.70,.38),vec3(.80,.90,1.),step(.72,fract(q*7.7))); vec2 f=fract(vAuv); totalEmissiveRadiance+=glass*on*wc*uNight*(.35+.75*fract(q*13.))*(.72+.5*vns(vAuv*vec2(5.,7.))*step(.25,f.y)); }`;
   const so = { key: 'st' + (det ? 'd' : ''), det, normal: det ? 'if(gl_FrontFacing) normal=normalize((viewMatrix*vec4(vN2,0.)).xyz);' : '', map: staticMap, emi: staticEmi, metal: 'metalnessFactor=glass*.62*(1.-road); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.58,.64),glass*.5*(1.-road)); roughnessFactor=rgh;' };
   M.world = base(Std(hi, {}), so);
   M.decal = base(Std(hi, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), so);
@@ -105,11 +110,12 @@ export function makeMaterials(hi, det) {
     { vec2 g=(p+${HALF}.)*.5-.5+(vec2(vns(p*.9),vns(p*.9+31.))-.5)*.5; vec2 f=fract(g); ivec2 b=ivec2(floor(g)); for(int k=0;k<4;k++){ ivec2 o=ivec2(k&1,k>>1); float a=(o.x==1?f.x:1.-f.x)*(o.y==1?f.y:1.-f.y); int c=int(texelFetch(uKl,clamp(b+o,ivec2(0),ivec2(2047)),0).r*255.+.5)&15; if(c==1||c==2) w.y+=a; else if(c==3) w.z+=a; else if(c==4||c==11||c==7||c==9||c==10){ w.w+=a; if(c==11) v.x+=a; else if(c==7) v.y+=a; else if(c==9) v.z+=a; else if(c==10) v.w+=a; } else w.x+=a; } }
     v/=max(w.w,1e-3); w=pow(w,vec4(3.5)); w/=w.x+w.y+w.z+w.w+1e-4; ${TDETAIL}
     vec2 ou=(p+${HALF}.)/${2 * HALF}.; vec3 c=luft(texture2D(uOrtho,ou).rgb), cb=luft(textureLod(uOrtho,ou,3.2).rgb); float nr=clamp(1.2-ds*.011,0.,1.), lb=dot(cb,vec3(.3,.59,.11)), cl=dot(c,vec3(.3,.59,.11));
+    vec4 fo=fein(p); fo.g=max(fo.g,min(fo.r,fo.b)*.99); vec3 fc=luft(fo.rgb), dr=mix(vec3(1.),clamp(fc/max(cb,vec3(.012)),.45,1.9),fo.a); float gruen=mix(1.,smoothstep(.015,.075,(2.*fc.g-fc.r-fc.b)/(fc.r+fc.g+fc.b+.02)),fo.a); c=mix(c,fc,fo.a); // Einzelheiten aus dem 20-cm-Bild
     float m1=vns(p*.045)*.6+vns(p*.17)*.4; vec3 g1=texture(uAtlas,vec3(p*.52,${LI.gras}.)).rgb, g2=texture(uAtlas,vec3(p*.23,${LI.wiese}.)).rgb; vec3 g=mix(g1,g2,.35+.45*smoothstep(.35,.7,m1))*mix(vec3(.86,.94,.72),vec3(1.22,1.10,.92),m1); g*=clamp(lb/.085,.62,1.45)*mix(vec3(1.),clamp(cb/max(lb,.02),.6,1.5),.45);
-    vec3 cd=mix(c,g,w.x*nr*.86);
-    if(w.y>.02) cd=mix(cd,mix(texture(uAtlas,vec3(p.yx*.16,${LI.acker}.)).rgb,g2*1.05,smoothstep(.0,.05,cb.g-cb.r+.012))*clamp(lb/.12,.55,1.5),w.y*nr*.6);
+    g*=mix(vec3(1.),dr,.72); vec3 cd=mix(c,g,w.x*nr*mix(.86,.80*gruen,fo.a));
+    if(w.y>.02) cd=mix(cd,mix(texture(uAtlas,vec3(p.yx*.16,${LI.acker}.)).rgb,g2*1.05,smoothstep(.0,.05,cb.g-cb.r+.012))*clamp(lb/.12,.55,1.5)*mix(vec3(1.),dr,.6),w.y*nr*mix(.6,.5,fo.a));
     if(w.z>.02) cd=mix(cd,texture(uAtlas,vec3(p*.24,${LI.wald}.)).rgb*.9,w.z*.85);
-    if(w.w>.02){ vec3 pf=texture(uAtlas,vec3(p*.42,${LI.pflaster}.)).rgb*vec3(1.02,.99,.95), as=texture(uAtlas,vec3(p*.156,${LI.asphalt}.)).rgb, sc=texture(uAtlas,vec3(p*.4,${LI.schotter}.)).rgb; vec3 h=mix(pf,as,max(v.x,smoothstep(.52,.6,vns(p*.021+5.)))); h=mix(h,sc,v.y); h=mix(h,vec3(.30,.115,.055)*(.8+.4*e),v.z); h=mix(h,vec3(.24,.065,.05)*(.9+.2*e),v.w); h*=mix(clamp(lb/.16,.7,1.35),1.,max(v.z,v.w)); cd=mix(cd,h,w.w*nr*.88); }
+    if(w.w>.02){ vec3 pf=texture(uAtlas,vec3(p*.42,${LI.pflaster}.)).rgb*vec3(1.02,.99,.95), as=texture(uAtlas,vec3(p*.156,${LI.asphalt}.)).rgb, sc=texture(uAtlas,vec3(p*.4,${LI.schotter}.)).rgb; vec3 h=mix(pf,as,max(v.x,smoothstep(.52,.6,vns(p*.021+5.)))); h=mix(h,sc,v.y); h=mix(h,vec3(.30,.115,.055)*(.8+.4*e),v.z); h=mix(h,vec3(.24,.065,.05)*(.9+.2*e),v.w); h*=mix(clamp(lb/.16,.7,1.35),1.,max(v.z,v.w)); h*=mix(vec3(1.),clamp(dr,.72,1.6),.8); cd=mix(cd,h,w.w*nr*mix(.88,.62,fo.a)); }
     diffuseColor.rgb*=cd*tL*(.80+.26*vns(p*.22)+.14*vns(p*1.3)); float rgh=.95; float road=0.; ${WEATHER}` : `
     vec2 p=vWP.xz; vN2=normalize(vWN); vec4 w=vSp; float e=vns(p*.55)*.5+vns(p*2.1)*.5; w=max(w-.0,0.)*(.6+.8*vec4(e,1.-e,e,1.-e)); w=pow(w,vec4(1.6)); w/=w.x+w.y+w.z+w.w+1e-4; ${TDETAIL}
     vec3 c=vec3(0.); float mc=vns(p*.021)*.6+vns(p*.09)*.4;
