@@ -2,11 +2,11 @@
 import * as THREE from './three.js';
 import { LI, DI, detTable } from './textures.js';
 import { ORT, HALF } from './world.js';
-import { FAS_V, FAS_VM, FAS_F } from './fassade.js';
+import { FAS_V, FAS_VM, FAS_F, tabelle } from './fassade.js';
 import { DYN, BAUM, BAUMLAGE, WAGEN, stromMat } from './strom.js';
 
 export const U = {
-  uAtlas: { value: null }, uDet: { value: null }, uOrtho: { value: null }, uKl: { value: null }, uDop: { value: null }, uDopA: { value: new THREE.Vector4(0, 0, 1, 0) }, uDopM: { value: new THREE.Vector3(0, 0, 0) }, uEnv: { value: null }, uEnvOn: { value: 0 }, uEnvMip: { value: 6 }, uWet: { value: 0 }, uSnow: { value: 0 }, uIce: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uWinLit: { value: 0.4 }, uRain: { value: 0 },
+  uAtlas: { value: null }, uDet: { value: null }, uTab: { value: null }, uOrtho: { value: null }, uKl: { value: null }, uDop: { value: null }, uDopA: { value: new THREE.Vector4(0, 0, 1, 0) }, uDopM: { value: new THREE.Vector3(0, 0, 0) }, uEnv: { value: null }, uEnvOn: { value: 0 }, uEnvMip: { value: 6 }, uWet: { value: 0 }, uSnow: { value: 0 }, uIce: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uWinLit: { value: 0.4 }, uRain: { value: 0 },
   uZen: { value: new THREE.Color(0.2, 0.4, 0.8) }, uHor: { value: new THREE.Color(0.7, 0.8, 0.9) }, uGndC: { value: new THREE.Color(0.2, 0.2, 0.18) },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uCity: { value: 0 }, uWin: { value: new THREE.Vector4(0, 0, 0, 0) }, uCloud: { value: 0.3 }, uLampK: { value: 0 }, uWolk: { value: null }, uWolk2: { value: null }, uWolkF: { value: 0 }, uWolkAn: { value: 0 }, uMip: { value: 0 },
 };
@@ -42,13 +42,12 @@ const ENV = `#include <lights_fragment_maps>
 #endif`;
 
 // Relief und Körnung aus dem Detailstapel; liefert vN2 (Weltnormale) und dL (Helligkeit)
-const TB = detTable(), DETAIL = `
+const DETAIL = `
 uniform sampler2DArray uDet;
-const vec3 DT[${TB.length}]=vec3[${TB.length}](${TB.map(t => `vec3(${t.map(v => v.toFixed(4)).join(',')})`).join(',')});
 vec3 detN(vec4 t,float k,vec3 N,vec3 T,vec3 B){ vec2 q=(t.rg*2.-1.)*k; return normalize(N+T*q.x+B*q.y); }
 `;
 const DETMAP = `
-    vec3 vN2=normalize(vWN); float dLu=1.,dAo=1.; { vec3 dt=DT[int(vAux.x+.5)]; if(abs(vAux.z-8.)<.5) dt=vec3(${DI.backstein}.,.56,1.1); float ds=length(vWP-cameraPosition),df=clamp(1.25-ds*.014,0.,1.);
+    vec3 vN2=normalize(vWN); float dLu=1.,dAo=1.; { vec3 dt=vDt; float ds=length(vWP-cameraPosition),df=clamp(1.25-ds*.014,0.,1.);
       if(dt.z>0.){ vec3 T,B; vec2 q; if(dt.y<0.){ q=vAuv; vec3 p1=dFdx(vWP),p2=dFdy(vWP); vec2 u1=dFdx(vAuv),u2=dFdy(vAuv); float sg=sign(u1.x*u2.y-u2.x*u1.y); T=normalize(p1*u2.y-p2*u1.y+1e-7)*sg; B=normalize(p1*u2.x-p2*u1.x+1e-7)*sg; }
         else if(abs(vN2.y)>.55){ q=vWP.xz*dt.y; T=vec3(1.,0.,0.); B=vec3(0.,0.,-1.); } else { vec2 h=normalize(vN2.xz+1e-5); q=vec2(dot(vWP.xz,vec2(-h.y,h.x)),-vWP.y)*dt.y; T=vec3(-h.y,0.,h.x); B=vec3(0.,1.,0.); }
         vec4 dd=texture(uDet,vec3(q,dt.x),uMip); vN2=detN(dd,dt.z*df,vN2,T,B); dLu=mix(1.,dd.b*2.,.75*df); dAo=mix(1.,.55+.45*dd.a,df); } }`;
@@ -75,8 +74,11 @@ export function base(mat, o) {
     if (o.id) s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\n gl_FragColor.a=' + o.id + ';');
     if (o.after) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', o.after + '\n#include <opaque_fragment>');
   };
-  mat.customProgramCacheKey = () => o.key + (mat.isMeshLambertMaterial ? 'L' : 'S'); return mat;
+  mat.customProgramCacheKey = () => o.key + (mat.isMeshLambertMaterial ? 'L' : 'S'); mat.userData.rang = RANG[o.key.slice(0, 2)] ?? 4; return mat;
 }
+// Zeichenreihenfolge: was vorn steht und viel verdeckt, kommt zuerst; große Flächen, die meist verdeckt sind, zuletzt
+const RANG = { au: 0, pt: 0, st: 2, fg: 3, lf: 4, gr: 5, fn: 6, te: 8, fa: 9, lr: 10, ft: 11 };
+export const reihe = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder || (a.material.userData.rang ?? 5) - (b.material.userData.rang ?? 5) || a.material.id - b.material.id || a.z - b.z || a.id - b.id;
 const Std = (hi, p) => hi ? new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...p }) : new THREE.MeshLambertMaterial(p);
 
 // Wetter auf Bodenflächen; road > 0.5: Fahrbahn
@@ -98,7 +100,7 @@ const LAMP = `totalEmissiveRadiance+=diffuseColor.rgb*vTint.a*uNight*vec3(1.25,.
 const DACH = `if(abs(vAux.z-5.)<.5){ vec4 fo=fein(vWP.xz); if(fo.a>.004){ vec3 l=fo.rgb*vec3(1.05,1.,.90)/clamp(.385+.652*vWN.y-.400*vWN.x+.519*vWN.z,.42,1.6); l.g=max(l.g,min(l.r,l.b)*.98); l=pow(l,vec3(1.15))*1.12; float m=dot(l,vec3(.3,.59,.11)); l=max(mix(vec3(m),l,1.25),0.); l*=(min(m,.34)+max(m-.34,0.)*.38)/max(m,.01); vec3 zm=textureLod(uAtlas,vec3(vAuv,vAux.x),7.).rgb; float td=dot(tx.rgb,vec3(.333))/max(dot(zm,vec3(.333)),.02); float pv=smoothstep(1.02,1.35,l.b/max(l.r,.008))*(1.-smoothstep(.09,.20,m)); diffuseColor.rgb=mix(diffuseColor.rgb,l*mix(clamp(mix(1.,td,.75),.5,1.55),1.,pv),fo.a); rgh=mix(rgh,.30,pv*fo.a); } }`;
 
 export function makeMaterials(hi, det) {
-  const M = {}; det = hi && det;
+  const M = {}; det = hi && det; U.uTab.value = tabelle(detTable());
   const staticMap = `
     vec4 tx=texture(uAtlas,vec3(vAuv,vAux.x),uMip); float glass=1.-tx.a; float road=mod(vAux.w,2.); float rgh=.88;
     ${det ? DETMAP + ' tx.rgb*=mix(dLu*dAo,1.,glass);' + (ORT ? ` { float gl=step(abs(vAux.x-${LI.gras}.),.1)+step(abs(vAux.x-${LI.wiese}.),.1); if(gl>.5){ vec3 oo=luft(textureLod(uOrtho,(vWP.xz+${HALF}.)/${2 * HALF}.,2.5).rgb); float ol=dot(oo,vec3(.3,.59,.11)); ol=mix(ol,.105,.55); oo=mix(oo,vec3(.100,.135,.038)*ol/.115,.62); tx.rgb=mix(tx.rgb,oo*clamp(dot(tx.rgb,vec3(.33))/.085,.6,1.3)*.86,.8); } }` : '') + ' vN2=normalize(mix(vN2,vWN,glass)); if(road>.5&&road<1.5){ float mv=vns(vWP.xz*.07)*.6+vns(vWP.xz*.31)*.4; float ri=vns(vWP.xz*.9)*.6+vns(vWP.xz*2.9)*.4; tx.rgb=mix(tx.rgb,vec3(dot(tx.rgb,vec3(.33))),.6)*(1.12+.46*mv)*(.93+.14*ri)*vec3(1.02,1.,.97); rgh=.90-.16*dLu-.08*mv; }' : ''}

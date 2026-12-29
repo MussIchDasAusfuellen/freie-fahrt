@@ -1,6 +1,7 @@
 // Fassaden mit Tiefe: Fenster sitzen in der Wand, dahinter Rahmen, Rollläden, Vorhänge und eingerichtete Räume.
 // Alles entsteht je Bildpunkt aus dem Blickstrahl; Maße der Fenster wie in der Fassadenzeichnung (textures.js, 512er Raster).
-import { LAYERS, LI } from './textures.js';
+import * as THREE from './three.js';
+import { LAYERS, LI, DI } from './textures.js';
 
 // Fenster x, y, Breite, Höhe | Spalten, Oberlicht (Anteil), Rahmen (m), Laibung (m) | Jochbreite, Geschosshöhe (m), Art (0 Wohnen, 1 Büro, 2 Laden, 3 Glasfront), Wiederholung je Joch
 const F = {
@@ -8,13 +9,16 @@ const F = {
   balkon: [60, 90, 392, 330, 3, 0, 0.07, 0.14, 4.2, 2.9, 0, 1], platte: [110, 130, 292, 220, 2, 0, 0.07, 0.12, 3.4, 2.9, 0, 1], buero: [12, 154, 488, 254, 1, 0, 0.05, 0.16, 1.6, 3.5, 1, 2], haus: [150, 130, 212, 226, 2, 0, 0.07, 0.16, 3.3, 2.9, 0, 1],
   dorf: [142, 128, 228, 222, 2, 0, 0.075, 0.17, 3.25, 2.75, 0, 1], dorf2: [176, 118, 160, 236, 2, 0, 0.07, 0.15, 3.25, 2.75, 0, 1], laden: [28, 104, 456, 344, 3, 0, 0.055, 0.12, 4.2, 3.2, 2, 1], glas: [4, 36, 504, 476, 1, 0, 0.045, 0.07, 1.5, 3.6, 3, 2], glas2: [8, 90, 496, 422, 1, 0, 0.05, 0.16, 1.2, 3.6, 3, 3],
 };
-const v4 = a => `vec4(${a.map(v => (+v).toFixed(5)).join(',')})`, K = Object.keys(F).map(n => [LI[n], F[n]]);
-const tab = f => `vec4[${K.length}](${K.map(k => v4(f(k[1]))).join(',')})`;
-export const FAS_V = `flat varying vec4 vFw,vFk,vFs;
-const vec4 FA[${K.length}]=${tab(f => [f[0] / 512, f[1] / 512, (f[0] + f[2]) / 512, (f[1] + f[3]) / 512])}; const vec4 FB[${K.length}]=${tab(f => f.slice(4, 8))}; const vec4 FC[${K.length}]=${tab(f => f.slice(8, 12))};
-const int FI[${LAYERS.length}]=int[${LAYERS.length}](${LAYERS.map((n, i) => K.findIndex(k => k[0] === i)).join(',')});\n`;
-export const FAS_VM = ` { int fi=FI[int(aux.x+.5)]; if(fi>=0){ vFw=FA[fi]; vFk=FB[fi]; vFs=FC[fi]; } else { vFw=vec4(0.); vFk=vec4(0.); vFs=vec4(1.); } }`;
-export const FAS_F = `flat varying vec4 vFw,vFk,vFs; float fG=0.,fSonne=1.; vec3 fL=vec3(0.);
+// Tabelle je Bodenart/Wandart: drei Zeilen Fenstermaße, eine Zeile Oberflächenrelief. Als Textur, weil Konstantenfelder im
+// Shader auf Intel-Grafik die Rechenzeit der ganzen Fläche fast verdoppeln.
+export function tabelle(DT) {
+  const n = LAYERS.length, a = new Float32Array(n * 4 * 4); for (let i = 0; i < n; i++) { a[(2 * n + i) * 4] = a[(2 * n + i) * 4 + 1] = a[(2 * n + i) * 4 + 2] = a[(2 * n + i) * 4 + 3] = 1; a.set(DT[i], (3 * n + i) * 4); }
+  for (const k in F) { const f = F[k], i = LI[k]; a.set([f[0] / 512, f[1] / 512, (f[0] + f[2]) / 512, (f[1] + f[3]) / 512], i * 4); a.set(f.slice(4, 8), (n + i) * 4); a.set(f.slice(8, 12), (2 * n + i) * 4); }
+  const t = new THREE.DataTexture(a, n, 4, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t;
+}
+export const FAS_V = `flat varying vec4 vFw,vFk,vFs; flat varying vec3 vDt; uniform highp sampler2D uTab;\n`;
+export const FAS_VM = ` { int li=int(aux.x+.5); vFw=texelFetch(uTab,ivec2(li,0),0); vFk=texelFetch(uTab,ivec2(li,1),0); vFs=texelFetch(uTab,ivec2(li,2),0); vDt=abs(aux.z-8.)<.5?vec3(${DI.backstein}.,.56,1.1):texelFetch(uTab,ivec2(li,3),0).xyz; }`;
+export const FAS_F = `flat varying vec4 vFw,vFk,vFs; flat varying vec3 vDt; float fG=0.,fSonne=1.; vec3 fL=vec3(0.);
 vec3 raum(vec2 q,vec2 pm,vec2 S,float sd,float art,float hell,out float an){ // Zimmer hinter dem Fenster: Rückwand, Seiten, Decke, Boden
   float Dp=art>1.5&&art<2.5?5.5:art>.5?7.:3.8+1.6*h21(vec2(sd,3.)); vec2 e=(step(vec2(0.),pm)-q)/(abs(pm)+1e-4)*sign(pm+1e-6); float t=min(Dp,min(e.x,e.y)); vec3 h=vec3(q+pm*t,t); float r0=h21(vec2(sd,1.7)),r1=h21(vec2(sd,5.1)),r2=h21(vec2(sd,9.3));
   vec3 wand=mix(mix(vec3(.62,.56,.46),vec3(.70,.70,.66),r0),mix(vec3(.40,.47,.50),vec3(.58,.40,.28),r1),step(.72,r2)); vec3 c;

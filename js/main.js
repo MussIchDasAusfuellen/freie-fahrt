@@ -7,7 +7,7 @@ import { World, HALF, PAD, ORT, WELT } from './world.js';
 import { Schwaikheim } from './schwaikheim.js';
 import { load as datei } from './daten.js';
 import { buildTextures, loadPhotos, detailTexture, DET } from './textures.js';
-import { makeMaterials, U } from './material.js';
+import { makeMaterials, reihe, U } from './material.js';
 import { Chunks, farWorld } from './chunks.js';
 import { Trees, Gras, blattTextur } from './pflanzen.js';
 import { Bild } from './bild.js';
@@ -42,7 +42,7 @@ if (!QUAL[cfg.q]) { const m = navigator.deviceMemory || (coarse ? 3 : 8), n = na
 const Q = { ...QUAL[cfg.q] }; Q.cars = Math.round(Q.cars * cfg.dens);
 
 const canvas = $('view'); let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.aa && !Q.post, powerPreference: 'high-performance', preserveDrawingBuffer: P.has('test') }); } catch (e) { $('goT').textContent = 'Keine 3D-Grafik verfügbar'; setTimeout(() => { $('hint').textContent = 'Dieser Browser kann WebGL 2 nicht öffnen. Bitte einen aktuellen Chrome, Edge, Firefox oder Safari (ab iOS 15) verwenden.'; }, 50); throw e; }
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = Q.shadow > 0; renderer.shadowMap.type = cfg.q === 'hoch' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = true;
+renderer.setOpaqueSort(reihe); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = Q.shadow > 0; renderer.shadowMap.type = cfg.q === 'hoch' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = true;
 const S = { aoL: 0, stab: 0, probe: 0, decke: 0, blink: 0, light: 0, bl: 0 }; const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.35, 13000); let pr = Math.min(window.devicePixelRatio || 1, Q.pr), prMax = pr, pa = pr; const flaeche = () => { if (!Q.post) return; pa = Math.min(window.devicePixelRatio || 1, Q.pr, Math.sqrt(Q.flaeche / (innerWidth * innerHeight))); prMax = pa; pr = Math.min(pr, pa); }; flaeche(); if (Q.post) pr = pa * Q.start; // pa: Ausgabe, pr: Berechnung
 const post = () => S.bild ? S.bild.post : Q.post, resize = () => { const w = innerWidth, h = innerHeight; flaeche(); renderer.setPixelRatio(post() ? pa : pr); renderer.setSize(w, h, false); if (S.bild) { S.bild.sk = pr / pa; S.bild.groesse(); } cam.aspect = w / h; S.vo = null; cam.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
 
