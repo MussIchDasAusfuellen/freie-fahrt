@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Freie Fahrt</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#15181b">
+<meta name="description" content="Open-World-Fahrsimulation im Browser: Kleinwagen, Sportwagen, Geländewagen, Gelenkbus und Sattelzug">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+
+<div id="hud" hidden>
+  <div id="nav">
+    <canvas id="mini" width="240" height="240" role="button" aria-label="Karte öffnen"></canvas>
+    <div id="where"><b id="street">–</b><span id="town"></span><span id="clock"></span></div>
+  </div>
+  <div id="limit" aria-label="Tempolimit"><span></span></div>
+  <div id="msgs" aria-live="polite"></div>
+  <div id="top">
+    <button id="bCar" aria-label="Fahrzeug wechseln"><svg viewBox="0 0 24 24"><path d="M3 15v-3l2-5q.4-1 1.500-1h8q1 0 1.700 1L19 11l2 1.200V15h-2.200M8.800 15h6.400M7 17a2 2 0 100-4 2 2 0 000 4zm10 0a2 2 0 100-4 2 2 0 000 4zM5 11h13"/></svg><i>Fahrzeug</i></button>
+    <button id="bCam" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 11l7-4v10l-7-4"/></svg><i>Kamera</i></button>
+    <button id="bLight" aria-label="Licht"><svg viewBox="0 0 24 24"><path d="M13 5q-7 0-7 7t7 7zM16 7l5-1M16 12h5M16 17l5 1"/></svg><i id="lightT">Auto</i></button>
+    <button id="bReset" aria-label="Zurücksetzen und reparieren"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 112 5M5 20v-5h5"/></svg><i id="resetT">Zurück</i></button>
+    <button id="bMenu" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><i>Menü</i></button>
+  </div>
+  <canvas id="tele" width="460" height="240" hidden></canvas>
+  <canvas id="dash" width="600" height="300"></canvas>
+  <div id="touch">
+    <div id="steer"><div id="knob"></div></div>
+    <div id="stL" class="stb" hidden>◀</div><div id="stR" class="stb" hidden>▶</div>
+    <div id="side">
+      <button id="bIL" aria-label="Blinker links">◀</button><button id="bIR" aria-label="Blinker rechts">▶</button>
+      <button id="bHorn">Hupe</button><button id="bLock" hidden>Sperren</button>
+    </div>
+    <div id="gears" hidden><button id="bUp">+</button><button id="bDn">−</button></div>
+    <button id="bHand">Hand&shy;bremse</button>
+    <div id="pedals"><div id="pB"><s></s><i>Bremse</i></div><div id="pG"><s></s><i>Gas</i></div></div>
+  </div>
+</div>
+
+<div id="turn"><p>Dreh dein Gerät ins Querformat.</p></div>
+
+<section id="start">
+  <div class="sign"><h1>Freie Fahrt</h1><p>Falkenstadt und Umgebung</p></div>
+  <div id="welten" role="radiogroup" aria-label="Welt"><button role="radio" data-w="falkenstadt">Falkenstadt<small>Erfundene Stadt, Autobahn, Berge</small></button><button role="radio" data-w="schwaikheim">Schwaikheim<small>Nach amtlichen Karten</small></button></div>
+  <div id="cars" role="radiogroup" aria-label="Fahrzeug"></div>
+  <button id="go" disabled><span id="goT">Welt wird gebaut …</span><em id="bar"></em></button>
+  <p id="hint">Touch, Bluetooth-Controller oder Tastatur. Mit Kopfhörern klingt der Motor besser.</p>
+</section>
+
+<section id="menu" hidden>
+  <header><nav id="tabs"><button data-t="tCar">Fahrzeug</button><button data-t="tMap">Karte</button><button data-t="tSky">Wetter und Zeit</button><button data-t="tCtl">Steuerung</button><button data-t="tGfx">Grafik und Ton</button><button data-t="tRule">Verkehrsregeln</button></nav><button id="close" aria-label="Menü schließen">Weiterfahren</button></header>
+  <div id="body">
+    <div id="tCar"></div>
+    <div id="tMap"><canvas id="big" width="1100" height="1100"></canvas><div id="places"></div></div>
+    <div id="tSky"></div><div id="tCtl"></div><div id="tGfx"></div><div id="tRule"></div>
+  </div>
+</section>
+<script type="module" src="js/main.js"></script>
+<script>window.addEventListener('error',function(e){var h=document.getElementById('hint');if(h&&!window.FF)h.textContent='Fehler beim Laden: '+(e.message||'Datei nicht erreichbar')+'. Bitte Seite neu laden oder einen aktuellen Browser verwenden.'},true);</script>
+</body>
+</html>
