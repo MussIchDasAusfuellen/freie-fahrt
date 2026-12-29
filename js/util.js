@@ -45,4 +45,4 @@ export function curve(tab, x) {
   }
   return tab[tab.length - 1][1];
 }
-export const fmt = (v, d = 0) => v.toFixed(d).replace('.', ',');
+export const fmt = (v, d = 0) => (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d).replace('.', ',');
