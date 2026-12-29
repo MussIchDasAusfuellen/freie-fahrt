@@ -6,7 +6,7 @@ export class Bild {
   constructor(r, scene, q) {
     this.r = r; this.s = scene; this.q = q; const ok = r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float'), hf = ok ? THREE.HalfFloatType : THREE.UnsignedByteType; this.hf = hf; this.f = 0;
     if (q.shadow) { r.shadowMap.autoUpdate = false; }
-    if (q.env) { this.cube = new THREE.WebGLCubeRenderTarget(q.env, { type: hf, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); this.cc = new THREE.CubeCamera(0.4, 900, this.cube); this.cc.coordinateSystem = null; this.leer = new THREE.WebGLCubeRenderTarget(1).texture; U.uEnv.value = this.leer; U.uEnvMip.value = Math.log2(q.env); }
+    if (q.env) { this.cube = new THREE.WebGLCubeRenderTarget(q.env, { type: hf, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); this.cc = new THREE.CubeCamera(0.4, q.envT ? 380 : 900, this.cube); this.cc.coordinateSystem = null; this.leer = new THREE.WebGLCubeRenderTarget(1).texture; U.uEnv.value = this.leer; U.uEnvMip.value = Math.log2(q.env); }
     this.post = q.post && ok ? 1 : 0; this.sk = 0.7; this.n = 0; if (this.post) this.aufbau();
   }
   umgebung(model, p) { // je Bild eine Würfelseite, Fahrzeug ausgeblendet
