@@ -71,7 +71,7 @@ export function makeMaterials(hi, det) {
   const M = {}; det = hi && det;
   const staticMap = `
     vec4 tx=texture(uAtlas,vec3(vAuv,vAux.x)); float glass=1.-tx.a; float road=mod(vAux.w,2.); float rgh=.88;
-    ${det ? DETMAP + ' tx.rgb*=mix(dLu*dAo,1.,glass);' + (ORT ? ` { float gl=step(abs(vAux.x-${LI.gras}.),.1)+step(abs(vAux.x-${LI.wiese}.),.1); if(gl>.5){ vec3 oo=luft(textureLod(uOrtho,(vWP.xz+${HALF}.)/${2 * HALF}.,2.5).rgb); float ol=dot(oo,vec3(.3,.59,.11)); oo=mix(oo,vec3(.105,.135,.045)*ol/.115,.45); tx.rgb=mix(tx.rgb,oo*clamp(dot(tx.rgb,vec3(.33))/.072,.7,1.5),.8); } }` : '') + ' vN2=normalize(mix(vN2,vWN,glass)); if(road>.5&&road<1.5){ float mv=vns(vWP.xz*.07)*.6+vns(vWP.xz*.31)*.4; tx.rgb*=.86+.28*mv; rgh=.93-.12*dLu; }' : ''}
+    ${det ? DETMAP + ' tx.rgb*=mix(dLu*dAo,1.,glass);' + (ORT ? ` { float gl=step(abs(vAux.x-${LI.gras}.),.1)+step(abs(vAux.x-${LI.wiese}.),.1); if(gl>.5){ vec3 oo=luft(textureLod(uOrtho,(vWP.xz+${HALF}.)/${2 * HALF}.,2.5).rgb); float ol=dot(oo,vec3(.3,.59,.11)); ol=mix(ol,.105,.55); oo=mix(oo,vec3(.100,.135,.038)*ol/.115,.62); tx.rgb=mix(tx.rgb,oo*clamp(dot(tx.rgb,vec3(.33))/.085,.6,1.3)*.86,.8); } }` : '') + ' vN2=normalize(mix(vN2,vWN,glass)); if(road>.5&&road<1.5){ float mv=vns(vWP.xz*.07)*.6+vns(vWP.xz*.31)*.4; tx.rgb*=.86+.28*mv; rgh=.93-.12*dLu; }' : ''}
     diffuseColor.rgb*=tx.rgb*mix(vTint.rgb,vec3(1.),glass); rgh=mix(rgh,.07,glass); if(vAux.w>1.5) rgh=mix(.42,.07,glass);
     ${WEATHER}
     #ifndef STANDARD
