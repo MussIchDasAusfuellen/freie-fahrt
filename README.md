@@ -3,7 +3,7 @@
 Open-World-Fahrsimulation im Browser. Zwölf Fahrzeuge, zwei Welten, Verkehr, Fußgänger, Tageszeit und Wetter. Läuft auf Smartphone, Tablet und Computer ohne Installation.
 
 - **Falkenstadt:** erfundene deutsche Großstadt (Stadtkern 2,8 km Durchmesser, rund 1.000 Kreuzungen und 7.800 Gebäude) mit Altstadt, Bankenviertel, Gründerzeitvierteln, Siedlungen und Gewerbe, durchzogen von einem S-förmigen Fluss mit elf Brücken; dazu acht gewachsene Dörfer, Autobahn, Berge, Seen und eine abgesperrte Rennstrecke (9,2 × 9,2 km). Fernzüge, S-Bahnen und Straßenbahnen verbinden die Orte mit der Hauptstadt
-- **Schwaikheim:** Nachbildung der Gemeinde bei Stuttgart aus amtlichen Geodaten des Landes Baden-Württemberg (4,1 × 4,1 km): 6.782 Gebäude mit echten Dachformen und Höhen, Dachfarben aus dem Luftbild, 1.334 gemessenen Gauben und 1.889 Schornsteinen, Straßen mit Fahrbahn- und Gehwegbreiten aus dem Liegenschaftskataster, Kreisverkehre, B 14 mit Rampen und Brücken, Bahnstrecke mit Tunnel und S-Bahn-Betrieb (S3 Backnang–Stuttgart), Bäche, Teiche, Fußwege, Sportplätze, Stromleitungen und 79.197 Bäume mit gemessener Höhe
+- **Schwaikheim und Winnenden:** Nachbildung aus amtlichen Geodaten des Landes Baden-Württemberg (6,4 × 4,1 km) mit Schwaikheim, der Kernstadt Winnenden samt Schelmenholz und dem dazwischen liegenden Leutenbach, ohne die Winnender Teilorte: 17.774 Gebäude mit echten Dachformen und Höhen, Dachfarben aus dem Luftbild, 2.329 gemessenen Gauben und 3.420 Schornsteinen, Straßen mit Fahrbahn- und Gehwegbreiten aus dem Liegenschaftskataster, Kreisverkehre, B 14 mit Rampen, Talbrücke und dem 1,1 km langen, durchfahrbaren Tunnel Leutenbach, Bahnstrecke mit Tunnel und S-Bahn-Betrieb (S3 Backnang–Stuttgart), Bäche, Teiche, Fußwege, Sportplätze, Weinberge, Stromleitungen und rund 124.000 Bäume und Büsche mit gemessener Höhe
 
 **Spielen:** https://mussichdasausfuellen.github.io/freie-fahrt/
 
@@ -55,9 +55,9 @@ Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Kla
 ## Bahn
 
 - **Falkenstadt:** zweigleisige Hauptstrecke von Kartenrand zu Kartenrand über Talheim, Falkenstadt West, Hauptbahnhof, Motodrom und Seedorf, dazu ein Ast über Seeheim nach Fischbach. Darauf fahren Fernzüge, die Linien S1 und S2 und Güterzüge. Zwei Straßenbahnlinien (Waldhausen – Hauptbahnhof, Auenheim – Birkenau) führen durch die Stadt, dort im Straßenraum, außerhalb auf eigenem Rasengleis
-- **Schwaikheim:** S3 zwischen Backnang und Stuttgart, ein Regionalzug und ein Güterzug auf der amtlichen Trasse
-- Die Züge halten an den Bahnsteigen, warten auf Gegenzüge vor eingleisigen Stellen, schließen Bahnübergänge und werfen Licht. Straßenbahnen haben an Ampeln Vorrang. Autos und Lkw des Verkehrs halten an Schranken und Haltestellen
-- Bahnübergang bei Rotlicht überfahren kostet ein Bußgeld, ein Zusammenstoß zählt wie ein Unfall
+- **Schwaikheim und Winnenden:** S3 zwischen Backnang und Stuttgart mit Halt in beiden Bahnhöfen, ein Regionalzug und ein Güterzug auf der amtlichen Trasse
+- Die Züge halten an den Bahnsteigen, schließen Bahnübergänge und werfen Licht. Straßenbahnen haben an Ampeln Vorrang. Autos und Lkw des Verkehrs halten an Schranken und Haltestellen
+- Bahnübergang bei Rotlicht überfahren kostet ein Bußgeld, ein Zusammenstoß mit einem Zug beschädigt das Auto
 - Alle Züge sind eigene Entwürfe ohne Marken (`js/gleise.js`, `js/bahnbau.js`, `js/zugmodell.js`, `js/zuege.js`)
 
 ## Welt laden
@@ -94,6 +94,7 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/pflanzen.js` | Bäume, Fernbilder, Gras |
 | `js/leben.js` | Fußgänger |
 | `js/gleise.js`, `js/bahnbau.js` | Trassen, Bahnhöfe, Bahnübergänge, Straßenbahngleise |
+| `js/tunnel.js` | Straßentunnel der B 14 |
 | `js/zugmodell.js`, `js/zuege.js` | Züge und Fahrbetrieb |
 | `js/textures.js`, `js/material.js`, `js/bild.js` | Oberflächen, Shader, Spiegelungen, Bildnachbearbeitung |
 | `js/auto.js` | Fahrzeugmodelle aus Dateien, Lack, Verformung |
@@ -114,7 +115,8 @@ Welt direkt öffnen: `?welt=schwaikheim` oder `?welt=falkenstadt`
 
 | Inhalt | Quelle | Lizenz |
 |---|---|---|
-| Schwaikheim: Geländemodell DGM1, 3D-Gebäude LoD2, Basis-DLM, ALKIS, Oberflächenmodell, Luftbild | LGL-BW (2026), www.lgl-bw.de, bearbeitet | [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0) |
+| Schwaikheim und Winnenden: Geländemodell DGM1, 3D-Gebäude LoD2, Basis-DLM, ALKIS, Oberflächenmodell, Luftbild | LGL-BW (2026), www.lgl-bw.de, bearbeitet | [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0) |
+| Winnenden und Leutenbach: Achsen von Straßen, Wegen, Bahn und Bächen (basemap.de Web Vektor) | © basemap.de / BKG (2026), Datenquellen: GeoBasis-DE, bearbeitet | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) |
 | Sportcoupé | [Generic Sport Coupé Car](https://sketchfab.com/3d-models/820a13c4831c41959ce75e6c2014e882), Márcio Meireles, bearbeitet | CC BY 4.0 |
 | Gelenkbus, Reisebus, Sattelzug, Kipper, Lkw im Verkehr | eigene Modelle, mit eigenem Werkzeug gerechnet | – |
 | Limousine | [Generic Sedan Car](https://sketchfab.com/3d-models/58c33766470d46e7b2aed542650494e5), Márcio Meireles, bearbeitet | CC BY 4.0 |

@@ -2,10 +2,11 @@
 import * as THREE from './three.js';
 import { GELADEN } from './auto.js';
 import { clamp, lerp, smooth, noise, rng, hash2, TAU } from './util.js';
-import { HALF, CH, NC, CELL, GN, PLACES, PAD, ORT, RT, gehweg } from './world.js';
+import { HALF, XR, WB, NX, CH, NC, CELL, GN, PLACES, PAD, ORT, RT, gehweg } from './world.js';
 import { ortExtra, wasserVorbereiten } from './ortbau.js';
 import { S as SM } from './vehicles.js';
 import { umriss } from './stadt.js';
+import { tunnelVorbereiten, tunnelTeile, tunnelLoch, ueberTunnel } from './tunnel.js';
 import { bahnVorbereiten, bahnTeile } from './bahnbau.js';
 import { stadtRand, brueckenBauch, platz } from './stadtbau.js';
 import { Geo, U } from './material.js';
@@ -46,7 +47,7 @@ export class Chunks {
   }
   // ---- einmalige Vorarbeiten: Segmente, Laternen, Schilder und Blöcke den Kartenstücken zuordnen
   prepare() {
-    const w = this.w, key = (x, z) => clamp(Math.floor((z + HALF) / CH), 0, NC - 1) * 64 + clamp(Math.floor((x + HALF) / CH), 0, NC - 1), put = (m, k, v) => { let a = m.get(k); if (!a) m.set(k, a = []); a.push(v); };
+    const w = this.w, key = (x, z) => clamp(Math.floor((z + HALF) / CH), 0, NC - 1) * 64 + clamp(Math.floor((x + HALF) / CH), 0, NX - 1), put = (m, k, v) => { let a = m.get(k); if (!a) m.set(k, a = []); a.push(v); };
     this.cKai = new Map(); this.cSeg = new Map(); this.cNode = new Map(); this.cFace = new Map(); this.cProp = new Map(); this.key = key;
     for (const s of w.segs) put(this.cSeg, key(s.ax + s.dx / 2, s.az + s.dz / 2), s);
     for (const n of w.nodes) if (n.poly) put(this.cNode, key(n.x, n.z), n);
@@ -69,7 +70,7 @@ export class Chunks {
       if (e.city || vil) { const two = e.type === 'haupt', st = two ? 32 : 30; let k = e.id & 1; for (let s = e.ta + 6; s < e.len - e.tb - 4; s += st) { w.at(e, s, q); if (ORT ? !w.inOrt(q.x, q.z) || e.art === 'gasse' || e.art === 'weg' || q.dk !== undefined : !e.city && !w.placeAt(q.x, q.z) && !e.rural && umriss(q.x, q.z) > 60) continue; if (!e.city && w.riverDist(q.x, q.z) < 60) continue; for (let sd of two ? [1, -1] : [k++ & 1 ? 1 : -1]) { if (ORT && T.walk && !gehweg(T, sd)) sd = -sd; const gw = gehweg(T, sd), o = T.hw + (gw ? gw - 0.35 : 0.7); if (w.imHaus(q.x - q.dz * (o + 0.5) * sd, q.z + q.dx * (o + 0.5) * sd)) continue; lamp(q.x - q.dz * o * sd, q.z + q.dx * o * sd, Math.atan2(-q.dx * sd, q.dz * sd), e.type === 'alt' ? 4.6 : 7.6, e.type === 'alt' ? 0.5 : two ? 2.2 : 1.5); } } }
       // Leitpfosten, Schutzplanken
       if (e.type === 'land' && !e.dorf || e.type === 'auto' || ORT && e.art === 'kreis') for (let s = e.ta + 25; s < e.len - e.tb - 10; s += 50) { w.at(e, s, q); if (w.placeAt(q.x, q.z)) continue; for (const sd of [1, -1]) { const o = T.hw + (e.type === 'auto' ? 0.4 : 0.9); if (e.type === 'auto' && sd < 0) continue; if (q.dk !== undefined) continue; P('post', q.x - q.dz * o * sd, q.z + q.dx * o * sd, { a: Math.atan2(q.dz, q.dx), dy: q.dy }); } }
-      if (ORT && e.deck) for (let i = 0; i < e.p.length - 1; i++) { if (!(e.deck[i] === e.deck[i] && e.deck[i + 1] === e.deck[i + 1])) continue; const a = w.at(e, e.s[i] + 0.01), b = w.at(e, e.s[i + 1] - 0.01), tun = e.tun && e.tun.some(t => i >= t[0] && i < t[1]); if (tun || a.dk === undefined || b.dk === undefined) continue; for (const sd of [1, -1]) { const o = T.hw + Math.max(gehweg(T, sd), 0.45) + 0.12; planke(e, { yA: a.dk, yB: b.dk, x0: a.x - a.dz * o * sd, z0: a.z + a.dx * o * sd, x1: b.x - b.dz * o * sd, z1: b.z + b.dx * o * sd, d0: 0, d1: 0, riv: 1, sd }); } }
+      if (ORT && e.deck) for (let i = 0; i < e.p.length - 1; i++) { if (!(e.deck[i] === e.deck[i] && e.deck[i + 1] === e.deck[i + 1])) continue; const a = w.at(e, e.s[i] + 0.01), b = w.at(e, e.s[i + 1] - 0.01), tun = e.tun && e.tun.some(t => i >= t[0] && i < t[1]) || e.tu && e.tu.some(t => i >= t[0] && i < t[1]); if (tun || a.dk === undefined || b.dk === undefined) continue; for (const sd of [1, -1]) { const o = T.hw + Math.max(gehweg(T, sd), 0.45) + 0.12; planke(e, { yA: a.dk, yB: b.dk, x0: a.x - a.dz * o * sd, z0: a.z + a.dx * o * sd, x1: b.x - b.dz * o * sd, z1: b.z + b.dx * o * sd, d0: 0, d1: 0, riv: 1, sd }); } }
       if (e.type === 'auto' || e.type === 'land' || e.type === 'kreis' || e.type === 'stadt' && e.rural || !ORT && (e.type === 'bahn' || e.type === 'tramg')) for (let i = 0; i < e.p.length - 1; i++) {
         if (ORT && e.deck && e.deck[i] === e.deck[i] && e.deck[i + 1] === e.deck[i + 1]) continue;
         const s0 = Math.max(e.s[i], e.ta), s1 = Math.min(e.s[i + 1], e.len - e.tb); if (s1 - s0 < 1) continue; const a = w.at(e, s0), b = w.at(e, s1), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, riv = w.riverDist(mx, mz) < 58;
@@ -82,7 +83,7 @@ export class Chunks {
       }
       if (e.serp) for (let i = 3; i < e.p.length - 3; i++) { const a = e.p[i - 3], b = e.p[i], c = e.p[i + 3], t = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]), d = Math.atan2(Math.sin(t), Math.cos(t)); if (Math.abs(d) > 0.75 && i % 2) { const sd = d > 0 ? -1 : 1, o = T.hw + 1.6; w.at(e, e.s[i], q); P('chev', q.x - q.dz * o * sd, q.z + q.dx * o * sd, { a: Math.atan2(q.dz, q.dx), left: d < 0 }); } }
     }
-    bahnVorbereiten(this, put, lamp, P);
+    bahnVorbereiten(this, put, lamp, P); if (ORT) tunnelVorbereiten(this, put);
     // Schilder an Kreuzungen
     for (const n of w.nodes) if (n.arms && n.poly) for (const A of n.arms) {
       const e = A.e; if (e.type === 'feld' || e.type === 'race') continue; const out = !(e.T.one && !A.end), r = (s, o) => { w.at(e, A.end ? e.len - s : s, q); const k = A.end ? -1 : 1, dx = q.dx * k, dz = q.dz * k; return [q.x + dz * o, q.z - dx * o, Math.atan2(dz, dx)]; }, side = e.T.hw + (gehweg(e.T, A.end ? 1 : -1) ? 0.45 : 0.65), sgn = (id, s, o = {}) => { const [x, z, a] = r(s, side + (o.off || 0)); P('sign', x, z, { a, id, ...o }); };
@@ -126,7 +127,7 @@ export class Chunks {
   update(x, z, budget) {
     const n = this.q.win, h = (n - 1) / 2, ci = Math.floor((x + HALF) / CH), cj = Math.floor((z + HALF) / CH);
     if (ci !== this.ci || cj !== this.cj) {
-      this.ci = ci; this.cj = cj; const want = [], drin = (i, j) => i >= 0 && j >= 0 && i < NC && j < NC; for (let j = cj - h; j <= cj + h; j++) for (let i = ci - h; i <= ci + h; i++) if (drin(i, j)) want.push([j * 64 + i, i, j, Math.hypot(i - ci, j - cj)]);
+      this.ci = ci; this.cj = cj; const want = [], drin = (i, j) => i >= 0 && j >= 0 && i < NX && j < NC; for (let j = cj - h; j <= cj + h; j++) for (let i = ci - h; i <= ci + h; i++) if (drin(i, j)) want.push([j * 64 + i, i, j, Math.hypot(i - ci, j - cj)]);
       this.soll = new Set(want.map(v => v[0])); const pu = (x + HALF) / CH - 0.5, pv = (z + HALF) / CH - 0.5, nah = k => Math.max(Math.abs(k % 64 - pu), Math.abs(Math.floor(k / 64) - pv)) <= h + 0.8; for (const [k, c] of this.map) if (!nah(k)) { if (this.job && this.job.k === k) this.job = null; this.drop(k, c); } // die zuletzt verlassene Reihe bleibt noch stehen
       this.queue = want.filter(v => !this.map.has(v[0]) && !(this.werk && this.werk.weg.has(v[0]))); this.neuR = true;
     }
@@ -139,9 +140,9 @@ export class Chunks {
     }
     if (this.auge) this.stufen(this.auge[0], this.auge[1]);
     // Fernansicht Stück für Stück ausblenden: Jedes fertige Kartenstück ist sofort zu sehen
-    if (this.neuR) { this.neuR = false; let r = h; for (let q = 0; q <= h; q++) { let all = true; for (let j = cj - q; j <= cj + q && all; j++) for (let i = ci - q; i <= ci + q; i++) if (i >= 0 && j >= 0 && i < NC && j < NC) { const c = this.map.get(j * 64 + i); if (!c || !c.done) { all = false; break; } } if (!all) { r = q - 1; break; } }
-      this.ready = r; const M = U.uMask.value, D = M.image.data; D.fill(0); for (const c of this.map.values()) if (c.g) { c.g.visible = c.done; if (c.done) D[c.j * NC + c.i] = 255; } M.needsUpdate = true; U.uWin.value.z = 1;
-      if (this.w.fernH) for (const o of this.w.fernH.children) { const f = o.feld, i0 = Math.max(0, Math.floor((f[0] - f[2] + HALF) / CH)), i1 = Math.min(NC - 1, Math.floor((f[0] + f[2] + HALF) / CH)), j0 = Math.max(0, Math.floor((f[1] - f[2] + HALF) / CH)), j1 = Math.min(NC - 1, Math.floor((f[1] + f[2] + HALF) / CH)); let v = false; for (let j = j0; j <= j1 && !v; j++) for (let i = i0; i <= i1; i++) if (!D[j * NC + i]) { v = true; break; } o.visible = v; } }
+    if (this.neuR) { this.neuR = false; let r = h; for (let q = 0; q <= h; q++) { let all = true; for (let j = cj - q; j <= cj + q && all; j++) for (let i = ci - q; i <= ci + q; i++) if (i >= 0 && j >= 0 && i < NX && j < NC) { const c = this.map.get(j * 64 + i); if (!c || !c.done) { all = false; break; } } if (!all) { r = q - 1; break; } }
+      this.ready = r; const M = U.uMask.value, D = M.image.data; D.fill(0); for (const c of this.map.values()) if (c.g) { c.g.visible = c.done; if (c.done) D[c.j * NX + c.i] = 255; } M.needsUpdate = true; U.uWin.value.z = 1;
+      if (this.w.fernH) for (const o of this.w.fernH.children) { const f = o.feld, i0 = Math.max(0, Math.floor((f[0] - f[2] + HALF) / CH)), i1 = Math.min(NX - 1, Math.floor((f[0] + f[2] + HALF) / CH)), j0 = Math.max(0, Math.floor((f[1] - f[2] + HALF) / CH)), j1 = Math.min(NC - 1, Math.floor((f[1] + f[2] + HALF) / CH)); let v = false; for (let j = j0; j <= j1 && !v; j++) for (let i = i0; i <= i1; i++) if (!D[j * NX + i]) { v = true; break; } o.visible = v; } }
     for (const c of this.map.values()) if (c.det) for (const m of c.det) { const f = m.feld; m.visible = Math.hypot(Math.max(0, Math.abs(x - f[0]) - f[2]), Math.max(0, Math.abs(z - f[1]) - f[2])) < this.q.det; }
   }
   fertig(c) { c.done = true; this.treesDirty = true; this.sNeu = true; this.neuS = true; this.neuR = true; }
@@ -183,10 +184,10 @@ export class Chunks {
     for (const f of this.cKai.get(c.k) || []) stadtRand(this, R, B, W, f, c);
     if (Math.abs(x0 + CH / 2 - PAD.x) < 400 && Math.abs(z0 + CH / 2 - PAD.z) < 300) this.pad(R, D, x0, z0);
     for (const b of w.lotCh.get(c.k) || []) { const L = [], e = EV && EV[(b.x > x0 + CH / 2 ? 1 : 0) + (b.z > z0 + CH / 2 ? 2 : 0)]; if (ORT) ortshaus(B, e, b, (x, z) => w.ground(x, z), L, w); else { const y0 = w.inCity(b.x, b.z) ? 7.12 : this.lotY(b); building(B, b, y0, w, L); if (e) anbau(e, b, y0, w); } for (const o of L) { w.addCol(o); c.cols.push(o); } if (W) { if (!ORT) farBuilding(W, b, w.inCity(b.x, b.z) ? 7.1 : this.lotY(b)); else if (b.ar > 20) ortsFern(W, b, 5); } if (++k % 5 === 0) yield; }
-    bahnTeile(this, { R, D, B, F }, c); yield;
+    bahnTeile(this, { R, D, B, F }, c); if (this.cTun) tunnelTeile(this, { R, D, B, F }, c); yield;
     for (const p of this.cProp.get(c.k) || []) { this.prop(F, p, c); if (++k % 30 === 0) yield; }
     if (ORT) { yield* this.gaerten(B, E, c, x0, z0); yield; ortExtra(this, { R, D, B, F, E }, c); yield; } if (this.q.det && !ORT) { yield* this.vorgarten(B, E, c, x0, z0); yield; }
-    yield; if (c.tafeln && w.schildTex) { const P = [], U = [], I = []; for (const [x, y, z, a, id] of c.tafeln) for (const s of [1, -1]) { const C = Math.cos(a) * s, S = Math.sin(a) * s, k = P.length / 3, u = (id % 8) / 8, v = Math.floor(id / 8) / 32, b = 0.62; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x - x0 + C * (i * b + b * s) - S * 0.012, y + j * 0.1, z - z0 + S * (i * b + b * s) + C * 0.012); U.push(u + (i + 1) / 2 * 0.125, 1 - (v + (1 - j) / 2 / 32)); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); q.computeVertexNormals(); const m = new THREE.Mesh(q, w.schildTex); m.position.set(x0, 0, z0); g.add(m); c.klein.push(m); }
+    yield; if (c.tafeln && w.schildTex) { const P = [], U = [], I = []; for (const [x, y, z, a, id, gr] of c.tafeln) for (const s of [1, -1]) { const C = Math.cos(a) * s, S = Math.sin(a) * s, k = P.length / 3, u = (id % 8) / 8, v = Math.floor(id / 8) / 64, b = 0.62 * (gr || 1), e = gr ? 0 : b * s, hh = 0.1 * (gr || 1); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x - x0 + C * (i * b + e) - S * 0.012, y + j * hh, z - z0 + S * (i * b + e) + C * 0.012); U.push(u + (i + 1) / 2 * 0.125, 1 - (v + (1 - j) / 2 / 64)); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); q.computeVertexNormals(); const m = new THREE.Mesh(q, w.schildTex); m.position.set(x0, 0, z0); g.add(m); c.klein.push(m); }
     if (E) { c.det = []; for (const G of [...EV, E]) { for (const m of felder(G, this.M.world, this.q.shadow > 2048, 4)) { m.visible = false; m.layers.set(1); c.det.push(m); } yield; } } c.str = felder(R, this.M.world, false, 2); for (const m of c.str) { const I = m.geometry.index.array, P = m.geometry.attributes.position.array, N = m.geometry.attributes.normal.array, A = m.geometry.attributes.aux.array, L = []; for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], d = I[i + 2]; if (N[a * 4 + 1] < 60 || A[a * 4] === LI.beton) continue; const ux = P[b * 3] - P[a * 3], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[d * 3] - P[a * 3], vz = P[d * 3 + 2] - P[a * 3 + 2]; if (Math.abs(ux * vz - uz * vx) < 0.5) continue; L.push(a, b, d); } m.stI = [m.geometry.index, new THREE.BufferAttribute(new I.constructor(L), 1)]; m.stS = 0; } yield; { const m = add(D, this.M.decal); if (m) c.klein.push(m); } c.haus = felder(B, this.M.world, true, 2); yield; if (W) { const m = c.hausF = add(W, this.M.fernN, true); if (m) m.visible = false; else c.hausF = null; } yield; { const m = add(F, this.M.dbl, true); if (m) c.klein.push(m); } yield;
     c.gB = c.gW = null; yield* this.plant(c, x0, z0);
   }
@@ -225,10 +226,10 @@ export class Chunks {
       const k = j * n + i, x = x0 + i * CELL, z = z0 + j * CELL, y = H[k]; pos[k * 3] = i * CELL; pos[k * 3 + 1] = y; pos[k * 3 + 2] = j * CELL; const gx = (h(i + 1, j) - h(i - 1, j)) / K2, gz = (h(i, j + 1) - h(i, j - 1)) / K2, l = 1 / Math.sqrt(1 + gx * gx + gz * gz); nor[k * 4] = -gx * l * 127; nor[k * 4 + 1] = l * 127; nor[k * 4 + 2] = -gz * l * 127;
       sp[k * 4] = 255; ti[k * 4] = ti[k * 4 + 1] = ti[k * 4 + 2] = 255; ti[k * 4 + 3] = this.lampAt(x, y, z, 0, 1, 0); }
     this.grobe(c, H, pos, nor, sp, ti, fl);
-    let o = N; const cp = k => { for (let e = 0; e < 3; e++) pos[o * 3 + e] = pos[k * 3 + e]; pos[o * 3 + 1] -= 9; for (let e = 0; e < 4; e++) { nor[o * 4 + e] = nor[k * 4 + e]; sp[o * 4 + e] = sp[k * 4 + e]; ti[o * 4 + e] = ti[k * 4 + e]; } return o++; }, sI = [];
-    for (const [a, b] of [[0, 1], [GN * n, 1], [0, n], [GN, n]]) { let p = -1, pk; for (let i = 0; i < n; i++) { const k = a + i * b, s = cp(k); if (i) sI.push(pk, p, k, k, p, s, pk, k, p, k, s, p); p = s; pk = k; } }
+    let o = N; const cp = k => { for (let e = 0; e < 3; e++) pos[o * 3 + e] = pos[k * 3 + e]; pos[o * 3 + 1] -= 9; for (let e = 0; e < 4; e++) { nor[o * 4 + e] = nor[k * 4 + e]; sp[o * 4 + e] = sp[k * 4 + e]; ti[o * 4 + e] = ti[k * 4 + e]; } return o++; }, sI = []; let frei = 0; // über dem Tunnel keine Schürze, sie hinge in die Röhre
+    for (const [a, b] of [[0, 1], [GN * n, 1], [0, n], [GN, n]]) { let p = -1, pk; for (let i = 0; i < n; i++) { const k = a + i * b, s = cp(k); if (i && this.w.ab && ueberTunnel(this.w, x0 + pos[k * 3], z0 + pos[k * 3 + 2])) frei = 1; else if (i) sI.push(pk, p, k, k, p, s, pk, k, p, k, s, p); p = s; pk = k; } }
     const G = new THREE.BufferGeometry(); for (const [nm, ar, sz, nz] of [['position', pos, 3], ['normal', nor, 4, true], ['splat', sp, 4, true], ['tint', ti, 4, true], ['fl', fl, 1]]) G.setAttribute(nm, new THREE.BufferAttribute(ar, sz, !!nz));
-    G.setIndex(this.idx[1]); G.computeBoundingSphere(); const m = c.ter = new THREE.Mesh(G, this.M.terrain); m.position.set(x0, 0, z0); m.receiveShadow = true; g.add(m); G.setIndex(this.rand(sI)[1]); c.rand = 1;
+    const w = this.w, lo = w.ab && tunnelLoch(w, c.k, H, x0, z0, n, CELL) || frei && new Uint8Array(GN * GN); G.setIndex(this.idx[1]); G.computeBoundingSphere(); const m = c.ter = new THREE.Mesh(G, this.M.terrain); m.position.set(x0, 0, z0); m.receiveShadow = true; g.add(m); if (lo) { const I = []; for (let j = 0; j < GN; j++) for (let i = 0; i < GN; i++) { const a = j * n + i, b = a + 1, e = a + n, d = e + 1, q = lo[j * GN + i]; if (!(q & 1)) I.push(a, e, b); if (!(q & 2)) I.push(b, e, d); } G.setIndex(new THREE.BufferAttribute(new Uint16Array([...I, ...sI]), 1)); c.ownIdx = true; return; } G.setIndex(this.rand(sI)[1]); c.rand = 1;
   }
   gleis(G, a, b, sg) { // Schienen, Oberleitungsmasten und Fahrdraht
     const L = Math.hypot(b.q.x - a.q.x, b.q.z - a.q.z), an = Math.atan2(b.q.z - a.q.z, b.q.x - a.q.x), P = (c, o, y) => { const p = c.p(o); return [p[0], p[1] + y, p[2]]; };
@@ -238,16 +239,16 @@ export class Chunks {
   }
 
   roadSeg(G, sg, c) {
-    if (sg.tun) return;
+    if (sg.tun) return; const innen = sg.tu === 1;
     const w = this.w, e = sg.e, T = e.T, s0 = Math.max(e.s[sg.i], e.ta), s1 = Math.min(e.s[sg.i + 1], e.len - e.tb); if (s1 - s0 < 0.05) return; const L = LI[T.tex], hw = T.hw, lift = 0.012 + T.prio * 0.003 + (e.type === 'ramp' ? -0.008 : 0);
     const st = (s) => { const q = w.at(e, s), y = (q.dk !== undefined ? q.dk : w.S(q.x, q.z) + q.dy) + lift; return { q, y, s, p: (o, d = 0) => { const X = q.x - q.dz * o, Z = q.z + q.dx * o; return [X, (q.dk === undefined && Math.abs(o) <= hw + 0.01 ? w.S(X, Z) + q.dy + lift : y) + d, Z]; } }; };
-    const a = st(s0), b = st(s1), v0 = s0 / T.rep, v1 = s1 / T.rep, n = [0, 1, 0]; { const o = {}; w.S(a.q.x, a.q.z, o); n[0] = o.nx; n[1] = o.ny; n[2] = o.nz; }
+    const a = st(s0), b = st(s1), v0 = s0 / T.rep, v1 = s1 / T.rep, n = [0, 1, 0]; if (a.q.dk === undefined) { const o = {}; w.S(a.q.x, a.q.z, o); n[0] = o.nx; n[1] = o.ny; n[2] = o.nz; }
     const cols = hw > 4.5 ? [-hw, -hw / 2, 0, hw / 2, hw] : [-hw, 0, hw];
     if (e.type === 'tramg') { const k = Math.max(1, Math.round((s1 - s0) / 1.5)); let u = a; for (let i = 1; i <= k; i++) { const v = i === k ? b : { ...st(lerp(s0, s1, i / k)) }; if (i < k) v.q = { ...v.q }; const x = (u.q.x + v.q.x) / 2, z = (u.q.z + v.q.z) / 2, y = w.S(x, z); if (![-hw * 0.9, 0, hw * 0.9].some(o => w.andereBahn(x - u.q.dz * o, z + u.q.dx * o, y, e, 0.35))) for (const [l, r] of [[-hw, 0], [0, hw]]) G.quad(u.p(l), u.p(r), v.p(r), v.p(l), n, [(l + hw) / 4, u.s / 4, (r + hw) / 4, u.s / 4, (r + hw) / 4, v.s / 4, (l + hw) / 4, v.s / 4], LI.gras, 0xd6e2b8); u = v; } }
-    else for (let i = 0; i < cols.length - 1; i++) { const l = cols[i], r = cols[i + 1], u0 = (l + hw) / (2 * hw), u1 = (r + hw) / (2 * hw); G.quad(a.p(l), a.p(r), b.p(r), b.p(l), n, [u0, v0, u1, v0, u1, v1, u0, v1], L, 0xffffff, 0, 0, 1); }
+    else for (let i = 0; i < cols.length - 1; i++) { const l = cols[i], r = cols[i + 1], u0 = (l + hw) / (2 * hw), u1 = (r + hw) / (2 * hw); G.quad(a.p(l), a.p(r), b.p(r), b.p(l), n, [u0, v0, u1, v0, u1, v1, u0, v1], L, innen ? 0xb4b2ac : 0xffffff, 0, innen ? 9 : 0, 1); }
     const mx = (a.q.x + b.q.x) / 2, mz = (a.q.z + b.q.z) / 2, dy = Math.max(a.q.dy, b.q.dy), riv = w.riverDist(mx, mz) < 58 && !e.city;
     if (e.type === 'bahn') this.gleis(G, a, b, sg);
-    if (ORT) return this.ortRand(G, a, b, sg, s0, s1, c);
+    if (innen) return; if (ORT) return this.ortRand(G, a, b, sg, s0, s1, c);
     if (T.walk && dy < 0.05) { const W = T.walk; for (const sd of [1, -1]) { this.strip(G, a, b, hw * sd, (hw - 0.001) * sd, 0, 0.10, LI.beton, s0, s1, sd, 0xdcdad4); this.strip(G, a, b, hw * sd, (hw + 0.13) * sd, 0.10, 0.10, LI.beton, s0, s1, sd, 0xe2e0da); this.strip(G, a, b, (hw + 0.13) * sd, (hw + W) * sd, 0.10, 0.105, e.id % 3 ? LI.gehweg : LI.pflaster, s0, s1, sd, 0xe4e0d8); this.strip(G, a, b, (hw + W) * sd, (hw + W + 0.45) * sd, 0.105, -0.35, LI.beton, s0, s1, sd, 0xcac6bc); } return; }
     if (e.city) { if (e.br) brueckenBauch(this, c.gB || G, c.gW, e, s0, s1); return; }
     // Seiten: in der Nähe von Unterführungen und Rampen in kurzen Stücken, damit Böschung und Öffnung genau an der unteren Straße enden
@@ -283,7 +284,7 @@ export class Chunks {
     let u = st(s0); for (let i = 1; i <= m; i++) { const v = st(lerp(s0, s1, i / m)); this.ortRand2(G, u, v, sg, u.s, v.s, c, true); u = v; }
   }
   ortRand2(G, a, b, sg, s0, s1, c, pruef) { // Straßenrand in Schwaikheim: Bordstein, Gehweg je Seite, Bankett oder Brückenkappe
-    const w = this.w, e = sg.e, T = e.T, hw = T.hw, dk = sg.k0 !== undefined, inn = e.rural || w.inOrt(a.q.x, a.q.z), S = (o0, o1, d0, d1, L, sd, t) => this.strip(G, a, b, o0 * sd, o1 * sd, d0, d1, L, s0, s1, sd, t); let br = hw;
+    const w = this.w, e = sg.e, T = e.T, hw = T.hw, dk = sg.k0 !== undefined && !sg.tu, inn = e.rural || w.inOrt(a.q.x, a.q.z), S = (o0, o1, d0, d1, L, sd, t) => this.strip(G, a, b, o0 * sd, o1 * sd, d0, d1, L, s0, s1, sd, t); let br = hw;
     for (const sd of [1, -1]) { const W = gehweg(T, sd); let o = hw; if (pruef) { const x = (a.q.x + b.q.x) / 2 - a.q.dz * (hw + (W || 0.6) * 0.6) * sd, z = (a.q.z + b.q.z) / 2 + a.q.dx * (hw + (W || 0.6) * 0.6) * sd, r = w.roadAt(x, z, a.y, 0); if (r && r.e !== e) { br = Math.max(br, hw + 0.7); continue; } }
       if (W) { S(hw, hw - 0.001, 0, 0.10, LI.beton, sd, 0xdcdad4); S(hw, hw + 0.13, 0.10, 0.10, LI.beton, sd, 0xe2e0da); S(hw + 0.13, hw + W, 0.10, 0.105, e.id % 3 ? LI.gehweg : LI.pflaster, sd, 0xe4e0d8); o = hw + W; if (!dk) S(o, o + 0.45, 0.105, -0.35, LI.beton, sd, 0xcac6bc); }
       else if (dk) { S(hw, hw + 0.45, 0, 0.14, LI.beton, sd); o = hw + 0.45; }
@@ -415,12 +416,12 @@ const TC = { x: 0, z: 0, r: 0.3, y0: 0, y1: 0 };
 
 // ---- Fernsicht: ganze Welt als ein Geländenetz plus vereinfachte Häuser
 export function* farWorld(world, scene, mats, q) {
-  const E = 9000, n = q.far, d = 2 * E / n, m = n + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 4), nor = new Int8Array(m * m * 4), hh = new Float32Array(m * m), I = []; const FC = [[72, 92, 42], [98, 82, 58], [126, 122, 66], [150, 146, 52]];
+  const E = 9000, OX = (XR - HALF) / 2, n = q.far, d = 2 * E / n, m = n + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 4), nor = new Int8Array(m * m * 4), hh = new Float32Array(m * m), I = []; const FC = [[72, 92, 42], [98, 82, 58], [126, 122, 66], [150, 146, 52]];
   for (let j = 0; j < m; j++) { for (let i = 0; i < m; i++) {
-    const x = -E + i * d, z = -E + j * d, k = j * m + i, cx = clamp(x, -HALF, HALF), cz = clamp(z, -HALF, HALF), out = Math.max(Math.abs(x), Math.abs(z)) - HALF; let y = world.T(cx, cz); if (out > 0) { const t = smooth(0, 3800, out); y = ORT ? y + t * 40 * noise(x / 2100 + 5, z / 2100) + t * 60 * smooth(500, 3000, x) * smooth(-500, 2500, z) : z < -2500 ? y + t * 260 * (0.6 + 0.6 * noise(x / 900, z / 900)) : z > 3700 ? -14 : Math.max(y, 4) + t * 120 * (0.5 + 0.6 * noise(x / 1100, z / 1100)) * smooth(4200, 2500, z); }
+    const x = OX - E + i * d, z = -E + j * d, k = j * m + i, cx = clamp(x, -HALF, XR), cz = clamp(z, -HALF, HALF), out = Math.max(-HALF - x, x - XR, Math.abs(z) - HALF); let y = world.T(cx, cz); if (out > 0) { const t = smooth(0, 3800, out); y = ORT ? y + t * 40 * noise(x / 2100 + 5, z / 2100) + t * 60 * smooth(500, 3000, x) * smooth(-500, 2500, z) : z < -2500 ? y + t * 260 * (0.6 + 0.6 * noise(x / 900, z / 900)) : z > 3700 ? -14 : Math.max(y, 4) + t * 120 * (0.5 + 0.6 * noise(x / 1100, z / 1100)) * smooth(4200, 2500, z); }
     const f = world.forest(ORT ? cx : x, ORT ? cz : z), r = ORT ? 1e4 : umriss(x, z); if (y > 1.5 && f > 0.4 && (y < 340 || ORT)) y += ORT ? 9 : 6; const fd = ORT ? { k: noise(x / 210, z / 210) > 0.2 ? 0 : noise(x / 330 + 7, z / 330) > 0 ? 1 : 2 } : world.field(x, z), rk = ORT ? 0 : smooth(230, 360, y); let c = r < 0 ? [96, 94, 90] : f > 0.35 ? [34, 50, 24] : FC[fd.k]; hh[k] = y; pos[k * 3] = x; pos[k * 3 + 1] = y - (r < 30 ? 1 : 2.5); pos[k * 3 + 2] = z; c = c.map((v, e) => lerp(v, [128, 124, 116][e], rk)); if (y < 0.5 && !ORT) c = [70, 74, 60]; for (let e = 0; e < 3; e++) col[k * 4 + e] = 255 * Math.pow(c[e] / 255, 2.2); col[k * 4 + 3] = !ORT && r > 60 && f < 0.3 && y > 1.5 && rk < 0.3 ? 255 : 0;
   } if (j % 16 === 0) yield; }
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = j * m + i, gx = (hh[j * m + Math.min(n, i + 1)] - hh[j * m + Math.max(0, i - 1)]) / (2 * d), gz = (hh[Math.min(n, j + 1) * m + i] - hh[Math.max(0, j - 1) * m + i]) / (2 * d), l = 1 / Math.sqrt(1 + gx * gx + gz * gz); nor[k * 4] = -gx * l * 127; nor[k * 4 + 1] = l * 127; nor[k * 4 + 2] = -gz * l * 127; if (i < n && j < n) { const a = k, b = k + 1, c = k + m, e = c + 1; I.push(a, c, b, b, c, e); } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('col', new THREE.BufferAttribute(col, 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); const t = new THREE.Group(); for (const o of zerlegen(g, mats.farTerrain, 5, 2 * E / 5, -E, -E)) t.add(o); scene.add(t); world.fernT = t; yield;
-  const G = new Geo(); let c = 0; for (const l of world.lotCh.values()) { for (const b of l) { if (ORT) { if (b.ar < (q.farH > 12 ? 150 : 75)) continue; ortsFern(G, b, world.S(b.x, b.z)); } else { if (b.h < q.farH && b.st !== 'kirche' && b.st !== 'funk') continue; farBuilding(G, b, world.inCity(b.x, b.z) ? 7.1 : world.T(b.x, b.z)); } if (++c % 300 === 0) yield; } } const fb = new THREE.Group(), fw = ORT ? 512 : 1024; for (const o of zerlegen(G.build(), mats.far, Math.ceil(2 * HALF / fw), fw, -HALF, -HALF)) fb.add(o); scene.add(fb); world.fernH = fb; return { terrain: t, houses: fb };
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('col', new THREE.BufferAttribute(col, 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); const t = new THREE.Group(); for (const o of zerlegen(g, mats.farTerrain, 5, 2 * E / 5, OX - E, -E)) t.add(o); scene.add(t); world.fernT = t; yield;
+  const G = new Geo(); let c = 0; for (const l of world.lotCh.values()) { for (const b of l) { if (ORT) { if (b.ar < (q.farH > 12 ? 150 : 75)) continue; ortsFern(G, b, world.S(b.x, b.z)); } else { if (b.h < q.farH && b.st !== 'kirche' && b.st !== 'funk') continue; farBuilding(G, b, world.inCity(b.x, b.z) ? 7.1 : world.T(b.x, b.z)); } if (++c % 300 === 0) yield; } } const fb = new THREE.Group(), fw = ORT ? 512 : 1024; for (const o of zerlegen(G.build(), mats.far, Math.ceil(WB / fw), fw, -HALF, -HALF)) fb.add(o); scene.add(fb); world.fernH = fb; return { terrain: t, houses: fb };
 }

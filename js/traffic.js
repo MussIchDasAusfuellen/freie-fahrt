@@ -1,7 +1,7 @@
 // Verkehr: Fahrzeuge folgen Spuren, halten Abstand, beachten Ampeln, Vorfahrt und Wetter. Dazu Regelprüfung für den Spieler.
 import * as THREE from './three.js';
 import { clamp, lerp, TAU, smooth } from './util.js';
-import { ORT } from './world.js';
+import { ORT, HALF, XR } from './world.js';
 import { BODY, sheet, bodyMesh, wheel, Mesh3 } from './carmesh.js';
 import { DYN, stromNetz, stromMat, einbau } from './strom.js';
 import { GELADEN, verkehrNetz, bodenschatten, schattenflaeche, schattenNetz } from './auto.js';
@@ -46,7 +46,7 @@ export class Traffic {
       const me = this; c0.push = (jx, jz, rx, rz) => { c0.vx += jx * c0.im; c0.vz += jz * c0.im; c0.w += (rz * jx - rx * jz) * c0.iI; if (c0.mode === 'drive' && Math.hypot(jx, jz) * c0.im > 0.25) { c0.mode = 'crash'; c0.ct = 0; } }; c0.crash = (dv, veh) => { c0.mode = 'crash'; c0.ct = 0; c0.heavy = Math.max(c0.heavy || 0, dv); const b = veh.units[0], dx = b.p[0] - c0.x, dz = b.p[2] - c0.z, lx = dx * c0.fx + dz * c0.fz, lz = -dx * c0.fz + dz * c0.fx, sx = Math.abs(lx) / c0.hx > Math.abs(lz) / c0.hz ? Math.sign(lx) * c0.hx : clamp(lx, -c0.hx, c0.hx), sz = Math.abs(lx) / c0.hx > Math.abs(lz) / c0.hz ? clamp(lz, -c0.hz, c0.hz) : Math.sign(lz) * c0.hz; const d = clamp(dv * 0.04, 0, 0.7); if (d > c0.hit[2]) c0.hit = [sx + c0.T.mid, sz, d, clamp(0.5 + dv * 0.06, 0.5, 1.6)]; me.lastHit = c0; }; this.cars.push(c0); return; }
   }
   // nächste Kante am Knoten wählen
-  rand(c) { const n = this.w.nodes[c.dir > 0 ? c.e.b : c.e.a]; return ORT && (Math.abs(n.x) > 1960 || Math.abs(n.z) > 1960 || c.e.type === 'auto'); } // Straße endet am Kartenrand
+  rand(c) { const n = this.w.nodes[c.dir > 0 ? c.e.b : c.e.a]; return ORT && (n.x < 88 - HALF || n.x > XR - 88 || Math.abs(n.z) > HALF - 88 || c.e.type === 'auto'); } // Straße endet am Kartenrand
   bogenFrei(e, dir, A, nd) { // Abbiegebogen einmal gegen die Gebäude prüfen und merken
     const M = this.bf = this.bf || new Map(), k = e.id * 4 + (dir > 0 ? 2 : 0) + ':' + A.e.id * 2 + (nd > 0 ? 1 : 0); let v = M.get(k); if (v !== undefined) return v; const w = this.w, a = this.pos(null, e, dir, w.laneOff(e, dir, 0), e.len - (dir > 0 ? e.tb : e.ta), {}), b = this.pos(null, A.e, nd, w.laneOff(A.e, nd, 0), nd > 0 ? A.e.ta : A.e.tb, {}), h = Math.hypot(b.x - a.x, b.z - a.z) * 0.42, C = { p: [a.x, a.z, a.x + a.dx * h, a.z + a.dz * h, b.x - b.dx * h, b.z - b.dz * h, b.x, b.z] }, o = {}; v = true; for (let i = 0; i <= 14 && v; i++) { this.bez(C, i / 14, o); for (const s of [-1.05, 0, 1.05]) if (w.imHaus(o.x - o.dz * s, o.z + o.dx * s)) { v = false; break; } } M.set(k, v); return v;
   }
@@ -113,7 +113,7 @@ export class Traffic {
   crash(c, dt) { // ausrollen mit Reifenreibung, danach ggf. weiterfahren
     c.ct += dt; const sp = Math.hypot(c.vx, c.vz), mu = 7.2 * clamp(1 - 0.3 * this.w.weather.wet - 0.65 * this.w.weather.snow - 0.85 * this.w.weather.ice, 0.12, 1); let lf = c.vx * c.fx + c.vz * c.fz, ls = -c.vx * c.fz + c.vz * c.fx; const dl = Math.min(Math.abs(lf), mu * 0.55 * dt), dsd = Math.min(Math.abs(ls), mu * dt); lf -= Math.sign(lf) * dl; ls -= Math.sign(ls) * dsd; c.vx = c.fx * lf - c.fz * ls; c.vz = c.fz * lf + c.fx * ls; c.w -= Math.sign(c.w) * Math.min(Math.abs(c.w), (2.6 + mu * 0.35) * dt); const a = -c.w * dt, C = Math.cos(a), S = Math.sin(a), fx = c.fx * C - c.fz * S; c.fz = c.fx * S + c.fz * C; c.fx = fx; const l = Math.hypot(c.fx, c.fz); c.fx /= l; c.fz /= l; c.x += c.vx * dt; c.z += c.vz * dt; this.w.surface(c.x, c.z, c.y + 1.2, O); c.y = lerp(c.y, O.h, Math.min(1, dt * 12)); c.wa += lf * dt / c.T.r; c.ind = 3; c.brk = 1; c.v = 0; c.st *= 0.95; c.moving = sp > 0.5;
     this.w.colliders(c.x, c.z, c.hx, o => { if (o.dead || o.brk || o.y1 < c.y + 0.3) return; const dx = c.x - o.x, dz = c.z - o.z; if (o.r !== undefined) { const d = Math.hypot(dx, dz), m = c.hz + o.r + 0.3; if (d < m) { c.x += dx / d * (m - d); c.z += dz / d * (m - d); c.vx *= -0.1; c.vz *= -0.1; } } else { const lx = dx * o.fx + dz * o.fz, lz = -dx * o.fz + dz * o.fx, X = o.hx + c.hz, Z = o.hz + c.hz; if (Math.abs(lx) < X && Math.abs(lz) < Z) { const ex = X - Math.abs(lx), ez = Z - Math.abs(lz); if (ex < ez) { const s = Math.sign(lx) * ex; c.x += o.fx * s; c.z += o.fz * s; } else { const s = Math.sign(lz) * ez; c.x -= o.fz * s; c.z += o.fx * s; } c.vx *= 0.3; c.vz *= 0.3; } } });
-    if (sp < 0.15 && c.ct > 3.5 && (c.heavy || 0) < 3.5) { const r = this.w.roadAt(c.x, c.z, undefined, 1); if (r && r.e === c.e && !c.conn) { const f = r.dx * c.fx + r.dz * c.fz; if (f * c.dir > 0.85) { c.s = c.dir > 0 ? r.s : c.e.len - r.s; c.mode = 'drive'; c.ind = 0; c.heavy = 0; c.v = 0; } } } if (c.ct > 45) c.gone = true;
+    if (sp < 0.15 && c.ct > 3.5 && (c.heavy || 0) < 3.5) { const r = this.w.roadAt(c.x, c.z, c.y, 1); if (r && r.e === c.e && !c.conn) { const f = r.dx * c.fx + r.dz * c.fz; if (f * c.dir > 0.85) { c.s = c.dir > 0 ? r.s : c.e.len - r.s; c.mode = 'drive'; c.ind = 0; c.heavy = 0; c.v = 0; } } } if (c.ct > 45) c.gone = true;
   }
   draw(sky, fx, cam, px, pz) {
     for (const k in TYPES) TYPES[k].n = TYPES[k].nw = 0; const wahl = (T, x, z) => T.weit && cam && Math.hypot(x - cam.x, z - cam.z) > T.nahD; const night = sky.dark > 0.45, bl = (this.t * 1.5 % 1) < 0.55, fogl = sky.scene.fog.density > 0.004;

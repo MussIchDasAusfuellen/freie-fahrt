@@ -6,7 +6,7 @@ import { bauStadt, bauDorf, flaechenBau, umriss, viertel, PARKS, KAI, MAUER } fr
 import { gleisBau, strassenbahn, uebergaenge, bueHoehe, PLATZ, achse, breit } from './gleise.js';
 export const WELT = (() => { try { const q = new URLSearchParams(globalThis.location.search).get('welt'); if (q) return q; return JSON.parse(localStorage.getItem('freie-fahrt') || '{}').welt || 'falkenstadt'; } catch (e) { return globalThis.WELT0 || 'falkenstadt'; } })();
 export const ORT = WELT === 'schwaikheim'; // zweite Welt aus amtlichen Geodaten
-export const HALF = ORT ? 2048 : 4608, CH = 256, NC = 2 * HALF / CH, CELL = ORT ? 4 : 8, GN = CH / CELL; // Gelände: 8-m-Raster, Schwaikheim 4 m
+export const HALF = ORT ? 2048 : 4608, XR = ORT ? 4352 : 4608, WB = HALF + XR, CH = 256, NC = 2 * HALF / CH, NX = WB / CH, CELL = ORT ? 4 : 8, GN = CH / CELL; // Gelände: 8-m-Raster, Schwaikheim 4 m
 const SEG = 32; // Zellgröße Straßensuche
 
 export const gehweg = (T, sd) => T.gl === undefined ? T.walk || 0 : sd > 0 ? T.gr : T.gl; // Gehwegbreite rechts (+1) oder links (-1)
@@ -33,7 +33,7 @@ export const RT = { // Straßentypen: halbe Breite, Spuren je Richtung, Spurbrei
 };
 
 export const PLACES = ORT ? [
-  { n: 'Schwaikheim', x: -220, z: 120, r: 780 }, { n: 'Winnenden', x: 1950, z: 170, r: 240 }, { n: 'Korb', x: 1850, z: 1000, r: 330 }, { n: 'Waiblingen-Neustadt', x: -1740, z: 1840, r: 300 }, { n: 'Hohenacker', x: -1910, z: 360, r: 170 },
+  { n: 'Schwaikheim', x: -220, z: 120, r: 780 }, { n: 'Winnenden', x: 3200, z: -60, r: 1150 }, { n: 'Winnenden-Schelmenholz', x: 2080, z: 1130, r: 520 }, { n: 'Leutenbach', x: 2620, z: -1560, r: 520 }, { n: 'Waiblingen-Neustadt', x: -1740, z: 1840, r: 300 }, { n: 'Hohenacker', x: -1910, z: 360, r: 170 },
 ] : [ // Orte: Name, x, z, Radius
   { n: 'Falkenstadt', x: 0, z: 0, r: 1450, city: 1 },
   { n: 'Waldhausen', x: 330, z: -2800, r: 260 }, { n: 'Steinach', x: 2750, z: -2650, r: 260 },
@@ -42,7 +42,7 @@ export const PLACES = ORT ? [
   { n: 'Auenheim', x: -3500, z: 150, r: 270 }, { n: 'Talheim', x: -3300, z: -2050, r: 230 },
 ];
 export const TRAVEL = ORT ? [
-  { n: 'Ortsmitte (Hauptstraße)', x: -505, z: -330 }, { n: 'Bahnhof', x: 105, z: 560 }, { n: 'Kreisverkehr Bahnhofstraße', x: -262, z: -90 }, { n: 'Kreisverkehr Bismarckstraße', x: 335, z: 330 }, { n: 'Klingwiesen', x: -560, z: -690 }, { n: 'Weilerstraße Richtung Leutenbach', x: 120, z: -1300 }, { n: 'B 14', auto: 1 }, { n: 'Winnender Straße', x: 500, z: -620 }, { n: 'Dammstraße (Gewerbe)', x: 330, z: 900 }, { n: 'Kelterstraße', x: -740, z: 130 }, { n: 'Tunnelportal der Bahn', x: -500, z: 1010 }, { n: 'Feldwege Richtung Bittenfeld', x: -1200, z: -700 },
+  { n: 'Schwaikheim Ortsmitte', x: -505, z: -330 }, { n: 'Schwaikheim Bahnhof', x: 105, z: 560 }, { n: 'Kreisverkehr Bahnhofstraße', x: -262, z: -90 }, { n: 'Kreisverkehr Bismarckstraße', x: 335, z: 330 }, { n: 'Klingwiesen', x: -560, z: -690 }, { n: 'Weilerstraße Richtung Leutenbach', x: 120, z: -1300 }, { n: 'B 14', auto: 1 }, { n: 'Winnenden Marktstraße', x: 3225, z: -230 }, { n: 'Winnenden Bahnhof', x: 2745, z: -560 }, { n: 'Winnenden Schloss', x: 3100, z: 90 }, { n: 'Winnenden Klinikum', x: 2760, z: 520 }, { n: 'Schelmenholz', x: 2130, z: 1160 }, { n: 'Winnenden Gewerbegebiet', x: 2187, z: 195 }, { n: 'Leutenbach', x: 2640, z: -1600 }, { n: 'Tunnel Leutenbach (B 14)', x: 2222, z: -855, b14: 1 }, { n: 'Winnender Straße', x: 500, z: -620 }, { n: 'Dammstraße (Gewerbe)', x: 330, z: 900 }, { n: 'Kelterstraße', x: -740, z: 130 }, { n: 'Tunnelportal der Bahn', x: -500, z: 1010 }, { n: 'Feldwege Richtung Bittenfeld', x: -1200, z: -700 },
 ] : [ // Schnellreise
   { n: 'Marktplatz', x: 130, z: 330 }, { n: 'Alte Brücke', x: -62, z: -44 }, { n: 'Falkenufer', x: 640, z: -700 }, { n: 'Bankenviertel', x: 250, z: -560 }, { n: 'Dorfkern Waldhausen', x: 330, z: -2800 }, { n: 'Birkenau (Angerdorf)', x: 3500, z: 250 }, { n: 'Autobahn A 85', auto: 1 },
   { n: 'Bergstraße', x: 700, z: -3550 }, { n: 'Rennstrecke', race: 1 }, { n: 'Testgelände', x: 1580, z: 1180 },
@@ -93,7 +93,7 @@ export class World {
 
   // ---- Grundhöhe S: sanftes Feld, dem alle Straßen exakt folgen (quadratischer B-Spline über 32-m-Raster)
   baseField() {
-    const n = this.sn = 2 * HALF / 32 + 3, d = 32, o = this.so = -HALF - 32; this.sg = new Float32Array(n * n); this.rg = new Float32Array(n * n).fill(1e4);
+    const n = this.sn = this.sm = 2 * HALF / 32 + 3, d = 32, o = this.so = -HALF - 32; this.sg = new Float32Array(n * n); this.rg = new Float32Array(n * n).fill(1e4);
     for (const p of this.river) { // Flussabstand auf demselben Raster
       const ci = Math.round((p[0] - o) / d), cj = Math.round((p[1] - o) / d);
       for (let j = Math.max(0, cj - 14); j <= Math.min(n - 1, cj + 14); j++) for (let i = Math.max(0, ci - 14); i <= Math.min(n - 1, ci + 14); i++) { const q = Math.hypot(o + i * d - p[0], o + j * d - p[1]); if (q < this.rg[j * n + i]) this.rg[j * n + i] = q; }
@@ -114,7 +114,7 @@ export class World {
   }
   S(x, z, o) {
     const n = this.sn, g = this.sg, D = this.sd || 32, u = (x - this.so) / D, v = (z - this.so) / D;
-    const i = clamp(Math.round(u), 1, n - 2), j = clamp(Math.round(v), 1, n - 2), a = clamp(u - i, -0.5, 0.5), b = clamp(v - j, -0.5, 0.5);
+    const i = clamp(Math.round(u), 1, n - 2), j = clamp(Math.round(v), 1, this.sm - 2), a = clamp(u - i, -0.5, 0.5), b = clamp(v - j, -0.5, 0.5);
     const a0 = 0.5 * (0.5 - a) * (0.5 - a), a1 = 0.75 - a * a, a2 = 0.5 * (0.5 + a) * (0.5 + a), b0 = 0.5 * (0.5 - b) * (0.5 - b), b1 = 0.75 - b * b, b2 = 0.5 * (0.5 + b) * (0.5 + b);
     const k = j * n + i, r0 = a0 * g[k - n - 1] + a1 * g[k - n] + a2 * g[k - n + 1], r1 = a0 * g[k - 1] + a1 * g[k] + a2 * g[k + 1], r2 = a0 * g[k + n - 1] + a1 * g[k + n] + a2 * g[k + n + 1];
     if (o) {
@@ -288,7 +288,7 @@ export class World {
     const add = (k, v) => { let c = this.cells.get(k); if (!c) this.cells.set(k, c = { s: [], j: [] }); return v === undefined ? c : c; };
     this.segs = [];
     for (const e of this.edges) for (let i = 0; i < e.p.length - 1; i++) {
-      const a = e.p[i], b = e.p[i + 1], pad = e.T.hw + (ORT ? 6 : 14) + Math.max(e.dy[i], e.dy[i + 1]) * 1.6, id = this.segs.length, K = e.deck && e.deck[i] === e.deck[i] && e.deck[i + 1] === e.deck[i + 1]; this.segs.push({ e, i, k0: K ? e.deck[i] : undefined, k1: K ? e.deck[i + 1] : 0, tun: e.tun && e.tun.some(t => i >= t[0] && i < t[1]) ? 1 : 0, ax: a[0], az: a[1], dx: b[0] - a[0], dz: b[1] - a[1], L2: (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, y0: e.dy[i], y1: e.dy[i + 1], m0: 0, m1: 0 }); if (e.type === 'auto' || e.type === 'bahn') { const g = this.segs[id], D = e.dy, m = D.length - 1, w = e.a === e.b ? k => D[(k + m) % m] : k => D[clamp(k, 0, m)]; g.m0 = (w(i + 1) - w(i - 1)) / 2; g.m1 = (w(i + 2) - w(i)) / 2; }
+      const a = e.p[i], b = e.p[i + 1], pad = e.T.hw + (ORT ? 6 : 14) + Math.max(e.dy[i], e.dy[i + 1]) * 1.6, id = this.segs.length, K = e.deck && e.deck[i] === e.deck[i] && e.deck[i + 1] === e.deck[i + 1]; this.segs.push({ e, i, tu: e.tu ? e.tu.some(t => i >= t[0] && i < t[1]) ? 1 : K ? e.tu.some(t => i >= t[0] - 6 && i < t[1] + 6) ? 2 : 0 : 0 : 0, k0: K ? e.deck[i] : undefined, k1: K ? e.deck[i + 1] : 0, tun: e.tun && e.tun.some(t => i >= t[0] && i < t[1]) ? 1 : 0, ax: a[0], az: a[1], dx: b[0] - a[0], dz: b[1] - a[1], L2: (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2, y0: e.dy[i], y1: e.dy[i + 1], m0: 0, m1: 0 }); if (e.type === 'auto' || e.type === 'bahn') { const g = this.segs[id], D = e.dy, m = D.length - 1, w = e.a === e.b ? k => D[(k + m) % m] : k => D[clamp(k, 0, m)]; g.m0 = (w(i + 1) - w(i - 1)) / 2; g.m1 = (w(i + 2) - w(i)) / 2; }
       const x0 = Math.floor((Math.min(a[0], b[0]) - pad) / SEG), x1 = Math.floor((Math.max(a[0], b[0]) + pad) / SEG), z0 = Math.floor((Math.min(a[1], b[1]) - pad) / SEG), z1 = Math.floor((Math.max(a[1], b[1]) + pad) / SEG);
       for (let z = z0; z <= z1; z++) for (let x = x0; x <= x1; x++) add(z * 4096 + x).s.push(this.segs[id]);
     }
@@ -355,7 +355,7 @@ export class World {
   proben(ci, cj) {
     const K = cj * 64 + ci; if (this.pbK === K) return this.pb; const R = 4 * CELL, x0 = -HALF + ci * CH, z0 = -HALF + cj * CH, L = [], st = this.pbS = (this.pbS || 0) + 1, dl = CELL * 0.45, J = new Set(), rein = (x, z) => x > x0 - R && z > z0 - R && x < x0 + CH + R && z < z0 + CH + R;
     for (let b = Math.floor((z0 - R) / SEG); b <= Math.floor((z0 + CH + R) / SEG); b++) for (let a = Math.floor((x0 - R) / SEG); a <= Math.floor((x0 + CH + R) / SEG); a++) { const c = this.cells.get(b * 4096 + a); if (!c) continue; for (const n of c.j) J.add(n);
-      for (const g of c.s) { if (g.pb === st || g.tun) continue; g.pb = st; const T = g.e.T, l = Math.sqrt(g.L2), n = Math.max(1, Math.ceil(l / dl)), ux = g.dx / l, uz = g.dz / l, wr = T.hw + (g.e.city ? 0 : gehweg(T, 1)) + 0.4, wl = T.hw + (g.e.city ? 0 : gehweg(T, -1)) + 0.4, m = Math.max(2, Math.ceil((wr + wl) / (CELL * 0.35)));
+      for (const g of c.s) { if (g.pb === st || g.tun || g.tu === 1) continue; g.pb = st; const T = g.e.T, l = Math.sqrt(g.L2), n = Math.max(1, Math.ceil(l / dl)), ux = g.dx / l, uz = g.dz / l, wr = T.hw + (g.e.city ? 0 : gehweg(T, 1)) + 0.4, wl = T.hw + (g.e.city ? 0 : gehweg(T, -1)) + 0.4, m = Math.max(2, Math.ceil((wr + wl) / (CELL * 0.35)));
         for (let i = 0; i <= n; i++) { const t = i / n, X = g.ax + g.dx * t, Z = g.az + g.dz * t; if (!rein(X, Z)) continue; for (let j = 0; j <= m; j++) { const o = -wl + (wl + wr) * j / m, x = X - uz * o, z = Z + ux * o; L.push(x, z, g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : this.S(x, z) + Math.max(0, g.y0 + (g.y1 - g.y0) * t)); } } } }
     for (const n of J) { if (!n.poly || !rein(n.x, n.z)) continue; const e = CELL * 0.4; for (let z = n.z - n.R; z <= n.z + n.R; z += e) for (let x = n.x - n.R; x <= n.x + n.R; x += e) if (this.inPoly(n.poly, x, z)) L.push(x, z, this.S(x, z)); }
     this.pbK = K; return this.pb = Float32Array.from(L, (v, i) => i % 3 === 0 ? (v - x0) / CELL : i % 3 === 1 ? (v - z0) / CELL : v);
@@ -368,19 +368,20 @@ export class World {
     return g;
   }
   ground(x, z, o) {
-    const u = clamp((x + HALF) / CELL, 0, NC * GN - 0.001), v = clamp((z + HALF) / CELL, 0, NC * GN - 0.001), ii = u | 0, jj = v | 0, ci = ii / GN | 0, cj = jj / GN | 0, i = ii - ci * GN, j = jj - cj * GN, a = u - ii, b = v - jj, g = this.heights(ci, cj), k = j * (GN + 1) + i;
+    const u = clamp((x + HALF) / CELL, 0, NX * GN - 0.001), v = clamp((z + HALF) / CELL, 0, NC * GN - 0.001), ii = u | 0, jj = v | 0, ci = ii / GN | 0, cj = jj / GN | 0, i = ii - ci * GN, j = jj - cj * GN, a = u - ii, b = v - jj, g = this.heights(ci, cj), k = j * (GN + 1) + i;
     const h00 = g[k], h10 = g[k + 1], h01 = g[k + GN + 1], h11 = g[k + GN + 2]; let gx, gz, h; // Diagonale von 10 nach 01
     if (a + b < 1) { gx = h10 - h00; gz = h01 - h00; h = h00 + gx * a + gz * b; } else { gx = h11 - h01; gz = h11 - h10; h = h11 - gx * (1 - a) - gz * (1 - b); }
     if (o) { gx /= CELL; gz /= CELL; const l = 1 / Math.sqrt(1 + gx * gx + gz * gz); o.nx = -gx * l; o.ny = l; o.nz = -gz * l; } return h;
   }
   // Fahrbahnoberfläche unter Punkt (x, z), höchstens in Höhe y
   surface(x, z, y, o) {
-    o.soft = 1; const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); let best = -1e9, mat = -1, ed = 0, bg = null, bs = 0, dk = null;
+    o.soft = 1; o.tu = 0; const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); let best = -1e9, mat = -1, ed = 0, bg = null, bs = 0, dk = null;
     if (c) {
       const s = this.S(x, z);
       for (const g of c.s) {
         const px = x - g.ax, pz = z - g.az; const tr = (px * g.dx + pz * g.dz) / g.L2; if (tr < -0.35 || tr > 1.35) continue; const t = clamp(tr, 0, 1);
-        const d = Math.hypot(px - g.dx * t, pz - g.dz * t), T = g.e.T, over = d - T.hw; let h, m, dy = 0, sl = 0; if (g.tun) continue; const wk = T.gl === undefined ? T.walk : -px * g.dz + pz * g.dx > 0 ? T.gr : T.gl;
+        const d = Math.hypot(px - g.dx * t, pz - g.dz * t), T = g.e.T, over = d - T.hw; let h, m, dy = 0, sl = 0; if (g.tun || g.tu && y > g.k0 + (g.k1 - g.k0) * t + 7) continue; // im Tunnel zählt die Röhre, auf dem Berg das Gelände
+        const wk = T.gl === undefined ? T.walk : -px * g.dz + pz * g.dx > 0 ? T.gr : T.gl;
         if (g.k0 !== undefined) { if (over > (wk || 0) + 0.7) continue; h = g.k0 + (g.k1 - g.k0) * tr + (over > 0 ? 0.1 : 0); if (h <= y && (h > best && !(over > 0 && dk && ed <= 0 && h < best + 0.25) || over <= 0 && ed > 0 && h > best - 0.25)) { best = h; mat = over > 0 ? M.pave : T.mat; ed = over; bg = null; dk = g; } continue; }
         if (0) { /* */ } if (g.m0 || g.m1 || g.y0 || g.y1) { const t2 = t * t, t3 = t2 * t; dy = (2 * t3 - 3 * t2 + 1) * g.y0 + (t3 - 2 * t2 + t) * g.m0 + (3 * t2 - 2 * t3) * g.y1 + (t3 - t2) * g.m1; sl = (6 * t2 - 6 * t) * (g.y0 - g.y1) + (3 * t2 - 4 * t + 1) * g.m0 + (3 * t2 - 2 * t) * g.m1; dy += (tr - t) * sl; }
         if (over <= 0) { h = s + dy; m = T.mat; if (T.mat === M.dirt && Math.abs(d - 0.8) > 0.45) m = M.grass; }
@@ -389,7 +390,7 @@ export class World {
         else if (over < 1.5 && !g.e.city) { h = s + dy - 0.32 * over / 1.5; m = M.gravel; } else continue;
         if (h <= y && (h > best && !(over > 0 && mat >= 0 && ed <= 0 && h < best + 0.25) || over <= 0 && ed > 0 && h > best - 0.25)) { best = h; mat = m; ed = over; bg = sl ? g : null; bs = sl; dk = null; }
       }
-      if (dk) { const l0 = Math.sqrt(dk.L2), k = (dk.k1 - dk.k0) / l0, l = 1 / Math.sqrt(1 + k * k); o.nx = -k * dk.dx / l0 * l; o.ny = l; o.nz = -k * dk.dz / l0 * l; if (best > s - 0.5) { o.h = best; o.mat = mat; return o; } mat = -1; best = -1e9; ed = 0; }
+      if (dk) { const l0 = Math.sqrt(dk.L2), k = (dk.k1 - dk.k0) / l0, l = 1 / Math.sqrt(1 + k * k); o.nx = -k * dk.dx / l0 * l; o.ny = l; o.nz = -k * dk.dz / l0 * l; if (best > s - 0.5 || dk.tu) { o.tu = dk.tu; o.h = best; o.mat = mat; return o; } mat = -1; best = -1e9; ed = 0; }
       if (mat < 0 || ed > 0) for (const n of c.j) if (Math.hypot(x - n.x, z - n.z) < n.R && this.inPoly(n.poly, x, z)) { if (s <= y && s >= best - 0.2) { best = s; mat = n.mat; ed = -1; } }
       if (mat >= 0 && ed <= 0) { this.S(x, z, o); const bc = this.bueC && this.bueC.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); if (bc) for (const b of bc) { const h = bueHoehe(b, x, z); if (h > 0) { const e = 0.3, gx = -o.nx / o.ny + (bueHoehe(b, x + e, z) - h) / e, gz = -o.nz / o.ny + (bueHoehe(b, x, z + e) - h) / e, l = 1 / Math.sqrt(1 + gx * gx + gz * gz); if (Math.abs(gx) < 0.25 && Math.abs(gz) < 0.25) { o.nx = -gx * l; o.ny = l; o.nz = -gz * l; } o.h = best + h; o.mat = M.asphalt; return o; } } if (bg) { const gx = -o.nx / o.ny + bs * bg.dx / bg.L2, gz = -o.nz / o.ny + bs * bg.dz / bg.L2, l = 1 / Math.sqrt(1 + gx * gx + gz * gz); o.nx = -gx * l; o.ny = l; o.nz = -gz * l; } o.h = best; o.mat = mat; return o; }
     }
@@ -413,11 +414,11 @@ export class World {
 
   // Gebäuderaster (1 m, ein Bit je Feld): Fußgänger, Autos und Pflanzen fragen damit ab, ob dort ein Haus steht
   hausRaster() {
-    const n = 2 * HALF, B = this.hb = new Uint32Array(n * n >> 5), poly = P => { let z0 = 1e9, z1 = -1e9; for (const p of P) { z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } for (let j = Math.max(0, Math.floor(z0 + HALF)); j <= Math.min(n - 1, Math.floor(z1 + HALF)); j++) for (const f of [0.02, 0.34, 0.67, 0.98]) { const z = j + f - HALF, X = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[1] > z) !== (b[1] > z)) X.push(a[0] + (z - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } X.sort((a, b) => a - b); for (let q = 0; q + 1 < X.length; q += 2) for (let i = Math.max(0, Math.floor(X[q] + HALF)); i <= Math.min(n - 1, Math.floor(X[q + 1] + HALF)); i++) { const k = j * n + i; B[k >> 5] |= 1 << (k & 31); } } };
+    const n = 2 * HALF, nx = WB, B = this.hb = new Uint32Array(n * nx >> 5), poly = P => { let z0 = 1e9, z1 = -1e9; for (const p of P) { z0 = Math.min(z0, p[1]); z1 = Math.max(z1, p[1]); } for (let j = Math.max(0, Math.floor(z0 + HALF)); j <= Math.min(n - 1, Math.floor(z1 + HALF)); j++) for (const f of [0.02, 0.34, 0.67, 0.98]) { const z = j + f - HALF, X = []; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; if ((a[1] > z) !== (b[1] > z)) X.push(a[0] + (z - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); } X.sort((a, b) => a - b); for (let q = 0; q + 1 < X.length; q += 2) for (let i = Math.max(0, Math.floor(X[q] + HALF)); i <= Math.min(nx - 1, Math.floor(X[q + 1] + HALF)); i++) { const k = j * nx + i; B[k >> 5] |= 1 << (k & 31); } } };
     for (const l of this.lotCh.values()) for (const b of l) { if (b.D) { if (b.st !== 'dach' && !b.df) for (const d of b.D) poly(d.p.map(q => [b.x + q[0], b.z + q[1]])); } else { const C = Math.cos(b.a), S = Math.sin(b.a), w = b.w / 2, d = b.d / 2; poly([[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => [b.x + C * u - S * v, b.z + S * u + C * v])); } }
   }
   imHaus(x, z) { // Raster als Vorprüfung, danach der genaue Umriss
-    const n = 2 * HALF, i = Math.floor(x + HALF), j = Math.floor(z + HALF); if (i < 0 || j < 0 || i >= n || j >= n || !this.hb) return false; const k = j * n + i; if (!(this.hb[k >> 5] >>> (k & 31) & 1)) return false;
+    const n = 2 * HALF, i = Math.floor(x + HALF), j = Math.floor(z + HALF); if (i < 0 || j < 0 || i >= WB || j >= n || !this.hb) return false; const k = j * WB + i; if (!(this.hb[k >> 5] >>> (k & 31) & 1)) return false;
     const ci = Math.floor(i / CH), cj = Math.floor(j / CH); for (let b = cj - 1; b <= cj + 1; b++) for (let a = ci - 1; a <= ci + 1; a++) for (const h of this.lotCh.get(b * 64 + a) || []) { const dx = x - h.x, dz = z - h.z, R = (h.w + h.d) * 0.5 + 0.5; if (Math.abs(dx) > R || Math.abs(dz) > R) continue; if (h.D) { if (h.st === 'dach' || h.df) continue; for (const q of h.D) if (this.inPoly(q.p, dx, dz)) return true; } else { const C = Math.cos(h.a), S = Math.sin(h.a); if (Math.abs(dx * C + dz * S) < h.w / 2 && Math.abs(-dx * S + dz * C) < h.d / 2) return true; } } return false;
   }
 
@@ -430,7 +431,7 @@ export class World {
   // nächste Straße für Anzeige und Regeln
   roadAt(x, z, y, maxd = 3) {
     const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); if (!c) return null; let b = null, bs = maxd; const s = this.S(x, z);
-    for (const g of c.s) { if (g.e.type === 'bahn' || g.e.type === 'tramg') continue; const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1), lx = px - g.dx * t, lz = pz - g.dz * t, d = Math.hypot(lx, lz) - g.e.T.hw, ho = g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : s + g.y0 + (g.y1 - g.y0) * t; if (y !== undefined && Math.abs(ho - y) > 3) continue; if (d < bs) { bs = d; const L = Math.sqrt(g.L2); b = { e: g.e, s: g.e.s[g.i] + t * L, lat: (-px * g.dz + pz * g.dx) / L, dx: g.dx / L, dz: g.dz / L, d }; } }
+    for (const g of c.s) { if (g.e.type === 'bahn' || g.e.type === 'tramg' || g.tu === 1 && y === undefined) continue; const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1), lx = px - g.dx * t, lz = pz - g.dz * t, d = Math.hypot(lx, lz) - g.e.T.hw, ho = g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : s + g.y0 + (g.y1 - g.y0) * t; if (y !== undefined && Math.abs(ho - y) > 3) continue; if (d < bs) { bs = d; const L = Math.sqrt(g.L2); b = { e: g.e, s: g.e.s[g.i] + t * L, lat: (-px * g.dz + pz * g.dx) / L, dx: g.dx / L, dz: g.dz / L, d }; } }
     return b;
   }
   // liegt (x, z) in Höhe y auf der Fahrbahn einer anderen Straße als e?
@@ -443,7 +444,7 @@ export class World {
   unterBruecke(x, z) { const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); if (c) for (const g of c.s) { const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1); if (Math.hypot(px - g.dx * t, pz - g.dz * t) < g.e.T.hw + 1.5 && (g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : this.S(x, z) + g.y0 + (g.y1 - g.y0) * t) > this.S(x, z) + 2.5) return true; } return false; }
   placeAt(x, z) { for (const p of PLACES) if (p.city ? umriss(x, z) < 25 : Math.hypot(x - p.x, z - p.z) < p.r) return p; return null; }
   limitAt(e, x, z) { // km/h, 0 = ohne Beschränkung
-    if (e.limit !== undefined) return e.limit;
+    if (e.tuB && e.tuB.some(b => x > b[0] && x < b[2] && z > b[1] && z < b[3])) return 80; if (e.limit !== undefined) return e.limit;
     if (e.type === 'auto' || e.type === 'race' || e.type === 'feld') return e.type === 'feld' ? 30 : 0;
     if (e.type === 'ramp') return 60; if (e.city) return e.T.limit;
     const p = this.placeAt(x, z); if (p) return e.type === 'zone' ? 30 : 50; if (e.rural) return e.type === 'zone' ? 30 : 50; if (e.serp) return 70; return e.T.limit;
