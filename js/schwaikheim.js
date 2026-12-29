@@ -1,6 +1,7 @@
 // Zweite Welt: Schwaikheim (Rems-Murr-Kreis) aus amtlichen Geodaten des LGL Baden-Württemberg.
 // Gelände DGM1, Häuser LoD2, Straßenachsen Basis-DLM, Straßenflächen und Nutzung ALKIS, Baumhöhen nDOM1.
 // 4,1 × 4,1 km, x = Ost, z = Süd, Mitte bei E 526040 / N 5413540 (EPSG:25832), Höhen in m über NN.
+import { uebergaenge } from './gleise.js';
 import { clamp, lerp, smooth } from './util.js';
 import { World, RT, HALF, CH, PLACES } from './world.js';
 import { load } from './daten.js';
@@ -16,7 +17,7 @@ export class Schwaikheim extends World {
     this.d = d; this.hr = new Uint16Array(h); this.tr = new Uint8Array(t); this.cl = c.data; this.cn = c.width; this.hs = H;
   }
   *generate() {
-    this.baseField(); yield 0.1; this.strassen(); yield 0.3; this.finishNodes(); this.kreisel(); this.index(); yield 0.5; this.distField(); yield 0.7; this.vill = PLACES; this.haeuser(); yield 0.85; this.hausRaster(); this.baumliste(); this.engstellen(); yield 1;
+    this.baseField(); yield 0.1; this.strassen(); yield 0.3; this.finishNodes(); this.kreisel(); this.index(); this.halteSetzen(); uebergaenge(this); yield 0.5; this.distField(); yield 0.7; this.vill = PLACES; this.haeuser(); yield 0.85; this.hausRaster(); this.baumliste(); this.engstellen(); yield 1;
   }
   baseField() { const n = this.sn = 2 * HALF / 4 + 3; this.so = -HALF - 4; this.sg = new Float32Array(n * n); for (let i = 0; i < n * n; i++) this.sg[i] = this.hr[i] / 400 + this.d.h0; this.hr = null; }
   // Bodenklasse im 2-m-Raster; Bit 16: Ortslage
@@ -60,6 +61,7 @@ export class Schwaikheim extends World {
     const c = this.b14Z.get(Math.floor(z / 32) * 4096 + Math.floor(x / 32)); if (!c) return [x, z]; let b = 34, B = null, T = 0; for (const s of c) { const t = clamp(((x - s[0]) * s[2] + (z - s[1]) * s[3]) / (s[2] * s[2] + s[3] * s[3] || 1), 0, 1), d = Math.hypot(s[0] + s[2] * t - x, s[1] + s[3] * t - z); if (d < b) { b = d; B = s; T = t; } } if (!B) return [x, z];
     const rx = lerp(B[6][0], B[7][0], T), rz = lerp(B[6][1], B[7][1], T), q = (x - B[0] - B[2] * T) * rx + (z - B[1] - B[3] * T) * rz, w = lerp(B[4], B[5], T) * (q < 0 ? smooth(-3.6, 0, q) : smooth(30, 14, q)); return [x + rx * w, z + rz * w];
   }
+  halteSetzen() { const e = this.bahnE, q = {}; this.halte = [['Schwaikheim', -40, 655, 84]].map(([n, x, z, h]) => { let b = 1e9, s0 = 0; for (let s = 0; s < e.len; s += 5) { this.at(e, s, q); const d = Math.hypot(q.x - x, q.z - z); if (d < b) { b = d; s0 = s; } } return { r: e, k: 'S', n, s: s0, h, gross: 0 }; }); }
   finishNodes() { super.finishNodes(); for (const n of this.nodes) { if (!n.arms) continue; if (n.ctl === 'signal') n.ctl = 'prio'; } }
   riverDist() { return 1e3; }
   lakeDist() { return 1e3; }

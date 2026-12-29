@@ -2,8 +2,8 @@
 
 Open-World-Fahrsimulation im Browser. Zwölf Fahrzeuge, zwei Welten, Verkehr, Fußgänger, Tageszeit und Wetter. Läuft auf Smartphone, Tablet und Computer ohne Installation.
 
-- **Falkenstadt:** erfundene deutsche Großstadt (Stadtkern 2,8 km Durchmesser, rund 1.000 Kreuzungen und 7.800 Gebäude) mit Altstadt, Bankenviertel, Gründerzeitvierteln, Siedlungen und Gewerbe, durchzogen von einem S-förmigen Fluss mit elf Brücken; dazu acht gewachsene Dörfer, Autobahn, Berge, Seen und eine abgesperrte Rennstrecke (9,2 × 9,2 km)
-- **Schwaikheim:** Nachbildung der Gemeinde bei Stuttgart aus amtlichen Geodaten des Landes Baden-Württemberg (4,1 × 4,1 km): 6.782 Gebäude mit echten Dachformen und Höhen, Dachfarben aus dem Luftbild, 1.334 gemessenen Gauben und 1.889 Schornsteinen, Straßen mit Fahrbahn- und Gehwegbreiten aus dem Liegenschaftskataster, Kreisverkehre, B 14 mit Rampen und Brücken, Bahnstrecke mit Tunnel, Bäche, Teiche, Fußwege, Sportplätze, Stromleitungen und 79.197 Bäume mit gemessener Höhe
+- **Falkenstadt:** erfundene deutsche Großstadt (Stadtkern 2,8 km Durchmesser, rund 1.000 Kreuzungen und 7.800 Gebäude) mit Altstadt, Bankenviertel, Gründerzeitvierteln, Siedlungen und Gewerbe, durchzogen von einem S-förmigen Fluss mit elf Brücken; dazu acht gewachsene Dörfer, Autobahn, Berge, Seen und eine abgesperrte Rennstrecke (9,2 × 9,2 km). Fernzüge, S-Bahnen und Straßenbahnen verbinden die Orte mit der Hauptstadt
+- **Schwaikheim:** Nachbildung der Gemeinde bei Stuttgart aus amtlichen Geodaten des Landes Baden-Württemberg (4,1 × 4,1 km): 6.782 Gebäude mit echten Dachformen und Höhen, Dachfarben aus dem Luftbild, 1.334 gemessenen Gauben und 1.889 Schornsteinen, Straßen mit Fahrbahn- und Gehwegbreiten aus dem Liegenschaftskataster, Kreisverkehre, B 14 mit Rampen und Brücken, Bahnstrecke mit Tunnel und S-Bahn-Betrieb (S3 Backnang–Stuttgart), Bäche, Teiche, Fußwege, Sportplätze, Stromleitungen und 79.197 Bäume mit gemessener Höhe
 
 **Spielen:** https://mussichdasausfuellen.github.io/freie-fahrt/
 
@@ -52,6 +52,14 @@ Jeder Fahrzeugteil ist ein starrer Körper mit sechs Freiheitsgraden, gerechnet 
 
 Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Klasse. Trägheitsmomente, Feder- und Dämpferraten, Reifenbeiwerte und einzelne Übersetzungen sind geschätzt oder so berechnet, dass die Fahrleistungen passen. Die Karosserien der Pkw, des Geländewagens und des Pick-ups sind freie 3D-Modelle ohne Marken (siehe Quellen), Busse, Lkw und Strandbuggy eigene Entwürfe. Kein Fahrzeug bildet ein bestimmtes Serienmodell nach.
 
+## Bahn
+
+- **Falkenstadt:** zweigleisige Hauptstrecke von Kartenrand zu Kartenrand über Talheim, Falkenstadt West, Hauptbahnhof, Motodrom und Seedorf, dazu ein Ast über Seeheim nach Fischbach. Darauf fahren Fernzüge, die Linien S1 und S2 und Güterzüge. Zwei Straßenbahnlinien (Waldhausen – Hauptbahnhof, Auenheim – Birkenau) führen durch die Stadt, dort im Straßenraum, außerhalb auf eigenem Rasengleis
+- **Schwaikheim:** S3 zwischen Backnang und Stuttgart, ein Regionalzug und ein Güterzug auf der amtlichen Trasse
+- Die Züge halten an den Bahnsteigen, warten auf Gegenzüge vor eingleisigen Stellen, schließen Bahnübergänge und werfen Licht. Straßenbahnen haben an Ampeln Vorrang. Autos und Lkw des Verkehrs halten an Schranken und Haltestellen
+- Bahnübergang bei Rotlicht überfahren kostet ein Bußgeld, ein Zusammenstoß zählt wie ein Unfall
+- Alle Züge sind eigene Entwürfe ohne Marken (`js/gleise.js`, `js/bahnbau.js`, `js/zugmodell.js`, `js/zuege.js`)
+
 ## Welt laden
 
 Die Umgebung entsteht in Kartenstücken von 256 m in eigenen Rechenkernen (`js/bauwerk.js`), während du fährst. Jedes fertige Stück erscheint sofort, bis dahin steht dort die Fernansicht.
@@ -84,7 +92,9 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/schwaikheim.js`, `js/ortshaus.js`, `js/ortbau.js` | Welt aus Geodaten, Häuser aus dem 3D-Gebäudemodell, Bäche, Sportplätze, Tunnel, Leitungen |
 | `js/chunks.js`, `js/buildings.js` | Aufbau der Kartenstücke und Häuser |
 | `js/pflanzen.js` | Bäume, Fernbilder, Gras |
-| `js/leben.js` | Fußgänger, S-Bahn |
+| `js/leben.js` | Fußgänger |
+| `js/gleise.js`, `js/bahnbau.js` | Trassen, Bahnhöfe, Bahnübergänge, Straßenbahngleise |
+| `js/zugmodell.js`, `js/zuege.js` | Züge und Fahrbetrieb |
 | `js/textures.js`, `js/material.js`, `js/bild.js` | Oberflächen, Shader, Spiegelungen, Bildnachbearbeitung |
 | `js/auto.js` | Fahrzeugmodelle aus Dateien, Lack, Verformung |
 | `js/carmesh.js`, `js/karosserie.js`, `js/flotte.js` | gezeichnete Fahrzeuge (Busse, Lkw), Räder, Ersatz ohne Netz |

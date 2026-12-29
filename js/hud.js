@@ -5,7 +5,7 @@ import { HALF, PLACES, TRAVEL, PAD, ORT, WELT } from './world.js';
 import { WEATHER } from './sky.js';
 import { VEHICLES, SURF } from './vehicles.js';
 const $ = i => document.getElementById(i), DIN = '"DIN Alternate","Bahnschrift","Roboto Condensed","Arial Narrow",sans-serif';
-const MC = { bahn: '#2b2b2b', ort: '#f2c500', wohn: '#e9e4cf', gasse: '#c0ac92', weg: '#8a6b4a', auto: '#4f86e8', ramp: '#7ba6ef', haupt: '#f2c500', stadt: '#e9e4cf', zone: '#aeb4b4', alt: '#c0ac92', land: '#f0a030', kreis: '#d8d8d0', feld: '#8a6b4a', race: '#e0559a', brH: '#f2c500', brS: '#e9e4cf', brA: '#c0ac92' };
+const MC = { bahn: '#2b2b2b', tramg: '#b23aa8', ort: '#f2c500', wohn: '#e9e4cf', gasse: '#c0ac92', weg: '#8a6b4a', auto: '#4f86e8', ramp: '#7ba6ef', haupt: '#f2c500', stadt: '#e9e4cf', zone: '#aeb4b4', alt: '#c0ac92', land: '#f0a030', kreis: '#d8d8d0', feld: '#8a6b4a', race: '#e0559a', brH: '#f2c500', brS: '#e9e4cf', brA: '#c0ac92' };
 
 export class Hud {
   constructor(world, chunks) { this.w = world; this.ch = chunks; this.d = $('dashS').getContext('2d'); this.L = [...document.querySelectorAll('.dL')]; ['#37d45a', '#37d45a', 0, 0, '#ff5a4e', '#ff5a4e'].forEach((c, i) => c && this.L[i].style.setProperty('--k', c)); this.alt = {}; this.m = $('mini').getContext('2d'); this.t = $('tele').getContext('2d'); this.n = 0; this.gg = []; this.makeMap(); }

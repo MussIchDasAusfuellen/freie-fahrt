@@ -36,7 +36,7 @@ export function ortExtra(ch, L, c) {
   }
   void q;
 }
-function portal(w, B, o, c) { // Stirnwand mit Öffnung; o.a zeigt in den Tunnel
+export function portal(w, B, o, c) { // Stirnwand mit Öffnung; o.a zeigt in den Tunnel
   const C = Math.cos(o.a), S = Math.sin(o.a), P = (u, y, v) => [o.x + C * u - S * v, o.y + y, o.z + S * u + C * v], N = [-C, 0, -S], b = 5.1, h = 6.9, W = 8.4, H = 9.2, f = (v0, v1, y0, y1, L, t, u = 0) => B.quad(P(u, y0, v1), P(u, y0, v0), P(u, y1, v0), P(u, y1, v1), N, [0, y1 - y0, v1 - v0, y1 - y0, v1 - v0, 0, 0, 0].map(x => x * 0.35), L, t);
   // Reihenfolge prüfen: von vorn gesehen gegen den Uhrzeigersinn
   const fl = (v0, v1, y0, y1, L, t, u) => { const a = P(u, y0, v0), e = P(u, y0, v1), g = P(u, y1, v1), i = P(u, y1, v0), k = [0, (y1 - y0) * .35, (v1 - v0) * .35, (y1 - y0) * .35, (v1 - v0) * .35, 0, 0, 0]; const nx = (e[1] - a[1]) * (g[2] - a[2]) - (e[2] - a[2]) * (g[1] - a[1]), nz = (e[0] - a[0]) * (g[1] - a[1]) - (e[1] - a[1]) * (g[0] - a[0]); if (nx * N[0] + nz * N[2] > 0) B.quad(a, e, g, i, N, k, L, t); else B.quad(e, a, i, g, N, k, L, t); }; void f;

@@ -9,7 +9,7 @@ export class Strom {
   platz(n) { const o = this.n; this.n += n; if (this.n > this.h * B) throw new Error('Strom zu klein: ' + this.n); return o; }
   hoch(n = this.n) { if (this.fertig) this.t.image = { data: this.a, width: B, height: Math.max(1, Math.min(this.h, Math.ceil(n / B))) }; else this.t.onUpdate = () => { this.fertig = true; this.t.onUpdate = null; }; this.t.needsUpdate = true; }
 }
-export const DYN = new Strom(16 * B); // alles, was jedes Bild neu kommt
+export const DYN = new Strom(18 * B); // alles, was jedes Bild neu kommt
 
 const KOPF = '#define instanceMatrix iM\n#define instanceColor iK\nuniform highp sampler2D uDyn; attribute float iB; mat4 iM; vec3 iK; vec4 dT(int i){ return texelFetch(uDyn,ivec2(i&511,i>>9),0); }\n';
 // Lage in vier Texeln, deren vierte Werte (dW) für anderes frei sind
