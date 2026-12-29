@@ -58,6 +58,7 @@ Die Umgebung entsteht in Kartenstücken von 256 m in eigenen Rechenkernen (`js/b
 
 ## Grafik
 
+- **Bäume:** vier Stufen aus derselben Wuchsform (volles Modell bis 46 m, Modell mit Ästen und Zweigen bis 210 m, Bildkreuz dahinter; Werte für „Mittel“), im Bild fließend ineinander überblendet. Zwei Schattenkarten: scharf um das Fahrzeug, grob bis 190 m Entfernung, Laubschatten mit Lichtflecken
 - **Fahrzeuge:** Netze mit 18.000 bis 125.000 Dreiecken, Lack mit Klarlack und Spiegelung der Umgebung, Innenraum, verformbar. Verkehr und geparkte Autos aus zehn Modellen mit je rund 7.000 Dreiecken
 - **Fassaden:** Fenster mit Laibung, Rahmen, Rollläden, Vorhängen und eingerichteten Räumen, je Bildpunkt aus dem Blickstrahl gerechnet (`js/fassade.js`)
 - **Himmel:** Raumwolken in einer 3D-Schicht, laufend neu gerechnet und überblendet (`js/wolken.js`)
