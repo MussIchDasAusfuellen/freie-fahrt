@@ -118,6 +118,7 @@ export function makeMaterials(hi, det) {
   M.decal = base(Std(hi, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), so);
   M.dbl = base(Std(hi, { side: THREE.DoubleSide }), so);
   M.far = base(Std(false, {}), { key: 'fa', emi: staticEmi, metal: so.metal, det: false, normal: '', map: `if(abs(vWP.x-uWin.x)<uWin.z&&abs(vWP.z-uWin.y)<uWin.z&&max(abs(vWP.x),abs(vWP.z))<${HALF}.) discard;` + staticMap.replace(DETMAP, '').replace(/vN2=normalize\(vec3\(g\.x[^;]*;/, '').replace(/ tx\.rgb\*=mix\(dLu.*/, '').replace(/\{ vec3 fT=[\s\S]*?bool nas=/, ' bool nas=') });
+  M.fernN = base(Std(false, {}), { key: 'fn', emi: staticEmi, metal: so.metal, det: false, normal: '', map: `` + staticMap.replace(DETMAP, '').replace(/vN2=normalize\(vec3\(g\.x[^;]*;/, '').replace(/ tx\.rgb\*=mix\(dLu.*/, '').replace(/\{ vec3 fT=[\s\S]*?bool nas=/, ' bool nas=') });
   // Gelände: vier Gewichte (Gras, Feld, Wald, Fels)
   const T = `flat varying float vFL; varying vec4 vSp;\n`;
   const tSo = (k, l, sc, e = '') => det ? `{ vec4 z=texture(uDet,vec3(p*${sc},${DI[l]}.),uMip); tS+=vec4((z.rg*2.-1.),z.b*2.,z.a)*w.${k}; }` : '';
@@ -189,15 +190,20 @@ export function makeMaterials(hi, det) {
 }
 
 // Netzbauer: sammelt Vierecke/Dreiecke eines Kartenstücks in einem einzigen Puffer
+const VORRAT = []; // Puffer werden zwischen Kartenstücken weitergegeben, damit beim Fahren kein Speicher aufgeräumt werden muss
+class Liste { constructor() { this.a = new Uint32Array(6144); this.n = 0; } get length() { return this.n; } push() { const m = arguments.length; if (this.n + m > this.a.length) { const b = new Uint32Array(this.a.length * 2); b.set(this.a); this.a = b; } for (let k = 0; k < m; k++) this.a[this.n++] = arguments[k]; } }
+class Puffer { constructor() { this.gr = 4096; this.p = new Float32Array(this.gr * 3); this.uv = new Float32Array(this.gr * 2); this.n = new Int8Array(this.gr * 4); this.t = new Uint8Array(this.gr * 4); this.a = new Uint8Array(this.gr * 4); this.i = new Liste(); }
+  mehr() { this.gr *= 2; for (const k of ['p', 'uv', 'n', 't', 'a']) { const b = new this[k].constructor(this[k].length * 2); b.set(this[k]); this[k] = b; } } }
 export class Geo {
-  constructor() { this.p = []; this.n = []; this.uv = []; this.t = []; this.a = []; this.i = []; this.c = 0; this.lamp = null; this.ox = 0; this.oz = 0; }
+  constructor() { this.b = VORRAT.pop() || new Puffer(); this.b.i.n = 0; this.i = this.b.i; this.c = 0; this.lamp = null; this.ox = 0; this.oz = 0; this.li = -1; }
   v(x, y, z, nx, ny, nz, u, v, L, tint, seed = 0, flag = 0, road = 0, lampOff) {
-    this.p.push(x - this.ox, y, z - this.oz); this.n.push(nx * 127, ny * 127, nz * 127, 0); this.uv.push(u, v);
-    this.t.push(tint >> 16 & 255, tint >> 8 & 255, tint & 255, this.lamp && !lampOff ? this.lamp(x, y, z, nx, ny, nz) : 0); this.a.push(L, seed & 255, flag, road); return this.c++;
+    const c = this.c, B = this.b; if (c >= B.gr) B.mehr(); const p = B.p, q = c * 4, k = c * 3; p[k] = x - this.ox; p[k + 1] = y; p[k + 2] = z - this.oz; const n = B.n; n[q] = nx * 127; n[q + 1] = ny * 127; n[q + 2] = nz * 127; n[q + 3] = 0; B.uv[c * 2] = u; B.uv[c * 2 + 1] = v;
+    const t = B.t, a = B.a; t[q] = tint >> 16 & 255; t[q + 1] = tint >> 8 & 255; t[q + 2] = tint & 255; t[q + 3] = this.lamp && !lampOff ? this.li >= 0 ? this.li : this.lamp(x, y, z, nx, ny, nz) : 0; a[q] = L; a[q + 1] = seed & 255; a[q + 2] = flag; a[q + 3] = road; return this.c++;
   }
   // Ecken gegen den Uhrzeigersinn (von außen gesehen)
   quad(a, b, c, d, n, uv, L, tint = 0xffffff, seed = 0, flag = 0, road = 0) {
-    const q = [a, b, c, d], k = this.c; for (let j = 0; j < 4; j++) { const e = q[j]; this.v(e[0], e[1], e[2], n[0], n[1], n[2], uv[j * 2], uv[j * 2 + 1], L, tint, seed, flag, road); } this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
+    const k = this.c, dx = c[0] - a[0], dy = c[1] - a[1], dz = c[2] - a[2]; if (this.lamp && dx * dx + dy * dy + dz * dz < 9) this.li = this.lamp((a[0] + c[0]) / 2, (a[1] + c[1]) / 2, (a[2] + c[2]) / 2, n[0], n[1], n[2]);
+    this.v(a[0], a[1], a[2], n[0], n[1], n[2], uv[0], uv[1], L, tint, seed, flag, road); this.v(b[0], b[1], b[2], n[0], n[1], n[2], uv[2], uv[3], L, tint, seed, flag, road); this.v(c[0], c[1], c[2], n[0], n[1], n[2], uv[4], uv[5], L, tint, seed, flag, road); this.v(d[0], d[1], d[2], n[0], n[1], n[2], uv[6], uv[7], L, tint, seed, flag, road); this.li = -1; this.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
   }
   tri(a, b, c, n, uv, L, tint = 0xffffff, seed = 0, flag = 0) { const k = this.c, q = [a, b, c]; for (let j = 0; j < 3; j++) { const e = q[j]; this.v(e[0], e[1], e[2], n[0], n[1], n[2], uv[j * 2], uv[j * 2 + 1], L, tint, seed, flag, 0); } this.i.push(k, k + 1, k + 2); }
   // Kasten: Mitte x/z, Unterkante y, Maße, Drehung
@@ -210,8 +216,9 @@ export class Geo {
   }
   cyl(x, y, z, r0, r1, h, seg, L, tint, o = {}) { for (let i = 0; i < seg; i++) { const a = i / seg * Math.PI * 2, b = (i + 1) / seg * Math.PI * 2, m = (a + b) / 2; this.quad([x + Math.cos(b) * r0, y, z + Math.sin(b) * r0], [x + Math.cos(a) * r0, y, z + Math.sin(a) * r0], [x + Math.cos(a) * r1, y + h, z + Math.sin(a) * r1], [x + Math.cos(b) * r1, y + h, z + Math.sin(b) * r1], [Math.cos(m), (r0 - r1) / h * 0.7, Math.sin(m)], [(i + 1) / seg * (o.u || 1), (o.v || 1), i / seg * (o.u || 1), (o.v || 1), i / seg * (o.u || 1), 0, (i + 1) / seg * (o.u || 1), 0], L, tint, o.seed || 0, o.flag || 0); } }
   build() {
-    if (!this.c) return null; const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(this.n), 4, true)); g.setAttribute('auv', new THREE.BufferAttribute(new Float32Array(this.uv), 2));
-    g.setAttribute('tint', new THREE.BufferAttribute(new Uint8Array(this.t), 4, true)); g.setAttribute('aux', new THREE.BufferAttribute(new Uint8Array(this.a), 4)); g.setIndex(new THREE.BufferAttribute(this.c > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i), 1)); g.computeBoundingSphere(); return g;
+    const B = this.b, c = this.c; if (!B) return null; this.b = null; const fertig = () => { if (VORRAT.length < 12) VORRAT.push(B); }; if (!c) { fertig(); return null; } const g = new THREE.BufferGeometry(), P = B.p.slice(0, c * 3);
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(B.n.slice(0, c * 4), 4, true)); g.setAttribute('auv', new THREE.BufferAttribute(B.uv.slice(0, c * 2), 2));
+    g.setAttribute('tint', new THREE.BufferAttribute(B.t.slice(0, c * 4), 4, true)); g.setAttribute('aux', new THREE.BufferAttribute(B.a.slice(0, c * 4), 4)); const I = B.i.a.subarray(0, B.i.n); g.setIndex(new THREE.BufferAttribute(c > 65535 ? new Uint32Array(I) : new Uint16Array(I), 1));
+    let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9; for (let k = 0; k < c * 3; k += 3) { const x = P[k], y = P[k + 1], z = P[k + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; if (z < z0) z0 = z; if (z > z1) z1 = z; } g.boundingSphere = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2); fertig(); return g;
   }
 }

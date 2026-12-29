@@ -1,0 +1,12 @@
+// Entwicklerwerkzeug: Leistungsprofil, nur mit ?test=1 von Hand geladen
+window.PROFIL=async(x,z,yaw)=>{ const R0=FF.renderer,g=R0.getContext(),px=new Uint8Array(4),B=FF.S.bild; window.HOLD=true; await new Promise(r=>setTimeout(r,120));
+ if(x!==undefined){FF.travel({x,z},yaw); for(let i=0;i<70;i++){FF.step(.016); if(i%10==9) await new Promise(r=>setTimeout(r,5));}}
+ const sync=()=>{g.bindFramebuffer(g.FRAMEBUFFER,null); g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,px);}; const med=a=>a.sort((p,q)=>p-q)[a.length>>1]; const rep=(n,f)=>{const a=[];for(let k=0;k<3;k++){sync();const t=performance.now();for(let i=0;i<n;i++)f();sync();a.push((performance.now()-t)/n);}return +med(a).toFixed(1);};
+ const o={gr:[B.w,B.hh]}; o.voll=rep(8,()=>FF.step(.016)); const r0=R0.render; R0.render=()=>{}; o.js=rep(10,()=>FF.step(.016)); R0.render=r0;
+ const sc=()=>{R0.shadowMap.needsUpdate=false;R0.setRenderTarget(B.rt);R0.render(FF.scene,FF.cam);}; o.szene=rep(8,sc); const t=performance.now(); for(let i=0;i<8;i++)sc(); o.szeneCPU=+((performance.now()-t)/8).toFixed(1); sync(); R0.info.autoReset=true; sc(); o.tri=Math.round(R0.info.render.triangles/1000); o.rufe=R0.info.render.calls;
+ o.schatten=+(rep(8,()=>{R0.shadowMap.needsUpdate=true;R0.setRenderTarget(B.rt);R0.render(FF.scene,FF.cam);})-o.szene).toFixed(1);
+ const sk=B.sk; B.sk=.12;B.groesse(); o.szeneKlein=rep(8,sc); B.sk=sk;B.groesse(); FF.step(.016);
+ const c=B.cc; if(c){ const a=[]; for(let k=0;k<6;k++) a.push(rep(3,()=>{R0.shadowMap.needsUpdate=false;R0.setRenderTarget(B.cube,k);R0.render(FF.scene,c.children[k]);})); o.wuerfel=a; }
+ const D=(m,z)=>{B.qm.material=m;B.r.setRenderTarget(z);B.r.render(B.qs,B.qc);}; o.mT=rep(12,()=>D(B.mT,B.h[0])); o.mF=rep(12,()=>D(B.mF,null)); if(B.ao)o.ao=rep(12,()=>{D(B.mA,B.ao[0]);D(B.mB,B.ao[1]);D(B.mB,B.ao[0]);}); o.schein=rep(12,()=>{for(let i=0;i<5;i++)D(B.mD,B.b[i]);for(let i=3;i>=0;i--)D(B.mU,B.u[i]);});
+ FF.step(.016); const K=new Map(); FF.scene.traverse(q=>{ if(!(q.isMesh||q.isPoints)) return; for(let p=q;p;p=p.parent) if(!p.visible) return; const m=q.material,k=(m.customProgramCacheKey?m.customProgramCacheKey().slice(0,6):m.type)+(q.isInstancedMesh?'I':'')+(q.layers.mask===2?'1':''); if(!K.has(k))K.set(k,[]); K.get(k).push(q); });
+ const T=[]; for(const [k,L] of K){ L.forEach(q=>q.visible=false); const m=rep(5,sc); sc(); const tr=R0.info.render.triangles; L.forEach(q=>q.visible=true); T.push([k,L.length,+(o.szene-m).toFixed(1),Math.round(o.tri-tr/1000)]); } o.teile=T.filter(q=>q[2]>.25||q[3]>6).sort((a,b)=>b[3]-a[3]); return o; };
