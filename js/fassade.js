@@ -24,7 +24,7 @@ vec3 raum(vec2 q,vec2 pm,vec2 S,float sd,float art,float hell,out float an){ // 
   an=hell; float tag=exp(-h.z*.42)*(.55+.45*smoothstep(0.,.5,h.y)); return c*(tag*(uHor*.34+uZen*.12)*(1.-uNight*.9)+an*mix(vec3(1.,.70,.40),vec3(.92,.95,1.),step(.72,fract(r0*7.7)))*(1.15-.10*h.z)*(.35+.9*uNight)); }
 void fassade(inout vec3 col,inout float rgh,inout vec3 N2,vec3 putz,float sg,vec2 aw){ // col: Farbe der Wandzeichnung
   vec2 uv=vAuv; float rep=vFs.w; vec4 R=vFw; float art=vFs.z; vec2 f0=fract(uv); vec2 S=vFs.xy; if(rep>1.5){ uv.x*=rep; aw.x*=rep; R=vec4(.035,R.y,.965,R.w); } vec2 cell=floor(uv),f=uv-cell; if(art>1.5&&art<2.5&&f.x>.65) f.x=f.x;
-  vec3 N=normalize(vWN),T0=vec3(-N.z,0.,N.x),V=vWP-cameraPosition; float D=length(V); V/=D; float near=1.-smoothstep(.05,.13,max(aw.x,aw.y)); if(near<=0.) return;
+  vec3 N=normalize(vWN),T0=vec3(-N.z,0.,N.x),V=vWP-cameraPosition; float D=length(V); V/=D; float near=1.-smoothstep(.045,.095,max(aw.x,aw.y)); if(near<=0.) return;
   vec2 i0=smoothstep(R.xy-aw*.5,R.xy+aw*.5,f)*(1.-smoothstep(R.zw-aw*.5,R.zw+aw*.5,f)); float drin=i0.x*i0.y*near; if(drin<=.003) return;
   float sd=h21(cell+vAux.y*7.13)*97.+vAux.y; vec2 pm=clamp(vec2(dot(V,T0)*sg/S.x,-V.y/S.y)/max(-dot(V,N),.04),-5.,5.); vec3 Ls=vec3(dot(uSunDir,T0)*sg/S.x,-uSunDir.y/S.y,dot(uSunDir,N)); float tief=vFk.w; vec2 q=f+pm*tief,sz=(R.zw-R.xy)*S; vec3 c=putz; float so=1.;
   if(q.x<R.x||q.x>R.z||q.y<R.y||q.y>R.w){ // Laibung und Fensterbank
