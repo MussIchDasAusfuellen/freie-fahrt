@@ -1,37 +1,19 @@
-// Motorklang als Physik-Nachbildung: Auslassstöße je Zylinder laufen durch Krümmer- und Auspuffrohre (Verzögerungsleitungen)
-class Engine extends AudioWorkletProcessor {
+// Motorklang: Schleifen je Drehzahl und Last laufen phasengleich zum Kurbelwinkel und werden ineinander überblendet.
+class Motor extends AudioWorkletProcessor {
   static get parameterDescriptors() { return [['rpm', 800], ['load', 0], ['boost', 0], ['vol', 0], ['dmg', 0]].map(([name, defaultValue]) => ({ name, defaultValue, minValue: 0, maxValue: 20000, automationRate: 'k-rate' })); }
-  constructor(o) { super(); this.set(o.processorOptions); this.port.onmessage = e => this.set(e.data); this.ph = 0; this.rpm = 800; this.ld = 0; this.vo = 0; this.tp = 0; this.sd = 12345; this.dc = 0; this.pv = 0; }
-  set(s) {
-    const n = this.n = s.cyl; this.s = s; this.off = []; this.bank = [];
-    for (let i = 0; i < n; i++) { let o = i / n; if (n === 10) o = Math.floor(i / 2) / 5 + (i % 2) * (54 / 720); // V10 mit 90°-Bank: Zündabstände 54°/90°
-      this.off.push(o); this.bank.push(n === 8 && s.cross ? [0, 1, 1, 0, 1, 0, 0, 1][i] : n > 6 ? i % 2 : 0); }
-    const L = m => Math.max(8, Math.round(m / 520 * sampleRate)); // Schall im heißen Abgas etwa 520 m/s
-    this.d = [0, 1].map(k => ({ b: new Float32Array(8192), n: L(s.pipe * (1 + k * 0.045)), i: 0, l: 0, h: new Float32Array(4096), hn: L(0.42 + k * 0.03), hl: 0 })); this.amp = new Float32Array(n).fill(1); this.last = new Float32Array(n); this.mf = [0, 0, 0, 0]; this.kn = [0, 0]; this.nz = [0, 0]; this.ex = new Float32Array(2); this.lp = [0, 0]; this.sub = [0, 0];
-  }
-  rnd() { this.sd = (this.sd * 1664525 + 1013904223) | 0; return this.sd / 2147483648; }
-  process(_, out, p) {
-    const o = out[0][0], o2 = out[0][1], s = this.s, n = this.n, dies = s.type === 'diesel', sr = sampleRate, tr = p.rpm[0], tl = p.load[0], tb = p.boost[0], tv = p.vol[0], dm = p.dmg[0]; if (!o) return true;
-    const br = s.bright, cut = Math.exp(-6.283 * (dies ? 1100 + 1900 * tl : 1700 + 4600 * br * (0.35 + tl * 0.65) + this.rpm * 0.3) / sr), pop = tl < 0.05 && this.rpm > 2600 && !dies;
-    for (let q = 0; q < o.length; q++) {
-      this.rpm += (tr - this.rpm) * 0.0009; this.ld += (tl - this.ld) * 0.0012; this.vo += (tv - this.vo) * 0.002; const f = this.rpm / 120, ld = this.ld; this.ph += f / sr; if (this.ph >= 1) this.ph -= 1; const e = this.ex; e[0] = e[1] = 0; let knock = 0, intake = 0;
-      for (let i = 0; i < n; i++) {
-        let x = this.ph + this.off[i]; if (x >= 1) x -= 1; if (x < this.last[i]) { const r = this.rnd(); this.amp[i] = 1 + r * (0.10 + 0.22 * (1 - ld)) - (dm > 0.3 && r > 0.5 ? 0.8 : 0); this.fire = pop && this.rnd() > 0.72 ? 1 + this.rnd() : 0; } this.last[i] = x;
-        const a = this.amp[i]; // Auslass öffnet bei x = 0,18: steiler Druckstoß, dann Ausschieben
-        if (x > 0.18 && x < 0.52) { const t = (x - 0.18) / 0.34, pu = Math.exp(-t * (dies ? 9 : 7.5)) * Math.min(1, t * 26), sw = Math.sin(t * 3.1416); e[this.bank[i]] += a * (pu * (0.62 + 1.0 * ld) + sw * 0.13 - 0.05); }
-        if (dies && x < 0.05) { const t = x / 0.05; knock += a * Math.exp(-t * 5) * (0.5 + 0.6 * ld) * (this.rpm < 1000 ? 1.35 : 1); } if (x > 0.52 && x < 0.76) intake += Math.sin((x - 0.52) / 0.24 * 3.1416);
-      }
-      const w = this.rnd(); let y = 0;
-      for (let k = 0; k < 2; k++) { if (k && !(n > 6)) break; const d = this.d[k]; // Krümmer (kurz) + Auspuffrohr (lang) mit Reflexion am offenen Ende
-        const hi = (d.i - d.hn + 4096) & 4095, hv = d.h[hi]; d.hl = d.hl * 0.45 + hv * 0.55; const src = e[k] + (this.fire ? w * 0.7 * this.fire * (e[k] > 0.05 ? 1 : 0) : 0) + w * 0.05 * ld * Math.abs(e[k]) * 6 * br; d.h[d.i & 4095] = src - d.hl * 0.52;
-        const pi = (d.i - d.n + 8192) & 8191, pv = d.b[pi]; d.l = d.l * 0.55 + pv * 0.45; d.b[d.i & 8191] = d.h[d.i & 4095] * 0.8 - d.l * 0.60; d.i++; y += (d.b[(d.i - 1) & 8191] + pv * 0.9) * 0.5; }
-      const m = this.mf; m[0] += (y - m[0]) * (1 - cut); m[1] += (m[0] - m[1]) * (1 - cut); let v = m[1] * (dies ? 1.7 : 1.15) + (y - m[0]) * 0.10 * br * (0.4 + ld);
-      const nz = this.nz; nz[0] += (w - nz[0]) * 0.18; nz[1] += (nz[0] - nz[1]) * 0.05; v += (nz[0] - nz[1]) * intake * 0.16 * (0.25 + ld) * (0.4 + this.rpm / 6500);
-      if (dies) { const kn = this.kn, wo = 6.283 * 1750 / sr; kn[0] += (knock * (0.55 + 0.45 * w) - kn[0] * 0.05 - kn[1]) * wo; kn[1] += kn[0] * wo; v += kn[1] * 0.30 + knock * w * 0.16; } else v += w * 0.012 * (this.rpm / 5000) * (0.3 + br);
-      if (s.turbo) { this.tp += (2200 + tb * 7800) / sr; if (this.tp > 1) this.tp -= 1; v += (Math.sin(this.tp * 6.283) * 0.010 + (w - nz[0]) * 0.022) * tb * s.turbo * (0.35 + tb); }
-      this.dc += (v - this.dc) * 0.0012; v -= this.dc; v = v * 0.9 + Math.tanh(v * 7) * 0.11; v = Math.tanh(v * 1.9 * this.vo * s.vol); o[q] = v; if (o2) o2[q] = v;
-    }
+  constructor() { super(); this.K = null; this.ph = 0; this.rpm = 800; this.ld = 0; this.vo = 0; this.bo = 0; this.tp = 0; this.tq = 0; this.sd = 1; this.zu = 0; this.lp = 0; this.aus = 0; this.port.onmessage = e => { const m = e.data; if (m.d) { this.neu = m; } }; }
+  rnd() { this.sd = (this.sd * 16807) % 2147483647; return this.sd / 1073741823.5 - 1; }
+  laden() { const m = this.neu; this.neu = null; this.K = m.k; this.D = m.d; this.R = m.k.filter((_, i) => i % 2 === 0).map(k => k[0]); this.turbo = m.turbo || 0; this.pfeif = m.pfeif || 1; this.rpm = Math.max(this.rpm, this.R[0]); }
+  lies(k, ph) { const c = k[4], n = k[3]; let u = ph / c; u = (u - Math.floor(u)) * n; const i = u | 0, f = u - i, D = this.D, o = k[2], a = D[o + (i ? i - 1 : n - 1)], b = D[o + i], d = D[o + (i + 1) % n], e = D[o + (i + 2) % n]; return b + 0.5 * f * (d - a + f * (2 * a - 5 * b + 4 * d - e + f * (3 * (b - d) + e - a))); }
+  process(_, out, P) {
+    const L = out[0][0], Q = out[0][1] || L; if (this.neu && this.vo < 0.004) this.laden(); if (!this.K) return true; const n = L.length, wr = P.rpm[0], wl = P.load[0], wv = this.neu ? 0 : P.vol[0], wb = P.boost[0], dm = P.dmg[0], R = this.R, S = sampleRate, kr = 1 - Math.exp(-n / S / 0.022), kl = 1 - Math.exp(-n / S / 0.030);
+    const r0 = this.rpm, l0 = this.ld, v0 = this.vo, b0 = this.bo; this.rpm += (Math.max(60, wr * (1 + this.rnd() * (0.004 + dm * 0.03))) - r0) * kr; this.ld += (wl - l0) * kl; this.vo += (wv - v0) * (1 - Math.exp(-n / S / 0.02)); this.bo += (wb - b0) * (1 - Math.exp(-n / S / 0.12));
+    if (dm > 0.15) { this.aus -= n / S; if (this.aus < -0.05 - Math.random() * 0.6 / dm) this.aus = 0.05 + Math.random() * 0.06; } const mis = this.aus > 0 ? 0.35 : 1;
+    let i = 0; while (i < R.length - 2 && this.rpm > R[i + 1]) i++; const K = this.K, A = K[i * 2], B = K[i * 2 + 2], a = K[i * 2 + 1], b = K[i * 2 + 3], u = Math.min(1, Math.max(0, (this.rpm - R[i]) / (R[i + 1] - R[i]))), tief = Math.min(1, this.rpm / R[0]);
+    for (let s = 0; s < n; s++) { const t = s / n, r = r0 + (this.rpm - r0) * t, l = l0 + (this.ld - l0) * t, v = (v0 + (this.vo - v0) * t) * tief; this.ph += r / 120 / S; const p = this.ph, wl1 = Math.sqrt(l), wc = Math.sqrt(1 - l); let y = 0; if (l > 0.003) y += wl1 * ((1 - u) * A[5] * this.lies(A, p) + u * B[5] * this.lies(B, p)); if (l < 0.997) y += wc * ((1 - u) * a[5] * this.lies(a, p) + u * b[5] * this.lies(b, p)); y *= mis;
+      let w = 0; if (this.turbo) { const o = b0 + (this.bo - b0) * t; if (o > 0.02) { const f = (2600 + 5200 * o) * this.pfeif * (0.75 + 0.25 * r / R[R.length - 1]); this.tp += f / S; this.tq += f * 1.007 / S; if (this.tp > 1) this.tp -= 1; if (this.tq > 1) this.tq -= 1; const z = this.rnd(); this.lp += (z - this.lp) * 0.35; w = this.turbo * o * o * (Math.sin(this.tp * 6.2832) * 0.6 + Math.sin(this.tq * 6.2832) * 0.35 + (z - this.lp) * 0.55); } }
+      y = (y + w) * v; this.zu += (y - this.zu) * 0.35; L[s] = y; Q[s] = y * 0.86 + this.zu * 0.14; }
     return true;
   }
 }
-registerProcessor('motor', Engine);
+registerProcessor('motor', Motor);

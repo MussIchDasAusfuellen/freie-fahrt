@@ -19,7 +19,7 @@ export const VEHICLES = [
   {
     id: 'klein', name: 'Kleinwagen', sub: '1,0 Turbo · 95 PS · Frontantrieb',
     ref: { a100: '10,8 s', vmax: '187 km/h' },
-    colors: [0x9d1c1f, 0xdfe3e6, 0x1f4e8c, 0x3b4146, 0xd7a21d],
+    colors: [0x1f5fa8, 0xdfe3e6, 0x9d1c1f, 0x3b4146, 0xd7a21d],
     dim: { l: 4.05, w: 1.75, h: 1.46, front: 0.80, clear: 0.14 },
     units: [{
       m: 1235, cg: [-1.02, 0.54], k: [0.62, 1.27, 1.22],
@@ -63,7 +63,7 @@ export const VEHICLES = [
   {
     id: 'gelaende', name: 'Geländewagen', sub: '4,0 V8 Biturbo · 422 PS · Allrad, 3 Sperren',
     ref: { a100: '5,9 s', vmax: '210 km/h' },
-    colors: [0x25292b, 0x5a6248, 0xc9c4b6, 0x7e1518, 0x35506b],
+    colors: [0x6f7860, 0xc9c4b6, 0x25292b, 0x7e1518, 0x35506b],
     dim: { l: 4.82, w: 1.93, h: 1.97, front: 0.88, clear: 0.24 },
     units: [{
       m: 2520, cg: [-1.36, 0.80], k: [0.82, 1.45, 1.42],
