@@ -2,6 +2,7 @@
 // Eigene Formen ohne Marken; x vorn, y oben, z rechts; Bezug wie in vehicles.js (Vorderachse bzw. Gelenk).
 import * as THREE from './three.js';
 import { GELADEN, baueAuto, beule, glatt } from './auto.js';
+import { Lose } from './schaden.js';
 import { clamp, lerp, rng, TAU } from './util.js';
 import { ORT } from './world.js';
 
@@ -227,16 +228,17 @@ export class CarModel {
   setColor(c) { this.col = c; this.mat.forEach((m, i) => { if (i < this.units.length) m.P.uCol.value.set(c); }); }
   sync(v, a) { // Lage übernehmen, a: Restanteil des Zeitschritts
     this.units.forEach((u, i) => { const b = v.units[i]; u.grp.position.set(b.p[0] + b.v[0] * a, b.p[1] + b.v[1] * a, b.p[2] + b.v[2] * a); u.grp.quaternion.set(b.q[0], b.q[1], b.q[2], b.q[3]); });
-    v.wheels.forEach((w, i) => { const m = this.wheels[i]; m.p.position.set(w.x, w.y0 + clamp(w.c, 0, w.a.travel + w.N0 / w.k * 0.5), w.z); m.p.rotation.set(0, 0, 0); m.p.rotation.y = -w.steer; m.sp.rotation.z = -(w.ang % TAU); m.p.rotation.x = w.dmg * 0.18 * w.side; });
+    v.wheels.forEach((w, i) => { const m = this.wheels[i]; m.p.position.set(w.x, w.y0 + clamp(w.c, 0, w.a.travel + w.N0 / w.k * 0.5), w.z); m.p.rotation.set(0, 0, 0); m.p.rotation.y = -w.steer; m.sp.rotation.z = -(w.ang % TAU); m.p.rotation.x = w.dmg * 0.24 * w.side; if (w.dmg > 0.05) { m.p.position.x -= Math.sign(w.x) * w.dmg * 0.09; m.p.rotation.z += 0; } });
+    if (!this.lose && this.root.parent) this.lose = new Lose(this.root.parent, v.world); for (const [i, u] of this.units.entries()) if (u.schaden) { const s = u.schaden; s.rechne(); while (s.lose.length) { const p = s.lose.shift(); this.lose.neu(s.abnehmen(p), u.mo, u, v.units[i], p); } }
     if (this.lm) this.lm.rotation.x = v.wheels[0].steer * 12;
     if (this.bell) { const A = this.units[0].grp, B = this.units[1].grp; A.updateMatrixWorld(); B.updateMatrixWorld(); this.bu.uA.value.copy(A.matrixWorld); this.bu.uB.value.copy(B.matrixWorld); }
   }
   lights(h, t, i, r) { for (const m of this.glas ? [...this.mat, ...this.glas] : this.mat) m.P.uLights.value.set(h, t, i, r); }
   dirt(d) { for (const m of this.mat) m.P.uDirt.value = d; }
   dent(e) { // plastische Verformung um den Aufprallpunkt
-    const u = this.units[e.u]; if (!u) return; if (u.auto) { beule(u, e); return; } const g = u.g, P = g.attributes.position, A = P.array, D = g.attributes.dmg.array, x = e.x + u.cg[0], y = e.y + u.cg[1], z = e.z, r = e.r, F = g.attributes.ref.array; let n = 0; for (let i = 0; i < P.count; i++) { const k = i * 3, dx = A[k] - x, dy = (A[k + 1] - y) * 0.75, dz = A[k + 2] - z, d2 = (dx * dx + dy * dy + dz * dz) / (r * r); if (d2 > 1) continue; const h = Math.sin(F[k] * 12 + F[k + 1] * 15) * Math.sin(F[k + 2] * 13 + F[k] * 7), w = (1 - d2) * (0.84 + 0.26 * h), q = e.d * w, mx = 0.85 - Math.hypot(A[k] - F[k], A[k + 1] - F[k + 1], A[k + 2] - F[k + 2]); if (mx <= 0) continue; const m = Math.min(q, mx); A[k] += e.nx * m; A[k + 1] += e.ny * m - m * 0.10 * (0.5 + h); A[k + 2] += e.nz * m; D[i] = Math.min(1, D[i] + w * Math.min(1, e.d * 4)); n++; }
+    const u = this.units[e.u]; if (!u) return; if (u.auto) { beule(u, e, this.spec, this); return; } const g = u.g, P = g.attributes.position, A = P.array, D = g.attributes.dmg.array, x = e.x + u.cg[0], y = e.y + u.cg[1], z = e.z, r = e.r, F = g.attributes.ref.array; let n = 0; for (let i = 0; i < P.count; i++) { const k = i * 3, dx = A[k] - x, dy = (A[k + 1] - y) * 0.75, dz = A[k + 2] - z, d2 = (dx * dx + dy * dy + dz * dz) / (r * r); if (d2 > 1) continue; const h = Math.sin(F[k] * 12 + F[k + 1] * 15) * Math.sin(F[k + 2] * 13 + F[k] * 7), w = (1 - d2) * (0.84 + 0.26 * h), q = e.d * w, mx = 0.85 - Math.hypot(A[k] - F[k], A[k + 1] - F[k + 1], A[k + 2] - F[k + 2]); if (mx <= 0) continue; const m = Math.min(q, mx); A[k] += e.nx * m; A[k + 1] += e.ny * m - m * 0.10 * (0.5 + h); A[k + 2] += e.nz * m; D[i] = Math.min(1, D[i] + w * Math.min(1, e.d * 4)); n++; }
     if (n) { P.needsUpdate = true; g.attributes.dmg.needsUpdate = true; smoothN(g); }
   }
-  repair() { for (const u of this.units) { if (u.auto) { glatt(u); continue; } const g = u.g; g.attributes.position.array.set(g.attributes.ref.array); g.attributes.position.needsUpdate = true; g.attributes.dmg.array.fill(0); g.attributes.dmg.needsUpdate = true; smoothN(g); } }
-  dispose() { this.root.parent && this.root.parent.remove(this.root); if (this.bell) this.bell.geometry.dispose(); if (this.geos) { for (const g of this.geos) g.dispose(); for (const m of [...this.mat, ...this.glas]) m.dispose(); const A = this.A; A.ta.dispose(); A.tb.dispose(); return; } for (const u of this.units) u.g.dispose(); for (const g of this.wg.values()) g.dispose(); if (this.lg) this.lg.dispose(); for (const m of this.mat) { const t = m.P.uMap.value; if (t.mask) t.mask.dispose(); t.dispose(); m.dispose(); } for (const m of this.glas || []) m.dispose(); }
+  repair() { if (this.lose) this.lose.leer(); for (const u of this.units) { if (u.auto) { glatt(u); continue; } const g = u.g; g.attributes.position.array.set(g.attributes.ref.array); g.attributes.position.needsUpdate = true; g.attributes.dmg.array.fill(0); g.attributes.dmg.needsUpdate = true; smoothN(g); } }
+  dispose() { if (this.lose) this.lose.leer(); this.root.parent && this.root.parent.remove(this.root); if (this.bell) this.bell.geometry.dispose(); if (this.geos) { for (const g of this.geos) g.dispose(); for (const m of [...this.mat, ...this.glas]) m.dispose(); const A = this.A; A.ta.dispose(); A.tb.dispose(); return; } for (const u of this.units) u.g.dispose(); for (const g of this.wg.values()) g.dispose(); if (this.lg) this.lg.dispose(); for (const m of this.mat) { const t = m.P.uMap.value; if (t.mask) t.mask.dispose(); t.dispose(); m.dispose(); } for (const m of this.glas || []) m.dispose(); }
 }

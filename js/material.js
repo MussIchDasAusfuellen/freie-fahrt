@@ -8,12 +8,12 @@ import { DYN, BAUM, BAUMLAGE, WAGEN, stromMat } from './strom.js';
 export const U = {
   uAtlas: { value: null }, uDet: { value: null }, uTab: { value: null }, uOrtho: { value: null }, uKl: { value: null }, uDop: { value: null }, uDopA: { value: new THREE.Vector4(0, 0, 1, 0) }, uDopM: { value: new THREE.Vector3(0, 0, 0) }, uEnv: { value: null }, uEnvOn: { value: 0 }, uEnvMip: { value: 6 }, uWet: { value: 0 }, uSnow: { value: 0 }, uIce: { value: 0 }, uNight: { value: 0 }, uTime: { value: 0 }, uWinLit: { value: 0.4 }, uRain: { value: 0 },
   uZen: { value: new THREE.Color(0.2, 0.4, 0.8) }, uHor: { value: new THREE.Color(0.7, 0.8, 0.9) }, uGndC: { value: new THREE.Color(0.2, 0.2, 0.18) },
-  uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uCity: { value: 0 }, uWin: { value: new THREE.Vector4(0, 0, 0, 0) }, uCloud: { value: 0.3 }, uLampK: { value: 0 }, uWolk: { value: null }, uWolk2: { value: null }, uWolkF: { value: 0 }, uWolkAn: { value: 0 }, uMip: { value: 0 },
+  uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color(1, 1, 1) }, uCity: { value: 0 }, uWin: { value: new THREE.Vector4(0, 0, 0, 0) }, uMask: { value: (() => { const n = 2 * HALF / 256, t = new THREE.DataTexture(new Uint8Array(n * n), n, n, THREE.RedFormat, THREE.UnsignedByteType); t.minFilter = t.magFilter = THREE.NearestFilter; t.unpackAlignment = 1; t.needsUpdate = true; return t; })() }, uCloud: { value: 0.3 }, uLampK: { value: 0 }, uWolk: { value: null }, uWolk2: { value: null }, uWolkF: { value: 0 }, uWolkAn: { value: 0 }, uMip: { value: 0 },
 };
 export const LUFT = `vec3 luft(vec3 c){ c=pow(c,vec3(1.32))*1.06*vec3(1.07,1.,.80); float l=dot(c,vec3(.3,.59,.11)); return max(mix(vec3(l),c,1.32),0.); }\n`; // Luftbild: Dunst herausrechnen, wärmer
 export const COMMON = LUFT + /* glsl */`
 
-uniform float uWet,uSnow,uIce,uNight,uTime,uWinLit,uCity,uCloud,uRain,uLampK; uniform vec3 uZen,uHor,uGndC,uSunDir,uSunCol; uniform vec4 uWin;
+uniform float uWet,uSnow,uIce,uNight,uTime,uWinLit,uCity,uCloud,uRain,uLampK; uniform vec3 uZen,uHor,uGndC,uSunDir,uSunCol; uniform vec4 uWin; uniform sampler2D uMask;
 uniform float uMip; uniform sampler2D uDop; uniform vec4 uDopA; uniform vec3 uDopM;
 vec4 fein(vec2 p){ vec4 c=texture(uDop,(p-uDopA.xy)*uDopA.z); vec2 d=abs(p-uDopM.xy); c.rgb/=max(c.a,.01); c.a=smoothstep(.5,.96,c.a)*uDopM.z*smoothstep(uDopA.w,uDopA.w*.84,max(d.x,d.y)); return c; } // feines Luftbild rund um das Fahrzeug
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
@@ -120,7 +120,7 @@ export function makeMaterials(hi, det) {
   M.world = base(Std(hi, {}), so);
   M.decal = base(Std(hi, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }), so);
   M.dbl = base(Std(hi, { side: THREE.DoubleSide }), so);
-  M.far = base(Std(false, {}), { key: 'fa', emi: staticEmi, metal: so.metal, det: false, normal: '', map: `if(abs(vWP.x-uWin.x)<uWin.z&&abs(vWP.z-uWin.y)<uWin.z&&max(abs(vWP.x),abs(vWP.z))<${HALF}.) discard;` + staticMap.replace(DETMAP, '').replace(/vN2=normalize\(vec3\(g\.x[^;]*;/, '').replace(/ tx\.rgb\*=mix\(dLu.*/, '').replace(/\{ vec3 fT=[\s\S]*?bool nas=/, ' bool nas=') });
+  M.far = base(Std(false, {}), { key: 'fa', emi: staticEmi, metal: so.metal, det: false, normal: '', map: `if(uWin.z>0.&&max(abs(vWP.x),abs(vWP.z))<${HALF}.&&texture2D(uMask,(vWP.xz+${HALF}.)/${2 * HALF}.).r>.5) discard;` + staticMap.replace(DETMAP, '').replace(/vN2=normalize\(vec3\(g\.x[^;]*;/, '').replace(/ tx\.rgb\*=mix\(dLu.*/, '').replace(/\{ vec3 fT=[\s\S]*?bool nas=/, ' bool nas=') });
   M.fernN = base(Std(false, {}), { key: 'fn', emi: staticEmi, metal: so.metal, det: false, normal: '', map: `` + staticMap.replace(DETMAP, '').replace(/vN2=normalize\(vec3\(g\.x[^;]*;/, '').replace(/ tx\.rgb\*=mix\(dLu.*/, '').replace(/\{ vec3 fT=[\s\S]*?bool nas=/, ' bool nas=') });
   // Gelände: vier Gewichte (Gras, Feld, Wald, Fels)
   const T = `flat varying float vFL; varying vec4 vSp;\n`;
@@ -152,7 +152,7 @@ export function makeMaterials(hi, det) {
   });
   M.farTerrain = base(Std(false, {}), {
     key: 'ft', fcommon: ORT ? '' : FLUR, vert: `attribute vec4 col; varying vec4 vC; varying vec3 vWP; varying vec3 vWN;\n`, frag: `uniform sampler2D uOrtho; varying vec4 vC; varying vec3 vWP; varying vec3 vWN;\n`, vmain: 'vC=col; vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=normalize(mat3(modelMatrix)*objectNormal);',
-    map: `if(abs(vWP.x-uWin.x)<uWin.z&&abs(vWP.z-uWin.y)<uWin.z&&max(abs(vWP.x),abs(vWP.z))<${HALF}.) discard; ${ORT ? `vec2 ou=(vWP.xz+${HALF}.)/${2 * HALF}.; vec2 oe=smoothstep(vec2(.5),vec2(.485),abs(ou-.5)); diffuseColor.rgb*=mix(vC.rgb*(.78+.44*vns(vWP.xz*.05)),luft(texture2D(uOrtho,ou).rgb),oe.x*oe.y);` : `{ vec3 k=vC.rgb; vec2 lk; if(vC.a>.02){ vec4 fl=flur(vWP.xz,lk); vec3 f=fl.x<.5?vec3(.085,.115,.036):fl.x<1.5?vec3(.150,.098,.055):fl.x<2.5?vec3(.235,.195,.078):vec3(.36,.32,.028); f*=.78+.44*fl.y; f=mix(vec3(.05,.075,.024),f,smoothstep(1.,4.,fl.z)); k=mix(k,f,smoothstep(.3,.7,vC.a)); } diffuseColor.rgb*=k*(.74+.30*vns(vWP.xz*.05)+.22*vns(vWP.xz*.011)); }`} float rgh=.95; float road=0.; if(uSnow>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.89),uSnow*smoothstep(.5,.8,vWN.y)*.9);`,
+    map: `if(uWin.z>0.&&max(abs(vWP.x),abs(vWP.z))<${HALF}.&&texture2D(uMask,(vWP.xz+${HALF}.)/${2 * HALF}.).r>.5) discard; ${ORT ? `vec2 ou=(vWP.xz+${HALF}.)/${2 * HALF}.; vec2 oe=smoothstep(vec2(.5),vec2(.485),abs(ou-.5)); diffuseColor.rgb*=mix(vC.rgb*(.78+.44*vns(vWP.xz*.05)),luft(texture2D(uOrtho,ou).rgb),oe.x*oe.y);` : `{ vec3 k=vC.rgb; vec2 lk; if(vC.a>.02){ vec4 fl=flur(vWP.xz,lk); vec3 f=fl.x<.5?vec3(.085,.115,.036):fl.x<1.5?vec3(.150,.098,.055):fl.x<2.5?vec3(.235,.195,.078):vec3(.36,.32,.028); f*=.78+.44*fl.y; f=mix(vec3(.05,.075,.024),f,smoothstep(1.,4.,fl.z)); k=mix(k,f,smoothstep(.3,.7,vC.a)); } diffuseColor.rgb*=k*(.74+.30*vns(vWP.xz*.05)+.22*vns(vWP.xz*.011)); }`} float rgh=.95; float road=0.; if(uSnow>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.89),uSnow*smoothstep(.5,.8,vWN.y)*.9);`,
   });
   // Laub
   const sway = 'float sw=sin(uTime*1.3+instanceMatrix[3].x*.31+instanceMatrix[3].z*.17+position.y*.4)*.012*position.y; transformed.x+=sw*(1.+uRain); transformed.z+=sw*.6;';

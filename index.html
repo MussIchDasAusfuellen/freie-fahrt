@@ -56,7 +56,7 @@
   <header><nav id="tabs"><button data-t="tCar">Fahrzeug</button><button data-t="tMap">Karte</button><button data-t="tSky">Wetter und Zeit</button><button data-t="tCtl">Steuerung</button><button data-t="tGfx">Grafik und Ton</button><button data-t="tRule">Verkehrsregeln</button></nav><button id="close" aria-label="Menü schließen">Weiterfahren</button></header>
   <div id="body">
     <div id="tCar"></div>
-    <div id="tMap"><canvas id="big" width="1100" height="1100"></canvas><div id="places"></div></div>
+    <div id="tMap"><div id="kBox"><canvas id="big" width="1100" height="1100" aria-label="Karte"></canvas><div id="kTast"><button id="kPlus" aria-label="Vergrößern">+</button><button id="kMinus" aria-label="Verkleinern">−</button><button id="kAuto" aria-label="Zum Fahrzeug">◎</button><button id="kGanz" aria-label="Ganze Karte">⛶</button></div><button id="kHin" hidden></button><p class="t">Ziehen verschiebt, Mausrad oder zwei Finger zoomen, Antippen setzt ein Ziel.</p></div><div id="places"></div></div>
     <div id="tSky"></div><div id="tCtl"></div><div id="tGfx"></div><div id="tRule"></div>
   </div>
 </section>

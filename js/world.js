@@ -2,6 +2,7 @@
 import { clamp, lerp, smooth, noise, fbm, rng, hash2, TAU } from './util.js';
 import { S as M } from './vehicles.js';
 
+import { bauStadt, bauDorf, flaechenBau, umriss, viertel, PARKS, KAI, MAUER } from './stadt.js';
 export const WELT = (() => { try { const q = new URLSearchParams(globalThis.location.search).get('welt'); if (q) return q; return JSON.parse(localStorage.getItem('freie-fahrt') || '{}').welt || 'falkenstadt'; } catch (e) { return globalThis.WELT0 || 'falkenstadt'; } })();
 export const ORT = WELT === 'schwaikheim'; // zweite Welt aus amtlichen Geodaten
 export const HALF = ORT ? 2048 : 4608, CH = 256, NC = 2 * HALF / CH, CELL = ORT ? 4 : 8, GN = CH / CELL; // Gelände: 8-m-Raster, Schwaikheim 4 m
@@ -15,6 +16,9 @@ export const RT = { // Straßentypen: halbe Breite, Spuren je Richtung, Spurbrei
   stadt: { hw: 3.9, lanes: 1, lw: 3.4, limit: 50, prio: 6, tex: 'stadt', rep: 9, mat: M.asphalt, side: 3.0, city: 1 },
   zone: { hw: 3.1, lanes: 1, lw: 2.9, limit: 30, prio: 3, tex: 'zone', rep: 8, mat: M.asphalt, side: 2.4, city: 1 },
   alt: { hw: 3.2, lanes: 1, lw: 2.9, limit: 20, prio: 3, tex: 'cobble', rep: 6.4, mat: M.cobble, side: 2.4, city: 1 },
+  brH: { hw: 6.9, lanes: 2, lw: 3.25, limit: 50, prio: 7, tex: 'haupt', rep: 9, mat: M.asphalt, side: 3.0, city: 1 },
+  brS: { hw: 3.9, lanes: 1, lw: 3.4, limit: 50, prio: 6, tex: 'stadt', rep: 9, mat: M.asphalt, side: 2.6, city: 1 },
+  brA: { hw: 3.2, lanes: 1, lw: 2.9, limit: 20, prio: 3, tex: 'cobble', rep: 6.4, mat: M.cobble, side: 1.9, city: 1 },
   land: { hw: 3.85, lanes: 1, lw: 3.5, limit: 100, prio: 6, tex: 'land', rep: 12, mat: M.asphalt },
   kreis: { hw: 3.1, lanes: 1, lw: 2.9, limit: 80, prio: 4, tex: 'kreis', rep: 12, mat: M.asphalt },
   feld: { hw: 1.7, lanes: 1, lw: 1.6, limit: 0, prio: 1, tex: 'feld', rep: 6, mat: M.dirt },
@@ -29,7 +33,7 @@ export const RT = { // Straßentypen: halbe Breite, Spuren je Richtung, Spurbrei
 export const PLACES = ORT ? [
   { n: 'Schwaikheim', x: -220, z: 120, r: 780 }, { n: 'Winnenden', x: 1950, z: 170, r: 240 }, { n: 'Korb', x: 1850, z: 1000, r: 330 }, { n: 'Waiblingen-Neustadt', x: -1740, z: 1840, r: 300 }, { n: 'Hohenacker', x: -1910, z: 360, r: 170 },
 ] : [ // Orte: Name, x, z, Radius
-  { n: 'Falkenstadt', x: 0, z: 0, r: 1060, city: 1 },
+  { n: 'Falkenstadt', x: 0, z: 0, r: 1450, city: 1 },
   { n: 'Waldhausen', x: 330, z: -2800, r: 260 }, { n: 'Steinach', x: 2750, z: -2650, r: 260 },
   { n: 'Birkenau', x: 3500, z: 250, r: 290 }, { n: 'Seedorf', x: 2650, z: 3250, r: 260 },
   { n: 'Seeheim', x: 120, z: 3420, r: 300 }, { n: 'Fischbach', x: -2500, z: 3150, r: 250 },
@@ -38,14 +42,14 @@ export const PLACES = ORT ? [
 export const TRAVEL = ORT ? [
   { n: 'Ortsmitte (Hauptstraße)', x: -505, z: -330 }, { n: 'Bahnhof', x: 105, z: 560 }, { n: 'Kreisverkehr Bahnhofstraße', x: -262, z: -90 }, { n: 'Kreisverkehr Bismarckstraße', x: 335, z: 330 }, { n: 'Klingwiesen', x: -560, z: -690 }, { n: 'Weilerstraße Richtung Leutenbach', x: 120, z: -1300 }, { n: 'B 14', auto: 1 }, { n: 'Winnender Straße', x: 500, z: -620 }, { n: 'Dammstraße (Gewerbe)', x: 330, z: 900 }, { n: 'Kelterstraße', x: -740, z: 130 }, { n: 'Tunnelportal der Bahn', x: -500, z: 1010 }, { n: 'Feldwege Richtung Bittenfeld', x: -1200, z: -700 },
 ] : [ // Schnellreise
-  { n: 'Marktplatz', x: 150, z: 30 }, { n: 'Bankenviertel', x: 470, z: -330 }, { n: 'Autobahn A 85', auto: 1 },
+  { n: 'Marktplatz', x: 130, z: 330 }, { n: 'Alte Brücke', x: -62, z: -44 }, { n: 'Falkenufer', x: 640, z: -700 }, { n: 'Bankenviertel', x: 250, z: -560 }, { n: 'Dorfkern Waldhausen', x: 330, z: -2800 }, { n: 'Birkenau (Angerdorf)', x: 3500, z: 250 }, { n: 'Autobahn A 85', auto: 1 },
   { n: 'Bergstraße', x: 700, z: -3550 }, { n: 'Rennstrecke', race: 1 }, { n: 'Testgelände', x: 1580, z: 1180 },
   { n: 'Seeheim am See', x: 120, z: 3420 }, { n: 'Feldwege Auenheim', x: -3150, z: 900 }, { n: 'Geländepark', x: 3050, z: -1250 },
 ];
 export const PAD = { x: ORT ? 1e6 : 1600, z: 1180, hx: 170, hz: 70, yaw: 0 }; // Testgelände (Asphaltfläche)
 
 // Fluss (Mittellinie) und Seen
-const RIVER = [[-1750, -2050], [-1500, -1500], [-1330, -900], [-1250, -200], [-1290, 500], [-1180, 1150], [-950, 1700], [-1000, 2500], [-820, 3300], [-700, 4000], [-700, 4600]];
+const RIVER = [[-1750, -2050], [-1380, -1960], [-900, -1900], [-380, -1760], [180, -1560], [560, -1240], [690, -860], [560, -480], [230, -200], [-180, 20], [-530, 290], [-730, 660], [-690, 1040], [-520, 1400], [-480, 1760], [-680, 2130], [-930, 2500], [-900, 2950], [-800, 3400], [-700, 4000], [-700, 4600]]; // S-förmig durch die Stadtmitte
 
 // Catmull-Rom durch Stützpunkte, gleichmäßig abgetastet
 export function spline(pts, step, closed) {
@@ -81,7 +85,7 @@ export class World {
     this.buildRural(); yield 0.4;
     this.finishNodes(); this.index(); yield 0.6;
     this.distField(); yield 0.75;
-    this.zones(); yield 0.85;
+    this.zones(); if (this.netz) flaechenBau(this); yield 0.85;
     this.lots(); this.hausRaster(); this.engstellen(); yield 1;
   }
 
@@ -99,7 +103,7 @@ export class World {
       h = lerp(h, 9, smooth(1200, 200, this.rg[j * n + i]) * smooth(-2600, -1800, z) * 0.85);
       h = lerp(h, 6, smooth(420, 90, this.rg[j * n + i]) * smooth(-2700, -2100, z));
       h = lerp(h, 6, smooth(3000, 3750, z)); h = lerp(h, -14, smooth(3850, 4200, z));
-      h = lerp(h, 7, smooth(1950, 1230, Math.hypot(x, z)));
+      h = lerp(h, 7, smooth(900, 260, umriss(x, z)));
       const px = Math.max(0, Math.abs(x - PAD.x) - PAD.hx), pz = Math.max(0, Math.abs(z - PAD.z) - PAD.hz); h = lerp(h, 9, smooth(260, 50, Math.hypot(px, pz)));
       this.sg[j * n + i] = h;
     }
@@ -135,46 +139,20 @@ export class World {
     let L = 0; e.s = pts.map((p, i) => i ? (L += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1])) : 0); e.len = L; e.ta = e.tb = 0;
     this.edges.push(e); a.e.push(e.id); if (b !== a) b.e.push(e.id); return e;
   }
-  ringR(i, t) { const R = this.rings[i]; return R * (1 + (i ? 0.045 : 0.02) * Math.sin(2 * t + i * 1.9) + 0.022 * Math.sin(5 * t + i * 2.7)); }
-  buildCity() {
-    const rings = this.rings = [95, 200, 330, 480, 640, 810, 980], r = rng(77);
-    const ringT = ['alt', 'alt', 'haupt', 'stadt', 'zone', 'haupt', 'stadt'], ringN = ['Marktplatz', 'Klostergasse', 'Altstadtring', 'Gartenstraße', 'Lindenweg', 'Cityring', 'Außenring'];
-    const names = ['Königstraße', 'Mühlgasse', 'Bahnhofstraße', 'Ahornweg', 'Goethestraße', 'Rosengasse', 'Frankfurter Straße', 'Buchenweg', 'Schillerstraße', 'Turmgasse', 'Seestraße', 'Eichenweg', 'Hauptstraße', 'Webergasse', 'Berliner Straße', 'Kastanienweg',
-      'Lessingstraße', 'Beethovenstraße', 'Mozartstraße', 'Bachstraße', 'Uhlandstraße', 'Keplerstraße', 'Daimlerstraße', 'Röntgenstraße', 'Humboldtstraße', 'Hölderlinstraße', 'Kantstraße', 'Hegelstraße', 'Dieselstraße', 'Benzstraße', 'Ottostraße', 'Robert-Koch-Straße'];
-    const sp = [];
-    for (let j = 0; j < 32; j++) { const lv = j % 4 === 0 ? 0 : j % 2 === 0 ? 1 : 3; sp.push({ a: j * TAU / 32 + (j % 8 === 0 ? 0 : (r() - 0.5) * 0.045), from: lv, main: lv === 0, big: j % 8 === 0, n: names[j] }); }
-    this.spokes = sp; const grid = rings.map(() => []);
-    rings.forEach((R, i) => sp.forEach((s, j) => { if (i >= s.from) { const a = s.a + 0.06 * Math.sin(i * 1.3 + j) * (s.big && i > 4 ? 0 : 1) * (i / 7), q = this.ringR(i, a); grid[i][j] = this.node(Math.cos(a) * q, Math.sin(a) * q, { a, city: 1 }); } }));
-    this.grid = grid;
-    rings.forEach((R, i) => { // Ringe
-      const js = Object.keys(grid[i]).map(Number);
-      js.forEach((j, k) => {
-        const A = grid[i][j], B = grid[i][js[(k + 1) % js.length]]; let a0 = A.a, a1 = B.a; if (a1 < a0) a1 += TAU;
-        const n = Math.max(2, Math.round((a1 - a0) * R / 9)), p = []; for (let q = 0; q <= n; q++) { const a = lerp(a0, a1, q / n), rr = this.ringR(i, a); p.push([Math.cos(a) * rr, Math.sin(a) * rr]); }
-        this.edge(A, B, ringT[i], p, { name: ringN[i], city: 1, ring: i });
-      });
-    });
-    sp.forEach((s, j) => { for (let i = s.from; i < rings.length - 1; i++) { // Radialen
-      const A = grid[i][j], B = grid[i + 1][j], t = i < 1 ? 'alt' : s.big && i >= 2 ? 'haupt' : s.main && i >= 1 ? (i < 2 ? 'alt' : 'stadt') : i < 2 ? 'alt' : 'zone';
-      const w = s.big ? 0 : (r() - 0.5) * 16, dx = B.x - A.x, dz = B.z - A.z, L = Math.hypot(dx, dz);
-      this.edge(A, B, t, spline([[A.x, A.z], [A.x + dx * 0.5 - dz / L * w, A.z + dz * 0.5 + dx / L * w], [B.x, B.z]], 9), { name: s.n, city: 1, spoke: j });
-    } });
-    // Häuserblöcke = Flächen des Straßengraphen
-    const nCity = this.edges.length; this.nCity = nCity;
-  }
+  buildCity() { bauStadt(this); }
   buildRural() {
-    const g = this.grid, N = {}, P = (k, x, z, o) => N[k] = this.node(x, z, o);
-    const out = j => g[6][j]; // Ausfallstraßen: 0 Ost, 8 Süd, 16 West, 24 Nord
+    const N = {}, P = (k, x, z, o) => N[k] = this.node(x, z, o);
+    const A0 = { 24: [18, -1400], 0: [1420, -28], 8: [113, 1420], 16: [-1410, 28], 28: [1210, -715], 4: [985, 1035], 12: [-1088, 1060], 20: [-990, -1035] }, out = j => { let b = null, bd = 1e9; for (const n of this.nodes) if (n.city && n.e.length && n.e.some(i => this.edges[i].aussen)) { const d = Math.hypot(n.x - A0[j][0], n.z - A0[j][1]) - n.e.length * 12; if (d < bd) { bd = d; b = n; } } return b; }; // Ausfallstraßen: 0 Ost, 8 Süd, 16 West, 24 Nord
     for (const p of PLACES) if (!p.city) P(p.n, p.x, p.z, { village: p });
-    P('N1', 40, -1380); P('E1', 1420, -40); P('S1', 60, 1420); P('W1', -1700, 60);
-    P('NE', 1350, -1180); P('SE', 1230, 1080); P('SW', -760, 1360); P('NW', -760, -1360);
+    P('N0', 25, -1500); P('N1', 50, -1830); P('E1', 1720, -40); P('S1', 110, 1700); P('W1', -1700, 60);
+    P('NE', 1350, -1180); P('SE', 1230, 1080); P('SW', -1150, 1420); P('NW', -1130, -1420);
     P('pass', 980, -3980); P('kreuz', 2150, -3350); P('berg', 3350, -1450); P('see', -2150, -2900); P('sued', 1500, 2650); P('west', -3000, 1600); P('ried', -1950, 1750);
     P('race', 2350, 1520); P('gew1', 1750, -900); P('gew2', 1900, -1480);
     const E = (a, b, t, mid, name, o) => { const A = typeof a === 'string' ? N[a] : a, B = typeof b === 'string' ? N[b] : b; return this.edge(A, B, t, spline([[A.x, A.z], ...mid, [B.x, B.z]], 11), { name, ...o }); };
-    E(out(24), 'N1', 'land', [[15, -1200]], 'B 27'); E(out(0), 'E1', 'land', [[1230, -10]], 'B 10'); E(out(8), 'S1', 'land', [[15, 1220]], 'B 27'); E(out(16), 'W1', 'land', [[-1200, 5], [-1450, 20]], 'B 10');
-    E('N1', 'Waldhausen', 'land', [[60, -1700], [40, -2050], [130, -2430]], 'B 27', { main: 1 });
-    E('E1', 'Birkenau', 'land', [[1900, 30], [2450, 60], [3000, 150]], 'B 10', { main: 1 });
-    E('S1', 'Seeheim', 'land', [[90, 1800], [60, 2350], [160, 2900]], 'B 27', { main: 1 });
+    E(out(24), 'N0', 'land', [], 'B 27'); E('N0', 'N1', 'land', [[36, -1640]], 'B 27'); E(out(0), 'E1', 'land', [[1560, -30]], 'B 10'); E(out(8), 'S1', 'land', [[112, 1550]], 'B 27'); E(out(16), 'W1', 'land', [[-1550, 45]], 'B 10');
+    E('N1', 'Waldhausen', 'land', [[45, -2100], [130, -2430]], 'B 27', { main: 1 });
+    E('E1', 'Birkenau', 'land', [[1950, 10], [2450, 60], [3000, 150]], 'B 10', { main: 1 });
+    E('S1', 'Seeheim', 'land', [[95, 1950], [60, 2350], [160, 2900]], 'B 27', { main: 1 });
     E('W1', 'Auenheim', 'land', [[-2050, 90], [-2450, 40], [-3000, 60]], 'B 10', { main: 1 });
     // Bergstraße mit Serpentinen
     E('Waldhausen', 'pass', 'land', [[470, -3040], [300, -3230], [560, -3330], [830, -3290], [900, -3430], [620, -3520], [390, -3600], [450, -3750], [760, -3770], [900, -3860]], 'L 1080 Bergstraße', { serp: 1 });
@@ -188,19 +166,11 @@ export class World {
     E('Auenheim', 'Talheim', 'land', [[-3700, -400], [-3450, -1000], [-3550, -1550]], 'L 1200');
     E('Talheim', 'see', 'land', [[-2950, -2500], [-2650, -2800]], 'Seestraße'); E('see', 'Waldhausen', 'land', [[-1550, -3030], [-950, -2900], [-500, -3000], [0, -2820]], 'Seestraße');
     // Kreisstraßen und Stadtrand
-    E(out(28), 'NE', 'stadt', [[900, -900]], 'Industriestraße', { rural: 1 }); E('NE', 'gew1', 'stadt', [[1560, -1050]], 'Industriestraße', { rural: 1, ind: 1 }); E('gew1', 'gew2', 'stadt', [[1890, -1180]], 'Hafenstraße', { rural: 1, ind: 1 }); E('gew2', 'NE', 'stadt', [[1620, -1500], [1400, -1400]], 'Werkstraße', { rural: 1, ind: 1 });
-    E('gew2', 'Steinach', 'kreis', [[2150, -1800], [2400, -2250]], 'K 7001'); E('E1', 'gew1', 'kreis', [[1650, -350], [1800, -650]], 'K 7002');
-    E(out(4), 'SE', 'stadt', [[860, 860]], 'Südring', { rural: 1 }); E('SE', 'race', 'kreis', [[1500, 1330], [1850, 1400]], 'Am Motodrom'); E('SE', 'S1', 'kreis', [[900, 1330], [500, 1400]], 'K 7003'); E('race', 'sued', 'kreis', [[2420, 1900], [2000, 2350]], 'K 7004'); E('SE', 'E1', 'kreis', [[1330, 760], [1490, 330]], 'K 7005');
-    E(out(12), 'SW', 'stadt', [[-720, 800], [-770, 1100]], 'Flussstraße', { rural: 1 }); E('SW', 'S1', 'kreis', [[-400, 1480]], 'K 7006'); E('SW', 'ried', 'kreis', [[-1080, 1430], [-1500, 1600]], 'K 7006'); E('ried', 'Fischbach', 'kreis', [[-2100, 2200], [-2450, 2700]], 'K 7006'); E('ried', 'W1', 'kreis', [[-1900, 1200], [-1750, 600]], 'K 7007');
-    E(out(20), 'NW', 'stadt', [[-760, -900]], 'Klinikstraße', { rural: 1 }); E('NW', 'N1', 'kreis', [[-350, -1480]], 'K 7008'); E('NW', 'W1', 'kreis', [[-1150, -1330], [-1650, -900], [-1800, -400]], 'K 7009');
-    // Dorfstraßen
-    let q = 0;
-    for (const p of PLACES) if (!p.city) {
-      const c = N[p.n], base = [0.6, 0.2, 0.9, 0.4, 1.1, 0.5, 1.3, 0.7][q], r = rng(500 + q++), dirs = c.e.map(i => { const e = this.edges[i], k = e.a === c.id ? e.p[3] : e.p[e.p.length - 4]; return Math.atan2(k[1] - c.z, k[0] - c.x); });
-      const ok = []; for (let i = 0; i < 24 && ok.length < 3; i++) { const a = base + i * TAU / 24; if (dirs.every(d => Math.abs(Math.atan2(Math.sin(d - a), Math.cos(d - a))) > 0.62) && ok.every(d => Math.abs(Math.atan2(Math.sin(d - a), Math.cos(d - a))) > 0.7)) ok.push(a); }
-      const nm = ['Kirchgasse', 'Schulstraße', 'Im Winkel'];
-      ok.forEach((a, i) => { const L = 170 + r() * 60, b = a + (r() - 0.5) * 0.7, e = this.node(c.x + Math.cos(a) * L * 0.5 + Math.cos(b) * L * 0.5, c.z + Math.sin(a) * L * 0.5 + Math.sin(b) * L * 0.5, { end: 1 }); if (this.riverDist(e.x, e.z) < 80 || e.z > 3690) return; this.edge(c, e, 'zone', spline([[c.x, c.z], [c.x + Math.cos(a) * L * 0.5, c.z + Math.sin(a) * L * 0.5], [e.x, e.z]], 10), { name: nm[i], rural: 1, dorf: 1 }); });
-    }
+    E(out(28), 'NE', 'stadt', [[1300, -950]], 'Industriestraße', { rural: 1 }); E('NE', 'gew1', 'stadt', [[1560, -1050]], 'Industriestraße', { rural: 1, ind: 1 }); E('gew1', 'gew2', 'stadt', [[1890, -1180]], 'Hafenstraße', { rural: 1, ind: 1 }); E('gew2', 'NE', 'stadt', [[1620, -1500], [1400, -1400]], 'Werkstraße', { rural: 1, ind: 1 });
+    E('gew2', 'Steinach', 'kreis', [[2150, -1800], [2400, -2250]], 'K 7001'); E('E1', 'gew1', 'kreis', [[1800, -320], [1820, -640]], 'K 7002');
+    E(out(4), 'SE', 'stadt', [[1110, 1070]], 'Südostallee', { rural: 1 }); E('SE', 'race', 'kreis', [[1500, 1330], [1850, 1400]], 'Am Motodrom'); E('SE', 'S1', 'kreis', [[1080, 1400], [620, 1630]], 'K 7003'); E('race', 'sued', 'kreis', [[2420, 1900], [2000, 2350]], 'K 7004'); E('SE', 'E1', 'kreis', [[1450, 820], [1640, 400]], 'K 7005');
+    E(out(12), 'SW', 'stadt', [[-1110, 1240]], 'Flussstraße', { rural: 1 }); E('SW', 'S1', 'kreis', [[-800, 1640], [-350, 1665]], 'K 7006'); E('SW', 'ried', 'kreis', [[-1550, 1610]], 'K 7006'); E('ried', 'Fischbach', 'kreis', [[-2100, 2200], [-2450, 2700]], 'K 7006'); E('ried', 'W1', 'kreis', [[-1900, 1200], [-1750, 600]], 'K 7007');
+    E(out(20), 'NW', 'stadt', [[-1075, -1220]], 'Klinikstraße', { rural: 1 }); E('NW', 'N0', 'kreis', [[-700, -1560], [-300, -1540]], 'K 7008'); E('NW', 'W1', 'kreis', [[-1480, -1200], [-1700, -800], [-1790, -350]], 'K 7009');
     // Feldwege: hängen an Landstraßen, enden im Feld oder verbinden Orte
     const F = (a, b, mid) => { const A = this.splitAt(...a), B = b.length === 2 ? this.splitAt(...b) : this.node(b[0], b[1], { end: 1 }); this.edge(A, B, 'feld', spline([[A.x, A.z], ...mid, [B.x, B.z]], 10), { name: 'Feldweg' }); };
     F([-3350, 1150], [-2800, 45], [[-3150, 850], [-2850, 950], [-2680, 640], [-2740, 330]]);
@@ -211,11 +181,13 @@ export class World {
     F([3250, 2200], [3900, 1300, 1], [[3600, 2100], [3950, 1750]]);
     F([3150, -1900], [2300, -2050], [[2900, -1700], [2600, -1850]]);
     F([3350, -1450], [3000, -900, 1], [[3150, -1350], [2900, -1250], [3050, -1080]]);
-    F([500, 1400], [1350, 1950, 1], [[620, 1700], [980, 1760]]);
+    F([620, 1630], [1350, 1950, 1], [[720, 1790], [1000, 1800]]);
     F([-300, 3500], [110, 2650], [[-350, 3150], [-150, 2830]]);
     F([-1550, -3030], [-600, -3900, 1], [[-1400, -3350], [-1050, -3400], [-900, -3700]]);
     F([830, -3290], [1700, -3560], [[1050, -3100], [1350, -3200], [1500, -3400]]);
     F([1850, 2850], [2850, 2750], [[2050, 2500], [2450, 2450]]);
+    // Dorfstraßen
+    PLACES.filter(p => !p.city).forEach((p, i) => bauDorf(this, p, i));
     // Rennstrecke
     const rs = this.nodes.find(n => n.x === 2350 && n.z === 1520), ra = this.node(2540, 1490), rp = [[2540, 1490], [2570, 1280], [2620, 950], [2750, 800], [2950, 860], [2970, 1060], [2830, 1180], [2850, 1330], [3050, 1390], [3230, 1520], [3170, 1740], [2910, 1800], [2790, 1680], [2670, 1740], [2570, 1700]];
     this.edge(ra, ra, 'race', spline(rp, 9, true), { name: 'Motodrom' }); this.edge(rs, ra, 'zone', spline([[rs.x, rs.z], [2440, 1515], [ra.x, ra.z]], 9), { name: 'Einfahrt Motodrom', rural: 1 });
@@ -343,10 +315,11 @@ export class World {
 
   // ---- Bodennutzung
   zones() { this.vill = PLACES.filter(p => !p.city); }
-  inCity(x, z) { const r = Math.hypot(x, z); if (r > 1060) return false; if (r < 900) return true; return r < this.ringR(6, Math.atan2(z, x)) + 7.2; }
+  inCity(x, z) { return this.grund ? this.grund.an(x, z) > 0 : false; }
+  block(x, z) { const k = this.grund ? this.grund.an(x, z) : 0; return k && k < 65535 ? this.fl[k - 1] : null; } // Häuserblock an dieser Stelle
   forest(x, z) { // 0..1 Walddichte
     const mN = smooth(-2500, -3300, z), e = smooth(1700, 3000, x) * smooth(-300, -900, z); let f = fbm(x / 620 + 40, z / 620, 3) * 1.5 + mN * 0.75 + e * 0.35 - 0.12 - smooth(3400, 3900, z);
-    if (Math.hypot(x, z) < 1500) f -= 1; for (const p of this.vill) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 90) f -= 1; }
+    { const u = umriss(x, z); if (u < 120) f -= 1; } for (const p of this.vill) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 90) f -= 1; }
     f -= smooth(760, 420, Math.hypot(x - 2880, z - 1300)); f -= 2 * smooth(330, 230, Math.hypot(x - PAD.x, z - PAD.z)); f -= smooth(620, 380, Math.hypot(x - 1650, z + 1200));
     return clamp(f * 3.2, 0, 1);
   }
@@ -363,10 +336,10 @@ export class World {
       if (mE > 0) d += mE * 38 * Math.max(0, noise(x / 420, z / 420) + 0.35);
       h += d * m;
     }
-    const rd = this.riverDist(x, z); if (rd < 300) { const w = 34 + 8 * noise(x / 90, z / 90); h = Math.min(h, lerp(-4.2, h, smooth(w - 16, w + 34, rd))); }
+    const rd = this.riverDist(x, z); if (rd < 300) { const w = 34 + 8 * noise(x / 90, z / 90), h0 = h; h = Math.min(h, lerp(-4.2, h, smooth(w - 16, w + 34, rd))); if (rd < 120 && this.netz) { const u = smooth(34, 4, umriss(x, z)); if (u > 0) h = lerp(h, rd < MAUER + 9 ? -4.2 : Math.min(h0, s - 0.32), u); } }
     if (z < -1500 && x < -900) { const l = this.lakeDist(x, z); if (l < 90) h = Math.min(h, lerp(-9, h, smooth(-60, 60, l))); }
     const px = Math.abs(x - PAD.x) - PAD.hx, pz = Math.abs(z - PAD.z) - PAD.hz, pd = Math.max(px, pz); if (pd < 40) h = lerp(s - 0.3, h, smooth(8, 40, pd));
-    if (h < s - 1 && this.inCity(x, z)) h = s - 0.32;
+    if (h < s - 1 && rd > MAUER + 9 && this.inCity(x, z)) h = s - 0.32;
     return h;
   }
   // Höhenraster eines Kartenstücks (wird von Physik und Grafik gemeinsam benutzt)
@@ -402,7 +375,7 @@ export class World {
       if (mat >= 0 && ed <= 0) { this.S(x, z, o); if (bg) { const gx = -o.nx / o.ny + bs * bg.dx / bg.L2, gz = -o.nz / o.ny + bs * bg.dz / bg.L2, l = 1 / Math.sqrt(1 + gx * gx + gz * gz); o.nx = -gx * l; o.ny = l; o.nz = -gz * l; } o.h = best; o.mat = mat; return o; }
     }
     if (Math.abs(x - PAD.x) < PAD.hx && Math.abs(z - PAD.z) < PAD.hz) { o.h = this.S(x, z, o); o.mat = M.asphalt; return o; }
-    if (!ORT && this.inCity(x, z)) { // Gehweg und Hof, Bordstein 12 cm mit kurzer Schräge
+    if (!ORT && this.inCity(x, z) && y > 5.5) { // Gehweg und Hof, Bordstein 12 cm mit kurzer Schräge
       o.h = this.S(x, z, o) + 0.12; o.mat = M.pave; return o;
     }
     const h = this.ground(x, z, o);
@@ -438,7 +411,7 @@ export class World {
     for (const g of c.s) { if (g.e.type === 'bahn') continue; const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1), lx = px - g.dx * t, lz = pz - g.dz * t, d = Math.hypot(lx, lz) - g.e.T.hw, ho = g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : s + g.y0 + (g.y1 - g.y0) * t; if (y !== undefined && Math.abs(ho - y) > 3) continue; if (d < bs) { bs = d; const L = Math.sqrt(g.L2); b = { e: g.e, s: g.e.s[g.i] + t * L, lat: (-px * g.dz + pz * g.dx) / L, dx: g.dx / L, dz: g.dz / L, d }; } }
     return b;
   }
-  placeAt(x, z) { for (const p of PLACES) if (Math.hypot(x - p.x, z - p.z) < p.r) return p; return null; }
+  placeAt(x, z) { for (const p of PLACES) if (p.city ? umriss(x, z) < 25 : Math.hypot(x - p.x, z - p.z) < p.r) return p; return null; }
   limitAt(e, x, z) { // km/h, 0 = ohne Beschränkung
     if (e.limit !== undefined) return e.limit;
     if (e.type === 'auto' || e.type === 'race' || e.type === 'feld') return e.type === 'feld' ? 30 : 0;
@@ -465,25 +438,29 @@ export class World {
     const place = (b, gap) => { if (!free(b, gap)) return false; b.R = Math.hypot(b.w, b.d) / 2; const k = Math.floor(b.z / 50) * 4096 + Math.floor(b.x / 50); let a = occ.get(k); if (!a) occ.set(k, a = []); a.push(b); put(b); return true; };
     this.place = place; const r = rng(4242);
     // Wahrzeichen
-    place({ x: 0, z: 0, a: 0.12, w: 62, d: 24, h: 17, st: 'kirche', roof: 'sattel', seed: 1 }, 2);
+    for (const f of this.fl || []) if (f.bz === 'dom' || f.bz === 'platz') { let b = null; for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI, c = Math.cos(a), t = Math.sin(a); let q = 1e9; for (const p of f.P) { const u = Math.abs((p[0] - f.cx) * c + (p[1] - f.cz) * t), v = Math.abs(-(p[0] - f.cx) * t + (p[1] - f.cz) * c); q = Math.min(q, Math.max(u / 1.9, v)); } if (!b || q > b.q) b = { q, a }; } for (const k of f.bz === 'dom' ? [1, 0.88, 0.76, 0.66] : [0.8, 0.68, 0.56]) if (place({ x: f.cx, z: f.cz, a: b.a, w: 62 * k, d: 24 * k, h: 17 * Math.sqrt(k), st: 'kirche', roof: 'sattel', seed: 1 }, 2)) break; }
     for (const p of this.vill) { const n = this.nodes.find(n => n.village === p), a0 = n.arms[0].a; for (let i = 0; i < 40; i++) { const a = a0 + i * 0.6, R = 32 + i * 1.6; if (place({ x: p.x + Math.cos(a) * R, z: p.z + Math.sin(a) * R, a: a, w: 24, d: 10, h: 8, st: 'dkirche', roof: 'sattel', seed: p.x }, 4)) break; } }
     place({ x: 1500, z: -2350 + 60, a: 0, w: 14, d: 14, h: 6, st: 'funk', roof: 'flach', seed: 5 }, 8);
     const walk = (e, side, f) => { const gap = e.T.side || 0; let s = e.ta + 2 + r() * 2; const end = e.len - e.tb - 2; while (s < end) { const w = f(s, side, e); if (!w) break; const q = this.at(e, Math.min(e.len, s + w.w / 2)); if (!w.skip && s + w.w <= end + 1.5) { const off = e.T.hw + gap + w.back + w.d / 2, nx = -q.dz * side, nz = q.dx * side; const b = { x: q.x + nx * off, z: q.z + nz * off, a: Math.atan2(q.dz, q.dx) + (side > 0 ? Math.PI : 0), w: w.w, d: w.d, h: w.h, st: w.st, roof: w.roof, seed: (r() * 1e6) | 0, base: w.base || 0 }; place(b, gap - 0.4); } s += w.w + (w.gap || 0); } };
-    // Stadt
-    for (const e of this.edges) if (e.city) for (const side of [1, -1]) walk(e, side, s => {
-      const q = this.at(e, s), R = Math.hypot(q.x, q.z), th = Math.atan2(q.z, q.x), v = r(), bank = th < -0.25 && th > -1.35 && R > 325 && R < 830, plat = th > 0.55 && th < 1.4 && R > 600;
-      if (bank) { const tall = v < 0.5; return { w: 24 + r() * 12, d: 24 + r() * 6, h: tall ? 45 + Math.pow(r(), 1.6) * 125 : 20 + r() * 16, st: v < 0.36 ? 'glas' : v < 0.7 ? 'buero' : 'glas2', roof: 'flach', back: 1 + r() * 3, gap: 3 + r() * 6 }; }
-      if (R < 325) { const w = 8 + r() * 5; return { w, d: 10 + r() * 2.5, h: 3.2 * (r() < 0.6 ? 3 : 4), st: v < 0.5 ? 'fach' : 'altbau', roof: 'giebel', back: 0, gap: r() < 0.08 ? 3 : 0 }; }
-      if (R < 650) { return { w: 13 + r() * 8, d: 12.5, h: 3.3 * (r() < 0.5 ? 4 : 5), st: v < 0.72 ? 'gruender' : 'altbau', roof: v < 0.5 ? 'mansarde' : 'sattel', back: 0, gap: r() < 0.1 ? 4 : 0 }; }
-      if (plat) return { w: 34 + r() * 22, d: 12, h: 2.9 * (6 + (r() * 6 | 0)), st: 'platte', roof: 'flach', back: 4, gap: 10 + r() * 12 };
+    // Stadt: Bauweise nach Viertel des angrenzenden Blocks
+    for (const e of this.edges) if (e.city && !e.br) for (const side of [1, -1]) walk(e, side, s => {
+      const q = this.at(e, s), X = q.x - q.dz * side * (e.T.hw + 12), Z = q.z + q.dx * side * (e.T.hw + 12), f = this.block(X, Z), v = r(); if (!f && e.kai) return { w: 30, d: 1, h: 1, skip: 1, back: 0 }; const bz = f ? f.bz : 'rand', haupt = e.type === 'haupt';
+      if (bz === 'park' || bz === 'dom' || bz === 'platz' || bz === 'markt') return { w: 30, d: 1, h: 1, skip: 1, back: 0 };
+      if (bz === 'bank') { const tall = v < 0.5; return { w: 24 + r() * 12, d: 24 + r() * 6, h: tall ? 45 + Math.pow(r(), 1.6) * 125 : 20 + r() * 16, st: v < 0.36 ? 'glas' : v < 0.7 ? 'buero' : 'glas2', roof: 'flach', back: 1 + r() * 3, gap: 3 + r() * 6 }; }
+      if (bz === 'alt') { const w = 7.5 + r() * 5; return { w, d: 9.5 + r() * 2.5, h: 3.2 * (r() < 0.6 ? 3 : 4), st: v < 0.55 ? 'fach' : 'altbau', roof: 'giebel', back: r() < 0.25 ? 0.5 : 0, gap: r() < 0.07 ? 3 : 0 }; }
+      if (bz === 'city') return v < 0.2 ? { w: 20 + r() * 12, d: 15 + r() * 4, h: 3.5 * (5 + (r() * 3 | 0)), st: v < 0.1 ? 'buero' : 'glas2', roof: 'flach', back: 0, gap: 0 } : { w: 13 + r() * 9, d: 12.5, h: 3.4 * (4 + (r() * 2 | 0)), st: v < 0.7 ? 'gruender' : 'altbau', roof: v < 0.5 ? 'mansarde' : 'sattel', back: 0, gap: r() < 0.06 ? 4 : 0 };
+      if (bz === 'gruender') return { w: 12 + r() * 8, d: 12.5, h: 3.3 * (haupt ? 5 : r() < 0.55 ? 4 : 5), st: v < 0.72 ? 'gruender' : 'altbau', roof: v < 0.5 ? 'mansarde' : 'sattel', back: v < 0.85 ? 0 : 2.5, gap: r() < 0.10 ? 4 : 0 };
+      if (bz === 'platte') return { w: 34 + r() * 22, d: 12, h: 2.9 * (6 + (r() * 6 | 0)), st: 'platte', roof: 'flach', back: 4, gap: 10 + r() * 12 };
+      if (bz === 'gewerbe') return v < 0.2 ? { w: 24 + r() * 14, d: 13, h: 3.4 * (3 + (r() * 2 | 0)), st: 'buero', roof: 'flach', back: 5, gap: 9 + r() * 9 } : { w: 32 + r() * 32, d: 22 + r() * 16, h: 7 + r() * 5, st: 'halle', roof: 'flach', back: 7, gap: 12 + r() * 14 };
+      if (bz === 'haus' || bz === 'rand') return { w: 10 + r() * 4.5, d: 9.5, h: v < 0.6 ? 5.8 : 3.1, st: 'haus', roof: v < 0.12 ? 'flach' : 'sattel', back: 4 + r() * 3, gap: 5 + r() * 7 };
       return { w: 13 + r() * 9, d: 11.5, h: 2.9 * (3 + (r() * 3 | 0)), st: v < 0.55 ? 'wohn' : v < 0.8 ? 'balkon' : 'altbau', roof: v < 0.35 ? 'flach' : 'sattel', back: v < 0.5 ? 2.5 : 0, gap: r() < 0.35 ? 5 : 0 };
     });
     // Vorstadt, Dörfer, Gewerbe
-    for (const e of this.edges) if (!e.city && ['land', 'kreis', 'stadt', 'zone'].includes(e.type)) for (const side of [1, -1]) walk(e, side, s => {
-      const q = this.at(e, s), R = Math.hypot(q.x, q.z), p = this.placeAt(q.x, q.z);
+    for (const e of this.edges) if (!e.city && ['land', 'kreis', 'stadt', 'zone', 'alt'].includes(e.type)) for (const side of [1, -1]) walk(e, side, s => {
+      const q = this.at(e, s), p = this.placeAt(q.x, q.z);
       if (e.ind) return { w: 34 + r() * 34, d: 26 + r() * 20, h: 7 + r() * 5, st: 'halle', roof: 'flach', back: 9, gap: 16 + r() * 18 };
       if (p && !p.city) { const v = r(); return v < 0.12 ? { w: 18, d: 11, h: 6, st: 'scheune', roof: 'sattel', back: 5, gap: 6 } : { w: 10 + r() * 4, d: 9 + r() * 2, h: v < 0.6 ? 5.8 : 3.2, st: v < 0.3 ? 'fach' : 'haus', roof: 'sattel', back: 3 + r() * 4, gap: 5 + r() * 9 }; }
-      if (R < 1420 && R > 1000 || e.rural && !e.ind && e.name !== 'Testgelände' && !e.name.startsWith('Einfahrt')) { const v = r(); return { w: 10 + r() * 4, d: 9.5, h: v < 0.55 ? 5.8 : 3.1, st: 'haus', roof: v < 0.12 ? 'flach' : 'sattel', back: 5 + r() * 3, gap: 6 + r() * 8 }; }
+      if (umriss(q.x, q.z) < 90 && !e.dorf || e.rural && !e.ind && e.name !== 'Testgelände' && !e.name.startsWith('Einfahrt')) { const v = r(); return { w: 10 + r() * 4, d: 9.5, h: v < 0.55 ? 5.8 : 3.1, st: 'haus', roof: v < 0.12 ? 'flach' : 'sattel', back: 5 + r() * 3, gap: 6 + r() * 8 }; }
       return { w: 40, d: 1, h: 1, skip: 1, back: 0 };
     });
   }

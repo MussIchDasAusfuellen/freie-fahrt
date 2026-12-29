@@ -1,5 +1,5 @@
 // Fahrphysik: starre Körper mit 6 Freiheitsgraden, Einzelradfederung, Reifen mit kombiniertem Schlupf und
-// Einlauflänge, Motor – Kupplung/Wandler – Getriebe – Differenziale – Räder, ABS/ESP/ASR, Gelenke, Unfallschäden.
+// Einlauflänge, ungefederte Radmassen auf eigener Reifenfeder, Motor – Kupplung/Wandler – Getriebe – Differenziale – Räder, ABS/ESP/ASR, Gelenke, Unfallschäden.
 import { clamp, lerp, smooth, curve } from './util.js';
 import { SURF } from './vehicles.js';
 
@@ -60,7 +60,7 @@ export class Vehicle {
     this.spec = spec; this.world = world;
     this.units = []; this.wheels = []; this.axles = [];
     this.in = { steer: 0, thr: 0, brk: 0, hand: 0 };
-    this.opt = { abs: true, esc: true, tcs: true, auto: true };
+    this.opt = { abs: true, esc: 1, tcs: true, auto: true }; // esc: 0 aus, 1 sportlich (lässt Lastwechsel und Drift zu), 2 voll
     this.lock = false;
     this.events = []; // Aufprall, Schaltvorgang … für Klang und Anzeige
     const nU = spec.units.length;
@@ -87,13 +87,14 @@ export class Vehicle {
       b.spec = u; b.cg = u.cg; b.idx = ui;
       this.units.push(b);
       u.axles.forEach((a, ai) => {
-        const N0 = loads[ui][ai] / 2, mc = N0 / G, k = (2 * Math.PI * a.f) ** 2 * mc, cc = 2 * Math.sqrt(k * mc);
+        const N0 = loads[ui][ai] / 2, mu = a.mu0 || a.I / (a.r * a.r) * 2.6 + 0.018 * N0 / G, mc = Math.max(N0 / G - mu, mu), k = (2 * Math.PI * a.f) ** 2 * mc, cc = 2 * Math.sqrt(k * mc), kt = a.kt || N0 / (0.0125 + 0.022 * a.r), Ns = mc * G; // mu: ungefederte Masse, kt: Reifenfeder
         const ax = { a, wheels: [], unit: ui };
         for (const side of [-1, 1]) {
           const w = {
             a, ax, u: ui, side, x: a.x - u.cg[0], z: side * a.track / 2, r: a.r, N0, k, cb: a.zc * cc, cr: a.zr * cc,
-            y0: a.r - u.cg[1] - N0 / k, // Nabenlage bei entlasteter Feder
-            c: N0 / k, N: N0, om: 0, ang: 0, su: 0, sv: 0, steer: 0, slip: 0, slipK: 0, slipA: 0, Fx: 0, Fy: 0, mat: 0, abs: 1, esc: 0, tb: 0,
+            y0: a.r - u.cg[1] - Ns / k, // Nabenlage bei entlasteter Feder
+            mr: mu, kt, ct: 0.10 * Math.sqrt(kt * mu), r0: a.r + N0 / kt, Ns, cs0: Ns / k, hv: 0,
+            c: Ns / k, N: N0, om: 0, ang: 0, su: 0, sv: 0, steer: 0, slip: 0, slipK: 0, slipA: 0, Fx: 0, Fy: 0, mat: 0, abs: 1, esc: 0, tb: 0,
             iI: 1 / a.I, toe: 0, dmg: 0, flat: false, px: 0, py: 0, pz: 0, vs: 0, ground: true, share: 0,
           };
           ax.wheels.push(w); this.wheels.push(w);
@@ -101,7 +102,7 @@ export class Vehicle {
         this.axles.push(ax);
       });
     });
-    this.mass = spec.units.reduce((s, u) => s + u.m, 0);
+    this.mass = spec.units.reduce((s, u) => s + u.m, 0); this.units.forEach((b, i) => { const mu = this.wheels.reduce((s, w) => s + (w.u === i ? w.mr : 0), 0); b.fak = b.m / (b.m - mu); b.nv = [0, 0, 0]; });
     { const R = spec.units[0].axles.slice(1); this.L = -R.reduce((s, q) => s + q.x, 0) / R.length; }
     // Antriebsverteilung
     const dr = this.axles.filter(a => a.a.drive), sp = spec.diff.split;
@@ -136,7 +137,7 @@ export class Vehicle {
       }
       if (b.spec.joint && i === 0) off = b.spec.joint[0];
     });
-    for (const w of this.wheels) { w.om = 0; w.su = w.sv = 0; w.c = w.N0 / w.k; w.esc = 0; w.abs = 1; }
+    for (const w of this.wheels) { w.om = 0; w.su = w.sv = 0; w.c = w.cs0; w.hv = 0; w.esc = 0; w.abs = 1; }
     this.gear = 1; this.nextGear = 1; this.shiftT = 0; this.steer = 0; this.wIn = 0; this.we = this.e.idle / RPM; this.revT = 0; this.boost = 0;
     this.upT = 0;
   }
@@ -189,12 +190,14 @@ export class Vehicle {
     if (opt.auto) { this.autoGear(dt, tI, bI); if (this.gear < 0) { const t = tI; tI = bI; bI = t; } }
     // Einschlag wird mit der Geschwindigkeit auf das physikalisch Sinnvolle begrenzt
     const ayMax = tyre.mu * G * 1.05, lim = Math.min(spec.steer.max, Math.atan(this.L * ayMax / Math.max(av * av, 1)) * 1.25 + tyre.ap * 0.95);
-    const tgt = clamp(this.in.steer, -1, 1) * lim, rate = spec.steer.rate * dt * (Math.abs(tgt) < Math.abs(this.steer) ? 1.5 : 1);
+    // Gegenlenkhilfe: Rutscht das Heck, folgt die Lenkung teilweise der Bewegungsrichtung (wie der Nachlauf echter Räder); der volle Einschlag bleibt relativ dazu verfügbar
+    const bq = this.beta || 0, slid = Math.sign(bq) * Math.max(0, Math.abs(bq) - 0.05), geg = av > 4 && this.vx > 0 ? clamp(slid, -0.6, 0.6) * (opt.gegen ?? 0.6) * clamp((av - 4) / 5, 0, 1) : 0;
+    const tgt = clamp(clamp(this.in.steer, -1, 1) * lim + geg, -spec.steer.max, spec.steer.max), rate = spec.steer.rate * dt * (Math.abs(tgt) < Math.abs(this.steer) || tgt * bq > 0 ? 1.6 : 1);
     this.steer += clamp(tgt - this.steer, -rate, rate);
     this.brk += clamp(bI - this.brk, -dt * 9, dt * (spec.sound.air ? 4.5 : 8));
 
     // ---- Fahrwerk und Reifen
-    let slipMax = 0, muAvg = 0, nG = 0, absOn = false;
+    let slipMax = 0, slS = 0, slN = 0, muAvg = 0, nG = 0, absOn = false;
     for (const ax of this.axles) {
       const [wl, wr] = ax.wheels, b = units[ax.unit], R = b.R, p = b.p, v = b.v, om = b.w;
       for (const w of ax.wheels) {
@@ -213,26 +216,28 @@ export class Vehicle {
         // Fahrbahnunebenheit
         if (sf.amp) { const q = 6.283 / sf.wl; h += sf.amp * (Math.sin(X * q) * Math.sin(Z * q * 0.83 + 1.7) + 0.5 * Math.sin((X + Z) * q * 2.3)) * (O1.soft === undefined ? 1 : O1.soft); }
         const un = R[1] * O1.nx + R[4] * O1.ny + R[7] * O1.nz; // oben · Normale
-        let c = un > 0.25 ? (h - Y) * O1.ny / un : 0;
-        const cd = clamp((c - w.c) / dt, -6, 6); w.c = c;
-        w.lx = lx; w.ry = 0;
-        if (c <= 0 || un <= 0.25) { w.N = 0; w.ground = false; w.c = Math.max(c, 0); w.F = 0; continue; }
-        const tr = w.a.travel + w.N0 / w.k * 0.35;
-        let F = w.k * c + (cd > 0 ? w.cb : w.cr) * cd * (1 - w.dmg * 0.6);
-        if (c > tr) F += (c - tr) * w.k * 9; // Anschlagpuffer
-        w.F = F; w.cc = c; w.ground = true; w.tilt = tilt;
-        w.nx = O1.nx; w.ny = O1.ny; w.nz = O1.nz; w.rx = rx + R[1] * c; w.ryy = ry + R[4] * c; w.rz = rz + R[7] * c;
-        w.px = X + R[1] * c; w.py = h; w.pz = Z + R[7] * c;
+        // Rad als eigene Masse zwischen Reifenfeder (unten) und Aufbaufeder (oben), beides entlang der Hochachse des Aufbaus
+        const ct = un > 0.25 ? (h - Y) * O1.ny / un + w.r0 - w.a.r : 0, vb = (v[0] + om[1] * rz - om[2] * ry) * R[1] + (v[1] + om[2] * rx - om[0] * rz) * R[4] + (v[2] + om[0] * ry - om[1] * rx) * R[7];
+        const pen = ct - w.c, vn = w.hv, vg = -(v[0] * O1.nx + v[2] * O1.nz) / Math.max(O1.ny, 0.3); let Ft = 0; if (pen > 0) { const auf = pen > w.r * 0.22 ? (pen - w.r * 0.22) * w.kt * 5 : 0; Ft = Math.max(0, w.kt * pen + auf - w.ct * (vn - vg * un)); }
+        const cd0 = w.hv - vb, tr = w.a.travel + w.cs0 * 0.45, zug = cd0 < 0, kn = zug ? 0.18 : 0.22, cdm = (zug ? w.cr : w.cb) * (Math.abs(cd0) < kn ? 1.25 : (1.25 * kn + 0.62 * (Math.abs(cd0) - kn)) / Math.abs(cd0)) * (1 - w.dmg * 0.6); // Dämpfer: straff bei langsamer, nachgiebig bei schneller Bewegung
+        let Fk = w.k * w.c, kst = w.k; const weich = tr * 0.72; if (w.c > weich) { const q = (w.c - weich) / (tr - weich); Fk += w.k * (w.c - weich) * q * 1.6; } if (w.c > tr) { Fk += (w.c - tr) * w.k * 34; kst += w.k * 34; } // Zusatzfeder, dann Anschlag
+        const al = dt * (cdm + kst * dt) / w.mr, hv = (w.hv + dt / w.mr * (Ft * Math.max(un, 0) - Fk - w.mr * G * R[4]) + al * vb) / (1 + al);
+        let cv = hv - vb, F = Fk + (cdm + kst * dt) * cv; w.hv = hv; w.c += cv * dt; if (w.c < 0) { w.c = 0; w.hv = vb; F = 0; } if (F < 0) F = Math.max(F, -w.Ns * 0.6);
+        w.lx = lx; w.F = F; w.cc = w.c; w.tilt = tilt; w.pen = pen; w.N = Ft;
+        w.ground = Ft > 0; w.nx = O1.nx; w.ny = O1.ny; w.nz = O1.nz; const e = Math.min(w.c, Math.max(ct, w.c)) - Math.min(pen, w.r * 0.3) * 0; w.rx = rx + R[1] * e; w.ryy = ry + R[4] * e; w.rz = rz + R[7] * e;
+        w.px = X + R[1] * e; w.py = w.ground ? h : Y + R[4] * e; w.pz = Z + R[7] * e;
       }
       // Stabilisator
-      const d = (wl.ground ? wl.c : 0) - (wr.ground ? wr.c : 0), T = ax.a.arb * d;
-      if (wl.ground) wl.F += T; if (wr.ground) wr.F -= T;
+      const d = wl.c - wr.c, T = ax.a.arb * d; wl.F += T; wr.F -= T; wl.hv -= T * dt / wl.mr; wr.hv += T * dt / wr.mr;
       for (const w of ax.wheels) {
+        // Aufbaufeder trägt den Aufbau (fak: Radmassen sind in der Gesamtmasse enthalten, hängen aber nicht an ihr)
+        { const q = w.F * b.fak; b.force(R[1] * q, R[4] * q, R[7] * q, w.rx, w.ryy, w.rz); }
         if (!w.ground) { w.N = 0; w.Fx = w.Fy = 0; w.vs = 0; w.slip = 0; w.su *= 0.9; w.sv *= 0.9; continue; }
-        const N = w.N = clamp(w.F, 0, w.N0 * 6), sf = SURF[w.mat];
+        const N = w.N = Math.min(w.N, w.N0 * 7), sf = SURF[w.mat];
         // Radrichtung (Ackermann-Geometrie)
         let del = 0;
         if (ax.a.steer) { const t = Math.tan(this.steer); del = Math.atan(this.L * t / (this.L - w.z * t)); }
+        else if (this.mass < 6000) del -= w.side * (w.a.kin ?? 0.14) * (w.c - w.cs0); // Hinterachse: beim Einfedern Vorspur, beim Ausfedern Nachspur – entlastet sie sich beim Gaswegnehmen, lenkt sie mit
         del += w.toe; w.steer = del;
         const cs = Math.cos(del), sn = Math.sin(del);
         let hx = R[0] * cs + R[2] * sn, hy = R[3] * cs + R[5] * sn, hz = R[6] * cs + R[8] * sn;
@@ -249,27 +254,28 @@ export class Vehicle {
         if (wea.snow > 0 && w.mat !== 7) { const k = Math.min(1, wea.snow * 1.4); mu = lerp(mu, 0.33 * tyre.snow, k); sl = lerp(sl, 2, k); sd = lerp(sd, 0.9, k); }
         if (wea.ice > 0 && w.mat !== 7) { mu = lerp(mu, 0.125 * (0.7 + 0.3 * tyre.snow), wea.ice); sl = lerp(sl, 0.8, wea.ice); }
         mu *= (w.a.mu || 1) * clamp(1 - tyre.ls * (N / w.N0 - 1), 0.6, 1.2) * (w.flat ? 0.6 : 1);
+        { const q = w.muf === undefined ? 1 : Math.min(1, dt * (3 + aV) / 0.35); w.muf = mu = q === 1 ? mu : w.muf + (mu - w.muf) * q; } // Belagwechsel wirkt erst, wenn die Aufstandsfläche darübergerollt ist
         muAvg += mu; nG++;
-        const kp = tyre.kp * sl, ap = tyre.ap * (1 + (sl - 1) * 0.5), sg = tyre.relax;
+        const nl = clamp(N / w.N0, 0.15, 3), kp = tyre.kp * sl, ap = tyre.ap * (1 + (sl - 1) * 0.5) * (w.a.apk || 1) * Math.pow(nl, 0.22), sg = tyre.relax * (0.7 + 0.3 * nl); // mehr Last: größerer Schräglaufwinkel am Maximum, längerer Einlauf
         const Vsx = w.om * w.r - Vx, Vsy = -Vy;
         const a = aV / sg, e = Math.exp(-a * dt), g1 = a > 0.01 ? (1 - e) / a : dt;
         w.su = w.su * e + Vsx * g1; w.sv = w.sv * e + Vsy * g1;
         let kx = w.su / (sg * kp), ky = w.sv / (sg * ap), sq = Math.hypot(kx, ky);
         if (sq > 1) { w.su /= sq; w.sv /= sq; kx /= sq; ky /= sq; sq = 1; }
         const vd = Math.max(aV, 1.2), si = Math.hypot(Vsx / vd / kp, Vsy / vd / ap);
-        const fall = si > 1 ? sd + (1 - sd) / (1 + 0.16 * (si - 1) * (si - 1)) : 1;
+        const fall = si > 1 ? sd + (1 - sd) / (1 + 0.16 * (si - 1) * (si - 1)) + (hard ? 0 : 0.035 * Math.min(3, si - 1)) : 1; // loser Boden staut sich vor dem quer rutschenden Rad auf
         const m = mu * N, f = m * fall * (3 - 3 * sq + sq * sq);
         let Fx = f * kx, Fy = f * ky * (tyre.lat || 0.93);
         if (aV < 3) { const cd = 0.3 * Math.sqrt(3 * m / (sg * kp) * N / G) * (1 - aV / 3); Fx = clamp(Fx + cd * Vsx, -m, m); Fy = clamp(Fy + cd * Vsy, -m, m); }
         w.Fx = Fx; w.Fy = Fy; w.slip = si; w.slipK = Vsx / vd; w.slipA = Math.atan2(Vy, vd); w.vs = si > 0.9 ? Math.hypot(Vsx, Vsy) : 0; w.mu = mu; w.Vx = Vx;
-        if (w.share && Vsx * Math.sign(this.gear || 1) > 0) slipMax = Math.max(slipMax, Math.abs(Vsx) / vd / kp);
+        if (w.share) { w.sa = Vsx * Math.sign(this.gear || 1) > 0 ? Math.abs(Vsx) / vd / kp : 0; slipMax = Math.max(slipMax, w.sa); slS += w.sa * N; slN += N; }
         // Kräfte: Normalkraft (an Kanten geneigt) und Längskraft am Aufstandspunkt, Seitenkraft in Höhe des Rollzentrums
-        const tl = w.tilt, Nn = N, Nh = -N * tl;
-        b.force(nx * Nn + hx * (Fx + Nh), ny * Nn + hy * (Fx + Nh), nz * Nn + hz * (Fx + Nh), rx, ry, rz);
+        const tl = w.tilt, Nh = -N * tl, qx = nx - R[1] * (nx * R[1] + ny * R[4] + nz * R[7]), qy = ny - R[4] * (nx * R[1] + ny * R[4] + nz * R[7]), qz = nz - R[7] * (nx * R[1] + ny * R[4] + nz * R[7]); // quer zur Hochachse trägt der Lenker die Aufstandskraft
+        b.force(qx * N + hx * (Fx + Nh), qy * N + hy * (Fx + Nh), qz * N + hz * (Fx + Nh), rx, ry, rz);
         const rc = w.a.rc; b.force(sx * Fy, sy * Fy, sz * Fy, rx + R[1] * rc, ry + R[4] * rc, rz + R[7] * rc);
       }
     }
-    this.slipMax = slipMax; this.muAvg = nG ? muAvg / nG : 1; this.nGround = nG;
+    this.slipMax = slipMax; this.slipM = slN > 0 ? slS / slN : 0; this.muAvg = nG ? muAvg / nG : 1; this.nGround = nG;
 
     // ---- Luftwiderstand, Abtrieb, Wasser
     for (const b of units) {
@@ -310,20 +316,23 @@ export class Vehicle {
     const v = this.vx, yr = -b0.w[1]; // positiv = rechts
     for (const w of wheels) w.esc = 0;
     let escCut = 1; this.escOn = Math.max(0, this.escOn - dt * 4); this.tcsOn = Math.max(0, this.tcsOn - dt * 5); this.absOn = Math.max(0, this.absOn - dt * 6);
+    const beta = Math.atan2(b0.v[0] * b0.R[2] + b0.v[1] * b0.R[5] + b0.v[2] * b0.R[8] + yr * (this.L * 0.5), Math.max(v, 3)); this.beta = beta; // Schwimmwinkel an der Hinterachse
     if (opt.esc && v > 6 && this.nGround > 1) {
-      const ref0 = v * Math.tan(this.steer) / (this.L + 0.0026 * v * v), mx = 0.92 * this.muAvg * G / v, ref = clamp(ref0, -mx, mx);
-      const err = yr - ref, th = 0.075 + 0.02 * (spec.units.length - 1);
+      const sport = opt.esc === 1 && this.units.length < 2 && this.mass < 6000;
+      const ref0 = v * Math.tan(this.steer) / (this.L + (spec.ku ?? 0.0026) * v * v), mx = 0.92 * this.muAvg * G / v, ref = clamp(ref0, -mx, mx);
+      const err = yr - ref, th = 0.075 + 0.02 * (spec.units.length - 1) + (sport ? 0.16 + 5 * Math.max(0, 0.30 - Math.abs(beta)) : 0); // sportlich: erst ab etwa 17° Schwimmwinkel eingreifen
       if (Math.abs(err) > th) {
         const over = Math.abs(yr) > Math.abs(ref) || yr * ref < 0, k = clamp((Math.abs(err) - th) * 4.5, 0, 1);
         const [fl, fr] = this.axles[0].wheels, [rl, rr] = this.axles[1].wheels;
         const w = over ? (err > 0 ? fl : fr) : (ref > 0 ? rr : rl);
-        w.esc = k * w.N0 * w.r * (over ? 0.95 : 0.5);
+        w.esc = (sport ? 0.55 : 1) * k * w.N0 * w.r * (over ? 0.95 : 0.5);
         if (over && this.units.length > 1) for (const q of wheels) if (q.u) q.esc = Math.max(q.esc, k * 0.35 * q.N0 * q.r);
-        escCut = 1 - k * 0.85; this.escOn = 1;
+        escCut = 1 - k * (sport ? 0.35 : 0.85); this.escOn = 1;
       }
     }
     let thrT = tI;
-    if (opt.tcs && this.gear !== 0) { const lim = 1.15 + (this.muAvg < 0.5 ? 0.5 : 0) + (this.lock ? 2 : 0); if (slipOver(this.slipMax, lim) && tI > 0.05) { thrT *= clamp(1 - (this.slipMax - lim) * 0.55, 0.06, 1); this.tcsOn = 1; } }
+    if (opt.tcs && this.gear !== 0) { const lim = 1.15 + (this.muAvg < 0.5 ? 0.6 : 0) + (this.lock ? 2 : 0) + (opt.esc === 2 ? 0 : 0.9); if (this.slipM > lim && tI > 0.05) { thrT *= clamp(1 - (this.slipM - lim) * 0.55, 0.06, 1); this.tcsOn = 1; }
+      for (const ax of this.driven) { const [l, r] = ax.wheels; for (const [w, o] of [[l, r], [r, l]]) if (w.sa > lim * 1.1 && o.sa < w.sa * 0.6) { w.esc = Math.max(w.esc, Math.min(1, (w.sa - lim) * 0.3) * w.N0 * w.r * 0.45); this.tcsOn = 1; } } } // durchdrehendes Rad einzeln bremsen, das andere zieht weiter
     thrT *= escCut;
     if (spec.topspeed && v * 3.6 > spec.topspeed - 1.5) thrT *= clamp((spec.topspeed + 0.5 - v * 3.6) / 2, 0, 1);
     this.thr += (thrT - this.thr) * Math.min(1, dt * 14);
@@ -500,7 +509,7 @@ export class Vehicle {
         this.events.push({ t: 'crash', dv: Math.min(5, 1 + dv * 3), kind: 'prop' }); return;
       }
     }
-    this.contact(b, rx, ry, rz, h.nx, 0, h.nz, h.d, c.im ? c : null, this.units.length > 1 ? 0.02 : 0.12, c.rail ? 0.25 : 0.42, dt, c.rail ? 'rail' : 'wall');
+    this.flach = c.r === undefined; this.contact(b, rx, ry, rz, h.nx, 0, h.nz, h.d, c.im ? c : null, this.units.length > 1 ? 0.02 : 0.12, c.rail ? 0.25 : 0.42, dt, c.rail ? 'rail' : 'wall');
   }
   // Stoß mit Reibung, optional gegen bewegliches Fahrzeug m (ebene Bewegung)
   contact(b, rx, ry, rz, nx, ny, nz, depth, m, e, mu, dt, kind) {
@@ -536,10 +545,9 @@ export class Vehicle {
       const d = Math.hypot(w.x - l[0], w.z - l[2]); if (d < 1.5) { const q = sev * (1 - d / 1.5); w.toe = clamp(w.toe + (w.z > 0 ? -1 : 1) * q * 0.14 * (Math.sin(this.t * 37) > -0.4 ? 1 : -1), -0.12, 0.12); w.dmg = Math.min(1, w.dmg + q); if (q > 0.55 && !w.flat) { w.flat = true; w.r = w.a.r * 0.9; } }
     }
     // Stauchtiefe: etwa 0,6 m bei 56 km/h gegen eine feste Wand (lineare Näherung)
-    this.events.push({ t: 'dent', u: b.idx, x: l[0], y: l[1], z: l[2], nx: n[0], ny: n[1], nz: n[2], d: clamp(dv * 0.038 * heavy, 0.02, 0.75), r: clamp(0.35 + dv * 0.055, 0.35, 1.5) });
+    this.events.push({ t: 'dent', u: b.idx, x: l[0], y: l[1], z: l[2], nx: n[0], ny: n[1], nz: n[2], d: clamp(dv * 0.038 * heavy, 0.02, 0.75), r: clamp(0.35 + dv * 0.055, 0.35, 1.5), fl: this.flach && Math.abs(ny) < 0.5 ? 1 : 0 });
   }
 }
-const slipOver = (s, l) => s > l;
 const O1 = { h: 0, nx: 0, ny: 1, nz: 0, mat: 0 }, O2 = { h: 0, nx: 0, ny: 1, nz: 0, mat: 0 };
 
 function inv3(m) {
