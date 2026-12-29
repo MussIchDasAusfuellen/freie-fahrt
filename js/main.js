@@ -21,7 +21,7 @@ import { Traffic, Rules } from './traffic.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Hud, buildMenu } from './hud.js';
-export const VERSION = '3.0.1';
+export const VERSION = '3.0.2';
 const $ = i => document.getElementById(i), coarse = matchMedia('(pointer:coarse)').matches, P = new URLSearchParams(location.search);
 
 const QUAL = {
@@ -40,7 +40,7 @@ const Q = { ...QUAL[cfg.q] }; Q.cars = Math.round(Q.cars * cfg.dens);
 
 const canvas = $('view'); let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: Q.aa, powerPreference: 'high-performance', preserveDrawingBuffer: P.has('test') }); } catch (e) { $('goT').textContent = 'Keine 3D-Grafik verfügbar'; setTimeout(() => { $('hint').textContent = 'Dieser Browser kann WebGL 2 nicht öffnen. Bitte einen aktuellen Chrome, Edge, Firefox oder Safari (ab iOS 15) verwenden.'; }, 50); throw e; }
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.shadowMap.enabled = Q.shadow > 0; renderer.shadowMap.type = cfg.q === 'hoch' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = true;
-const S = { aoL: 0, blink: 0, light: 0, bl: 0 }; const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.35, 13000); let pr = Math.min(window.devicePixelRatio || 1, Q.pr), prMax = pr;
+const S = { aoL: 0, stab: 0, probe: 0, decke: 0, blink: 0, light: 0, bl: 0 }; const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(62, 1, 0.35, 13000); let pr = Math.min(window.devicePixelRatio || 1, Q.pr), prMax = pr;
 const resize = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(pr); renderer.setSize(w, h, false); if (S.bild) S.bild.groesse(); cam.aspect = w / h; S.vo = null; cam.updateProjectionMatrix(); }; addEventListener('resize', resize); resize();
 
 const world = ORT ? new Schwaikheim() : new World(), sound = new Sound(); let mats, chunks, trees, gras, bild, leben, sky, fx, traffic, rules, hud, input, veh, model, spot, showTab, running = false, started = false, acc = 0, lastT = 0, lightMode = 0, camI = cfg.cam || 0, ct = 0;
@@ -124,7 +124,10 @@ const cfgRain = () => 1 + sky.cur.rain * 5;
 // ---- Hauptschleife
 const H = 1 / 240; let fN = 0, fT = 0, slow = 0;
 function loop(t) { requestAnimationFrame(loop); const dt = Math.min(0.1, Math.max(0, (t - lastT) / 1000)); lastT = t; if (P.has('test') && window.HOLD) return; if (cfg.menu || document.hidden) return; if (S.neuG) { S.neuG = false; resize(); } frame(dt); perf(dt); }
-function perf(dt) { fN++; fT += dt; if (fT < 1.2) return; const f = fN / fT; fN = 0; fT = 0; S.fps = f; const e = $('perf'); if (e) e.textContent = `Zuletzt ${Math.round(f)} Bilder pro Sekunde bei ${Math.round(pr * 100)} % Auflösung. Version ${VERSION}`; if (P.has('test')) return; if (f < 40 && bild && bild.ao && ++S.aoL > 2) { bild.ao = null; return; } if (f >= 40) S.aoL = 0; if (f < 23 && pr <= 0.5) { if (++S.lag === 3) simplify(); } else S.lag = 0; if (f < 27 && pr > 0.45) { pr = Math.max(0.45, pr * 0.86); S.neuG = true; } else if (f < 40 && pr > 0.75 * prMax) { slow++; if (slow > 1) { pr *= 0.92; slow = 0; S.neuG = true; } } else if (f > 56 && pr < prMax) { pr = Math.min(prMax, pr * 1.04); S.neuG = true; } }
+let t0Decke = 0;
+function perf(dt) { fN++; fT += dt; if (fT < 1.2) return; const f = fN / fT; fN = 0; fT = 0; S.fps = f; const e = $('perf'); if (e) e.textContent = `Zuletzt ${Math.round(f)} Bilder pro Sekunde bei ${Math.round(pr * 100)} % Auflösung. Version ${VERSION}`; if (P.has('test')) return; if (f < 40 && bild && bild.ao && ++S.aoL > 2) { bild.ao = null; return; } if (f >= 40) S.aoL = 0; if (f < 23 && pr <= 0.5) { if (++S.lag === 3) simplify(); } else S.lag = 0; if (S.decke && t0Decke + 40000 < performance.now()) S.decke = 0; if (f >= 28.5 && f < 40 && pr < 0.7 * prMax && !(S.decke && pr * 1.1 >= S.decke)) { if (++S.stab >= 4) { S.stab = 0; S.vor = pr; S.probe = 2; pr *= 1.1; S.neuG = true; return; } } else S.stab = 0; // gleichmäßig 30 Bilder: Auflösung wieder anheben
+  if (f < 27 && S.probe > 0) { S.decke = pr; t0Decke = performance.now(); S.probe = 0; pr = S.vor; S.neuG = true; return; } if (S.probe > 0) S.probe--;
+  if (f < 27 && pr > 0.45) { pr = Math.max(0.45, pr * 0.86); S.neuG = true; } else if (f < 40 && pr > 0.75 * prMax) { slow++; if (slow > 1) { pr *= 0.92; slow = 0; S.neuG = true; } } else if (f > 56 && pr < prMax) { pr = Math.min(prMax, pr * 1.04); S.neuG = true; } }
 function simplify() { // Gerät zu langsam: Schatten und Verkehr verringern, danach Hinweis auf die einfache Stufe
   if (renderer.shadowMap.enabled) { renderer.shadowMap.enabled = false; sky.sun.castShadow = false; if (sky.sun2) sky.sun2.castShadow = false; for (const k in mats) if (mats[k].isMaterial) mats[k].needsUpdate = true; for (const m of model.mat) m.needsUpdate = true; traffic.max = Math.ceil(traffic.max * 0.6); S.lag = 0; hud.msg('Schatten ausgeschaltet', 'Dein Gerät braucht mehr Luft'); } else if (cfg.q !== 'niedrig') hud.msg('Läuft es ruckelig?', 'Im Menü unter „Grafik und Ton“ die Stufe „Einfach“ wählen');
 }
