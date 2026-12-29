@@ -1,0 +1,23 @@
+// Sichtbares Fahrwerk des Strandbuggys: Dreieckslenker, Längslenker, Federn, Dämpfer, Spurstangen und Antriebswellen folgen jedem Rad
+import * as THREE from './three.js';
+import { TAU, clamp } from './util.js';
+const Y = new THREE.Vector3(0, 1, 0), A = new THREE.Vector3(), B = new THREE.Vector3(), D = new THREE.Vector3(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), M4 = new THREE.Matrix4();
+const markiert = m => { m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <dithering_fragment>', 'gl_FragColor.a=.25;'); }; return m; }; // .25: eigenes Auto (Bildnachbearbeitung)
+function wendel(n = 9, r = 1, d = 0.17) { const P = [], N = [], I = [], S = n * 14, K = 7; for (let i = 0; i <= S; i++) { const t = i / S, a = t * n * TAU, c = Math.cos(a), s = Math.sin(a); for (let k = 0; k <= K; k++) { const b = k / K * TAU, q = Math.cos(b) * d, h = Math.sin(b); P.push(c * (r + q), t + h * 0.021, s * (r + q)); N.push(c * Math.cos(b), h, s * Math.cos(b)); } } for (let i = 0; i < S; i++) for (let k = 0; k < K; k++) { const a = i * (K + 1) + k, b = a + K + 1; I.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setIndex(I); return g; }
+// Glieder je Achse: von (Aufbau) nach (Radnabe, z nach außen), Halbmesser, Art 0 Stab lackiert, 1 Stahl, 2 Feder, 3 Dämpferrohr (feste Länge), 4 schwarz
+const VORN = [[[0.24, 0.52, 0.20], [0.02, -0.12, -0.20], 0.019, 0], [[-0.40, 0.44, 0.38], [0.0, -0.12, -0.20], 0.019, 0], [[0.20, 0.68, 0.22], [0.0, 0.11, -0.22], 0.016, 0], [[-0.30, 0.76, 0.33], [-0.02, 0.11, -0.22], 0.016, 0], [[0.10, 0.60, 0.16], [0.13, 0.0, -0.19], 0.011, 1], [[-0.09, 1.00, 0.31], [-0.03, -0.08, -0.34], 0.016, 1], [[-0.09, 1.00, 0.31], [-0.03, -0.08, -0.34], 0.050, 2, 0.05, 0.93], [[-0.09, 1.00, 0.31], [-0.03, -0.08, -0.34], 0.034, 3, 0.02, 0.27], [[0.0, 0.0, 0.0], [0, 0, 0], 0, 9]];
+const HINTEN = [[[0.78, 0.50, 0.56], [0.03, -0.04, -0.24], 0.036, 0], [[0.78, 0.50, 0.56], [0.02, 0.09, -0.24], 0.022, 0], [[-0.10, 0.52, 0.18], [-0.05, -0.11, -0.22], 0.017, 0], [[0.02, 0.74, 0.20], [-0.04, 0.12, -0.22], 0.015, 0], [[0.03, 0.62, 0.14], [0, 0, -0.18], 0.021, 1], [[0.42, 1.31, 0.50], [0.20, 0.02, -0.26], 0.018, 1], [[0.42, 1.31, 0.50], [0.20, 0.02, -0.26], 0.058, 2, 0.06, 0.94], [[0.42, 1.31, 0.50], [0.20, 0.02, -0.26], 0.040, 3, 0.02, 0.36], [[0.12, 1.20, 0.46], [0.02, 0.05, -0.30], 0.018, 1], [[0.12, 1.20, 0.46], [0.02, 0.05, -0.30], 0.036, 3, 0.02, 0.40]];
+export class Fahrwerk {
+  constructor(spec, grp, farbe) {
+    this.L = []; this.geos = []; this.mats = []; const cg = spec.units[0].cg; const z = new THREE.CylinderGeometry(1, 1, 1, 10, 1); z.translate(0, 0.5, 0); const w = wendel(); this.geos.push(z, w);
+    const mat = (c, r, m) => { const q = markiert(new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m })); this.mats.push(q); return q; }; this.lack = mat(farbe, 0.42, 0); const st = mat(0xb4babf, 0.32, 0.25), fe = mat(0xe8b21c, 0.42, 0), rohr = mat(0x23262a, 0.38, 0), nab = mat(0x4a4f54, 0.5, 0.2);
+    spec.units[0].axles.forEach((a, ai) => { for (const s of [-1, 1]) for (const [p, q, r, art, t0 = 0, t1 = 1] of ai ? HINTEN : VORN) { if (art === 9) continue; const m = new THREE.Mesh(art === 2 ? w : z, [this.lack, st, fe, rohr][art]); m.castShadow = true; m.frustumCulled = false; grp.add(m); this.L.push({ m, i: ai * 2 + (s > 0 ? 1 : 0), p: [a.x + p[0] - cg[0], p[1] - cg[1], p[2] * s], q: [q[0], q[1], q[2] * s], r, art, t0, t1 }); } for (const s of [-1, 1]) { const m = new THREE.Mesh(z, nab); m.castShadow = true; grp.add(m); this.L.push({ m, i: ai * 2 + (s > 0 ? 1 : 0), nabe: s, r: ai ? 0.10 : 0.085 }); } });
+  }
+  sync(v, raeder) {
+    for (const g of this.L) { const P = raeder[g.i].p, h = P.position; if (g.nabe) { A.set(0, 0, -0.03 * g.nabe).applyQuaternion(P.quaternion).add(h); D.set(0, 0, -g.nabe).applyQuaternion(P.quaternion); Q.setFromUnitVectors(Y, D); g.m.position.copy(A); g.m.quaternion.copy(Q); g.m.scale.set(g.r, 0.17, g.r); continue; }
+      A.set(g.p[0], g.p[1], g.p[2]); B.set(g.q[0], g.q[1], g.q[2]).applyQuaternion(P.quaternion).add(h); D.subVectors(B, A); const l = D.length() || 1; D.multiplyScalar(1 / l); Q.setFromUnitVectors(Y, D); const a = g.t0 * (g.art === 3 ? 1 : l), b = g.art === 3 ? g.t1 : g.t1 * l; g.m.position.copy(A).addScaledVector(D, g.art === 3 ? 0.02 : a); g.m.quaternion.copy(Q); g.m.scale.set(g.r, g.art === 3 ? Math.min(b, l * 0.72) : b - a, g.r); }
+    void clamp; void S; void M4; void v;
+  }
+  farbe(c) { this.lack.color.set(c); }
+  dispose() { for (const g of this.geos) g.dispose(); for (const m of this.mats) m.dispose(); }
+}

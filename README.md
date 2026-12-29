@@ -1,8 +1,8 @@
 # Freie Fahrt
 
-Open-World-Fahrsimulation im Browser. Elf Fahrzeuge, zwei Welten, Verkehr, Fußgänger, Tageszeit und Wetter. Läuft auf Smartphone, Tablet und Computer ohne Installation.
+Open-World-Fahrsimulation im Browser. Zwölf Fahrzeuge, zwei Welten, Verkehr, Fußgänger, Tageszeit und Wetter. Läuft auf Smartphone, Tablet und Computer ohne Installation.
 
-- **Falkenstadt:** erfundene deutsche Stadt mit Umland, Autobahn, Bergen, Seen und Rennstrecke (9,2 × 9,2 km)
+- **Falkenstadt:** erfundene deutsche Großstadt (Stadtkern 2,8 km Durchmesser, rund 1.000 Kreuzungen und 7.800 Gebäude) mit Altstadt, Bankenviertel, Gründerzeitvierteln, Siedlungen und Gewerbe, durchzogen von einem S-förmigen Fluss mit elf Brücken; dazu acht gewachsene Dörfer, Autobahn, Berge, Seen und eine abgesperrte Rennstrecke (9,2 × 9,2 km)
 - **Schwaikheim:** Nachbildung der Gemeinde bei Stuttgart aus amtlichen Geodaten des Landes Baden-Württemberg (4,1 × 4,1 km): 6.782 Gebäude mit echten Dachformen und Höhen, Dachfarben aus dem Luftbild, 1.334 gemessenen Gauben und 1.889 Schornsteinen, Straßen mit Fahrbahn- und Gehwegbreiten aus dem Liegenschaftskataster, Kreisverkehre, B 14 mit Rampen und Brücken, Bahnstrecke mit Tunnel, Bäche, Teiche, Fußwege, Sportplätze, Stromleitungen und 79.197 Bäume mit gemessener Höhe
 
 **Spielen:** https://mussichdasausfuellen.github.io/freie-fahrt/
@@ -16,6 +16,7 @@ Open-World-Fahrsimulation im Browser. Elf Fahrzeuge, zwei Welten, Verkehr, Fußg
 | Pkw | Sportcoupé | 510 PS | Heck |
 | Pkw | Sportwagen | 560 PS | Allrad |
 | Gelände | Geländewagen | 422 PS | Allrad, 3 Sperren, Untersetzung |
+| Gelände | Strandbuggy | 210 PS, Boxer | Heck, 52 bis 62 cm Federweg |
 | Gelände | Pick-up | 240 PS, Diesel | Allrad, Untersetzung |
 | Pkw | Van | 150 PS, Diesel | Front |
 | Nutzfahrzeug | Kipper 26 t | 394 PS, Diesel | 6×4 |
@@ -41,14 +42,19 @@ Open-World-Fahrsimulation im Browser. Elf Fahrzeuge, zwei Welten, Verkehr, Fußg
 
 Jeder Fahrzeugteil ist ein starrer Körper mit sechs Freiheitsgraden, gerechnet mit 240 Schritten je Sekunde.
 
-- **Reifen:** Längs- und Querschlupf kombiniert, Einlauflänge, Radlastabhängigkeit, Gleitreibung, Aquaplaning, eigene Werte je Untergrund und Wetter
-- **Fahrwerk:** Feder, Dämpfer (Druck- und Zugstufe), Stabilisator und Anschlagpuffer je Rad, Ackermann-Lenkung
+- **Lastwechsel:** Beim Gaswegnehmen bremst der Motor die Antriebsräder, die Last wandert nach vorn, das Heck wird leicht und drängt nach außen. Fahrwerk und Reifen jedes Fahrzeugs sind darauf abgestimmt: deutlich spürbar, mit Gegenlenken fangbar
+- **Reifen:** Längs- und Querschlupf kombiniert, Einlauflänge, Radlastabhängigkeit von Haftung und Schräglaufwinkel, Gleitreibung, Aquaplaning, eigene Werte je Untergrund und Wetter
+- **Fahrwerk:** jedes Rad als eigene Masse zwischen Reifen- und Aufbaufeder, Dämpfer mit Knick (straff bei langsamer, weich bei schneller Bewegung), Stabilisator, Zusatzfeder und Anschlag, Hinterachse lenkt beim Ein- und Ausfedern leicht mit, Ackermann-Lenkung
 - **Antrieb:** Volllastkennlinie, Turboaufbau, Schleppmoment, Reibkupplung oder Drehmomentwandler, echte Gangsprünge, offene, gesperrte und Lamellendifferenziale
-- **Regelsysteme:** ABS, ESP, Antriebsschlupfregelung (abschaltbar)
+- **Regelsysteme:** ABS, ESP (Voll, Sport, Aus), Antriebsschlupfregelung, Gegenlenkhilfe (abschaltbar)
 - **Gelenke:** Königszapfen und Drehkranz mit Wank- und Knickkopplung
-- **Unfälle:** Impulsrechnung mit Reibung, Stauchtiefe nach Geschwindigkeitsänderung, verbogene Spur, Reifenpanne, Kühler- und Motorschaden
+- **Unfälle:** Impulsrechnung mit Reibung. Die Karosserie hängt an einem Gitter aus Knoten und Stäben mit Knautschzonen und steifer Fahrgastzelle (`js/schaden.js`): Blech faltet sich, Scheiben reißen, Leuchten erlöschen, Stoßfänger und Anbauteile reißen ab. Dazu verbogene Spur, Reifenpanne, Kühler- und Motorschaden
 
-Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Klasse. Trägheitsmomente, Feder- und Dämpferraten, Reifenbeiwerte und einzelne Übersetzungen sind geschätzt oder so berechnet, dass die Fahrleistungen passen. Die Karosserien der Pkw, des Geländewagens und des Pick-ups sind freie 3D-Modelle ohne Marken (siehe Quellen), Busse und Lkw eigene Entwürfe. Kein Fahrzeug bildet ein bestimmtes Serienmodell nach.
+Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Klasse. Trägheitsmomente, Feder- und Dämpferraten, Reifenbeiwerte und einzelne Übersetzungen sind geschätzt oder so berechnet, dass die Fahrleistungen passen. Die Karosserien der Pkw, des Geländewagens und des Pick-ups sind freie 3D-Modelle ohne Marken (siehe Quellen), Busse, Lkw und Strandbuggy eigene Entwürfe. Kein Fahrzeug bildet ein bestimmtes Serienmodell nach.
+
+## Welt laden
+
+Die Umgebung entsteht in Kartenstücken von 256 m in eigenen Rechenkernen (`js/bauwerk.js`), während du fährst. Jedes fertige Stück erscheint sofort, bis dahin steht dort die Fernansicht.
 
 ## Grafik
 

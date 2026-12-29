@@ -83,6 +83,28 @@ export const VEHICLES = [
     horn: [370, 466], cam: [6.9, 2.6], hood: [-0.28, 1.60], topspeed: 210,
   },
   {
+    id: 'buggy', typ: 'gelaende', name: 'Strandbuggy', sub: '2,3 Boxer Turbo · 210 PS · Heckantrieb, 60 cm Federweg', body: ['gelaendeD'], rim: 0.55, rad: { n: 8, dop: 0, b: [0.03, 0.03], z: [0.4, 0.8], t: 0.04, c: 'gun' }, eye: [-1.60, 1.40, -0.28], lenker: 1,
+    ref: { a100: '4,9 s', vmax: '165 km/h' },
+    colors: [0xe8590c, 0x1f7a8c, 0xf2c230, 0x8d1f2d, 0xe9e6dc],
+    dim: { l: 3.86, w: 2.10, h: 1.78, front: 0.56, clear: 0.39 },
+    units: [{
+      m: 860, cg: [-1.66, 0.63], k: [0.52, 1.02, 1.05],
+      box: [0.56, -3.30, 0.98, 0.42, 1.70], cd: 0.95, cl: 0.02, aeroY: 0.95,
+      axles: [
+        { x: 0, track: 1.76, r: 0.385, w: 0.25, I: 1.15, f: 0.98, zc: 0.30, zr: 0.48, arb: 0, travel: 0.42, rc: 0, steer: 1, drive: 0, brake: 0.55 },
+        { x: -2.75, track: 1.80, r: 0.435, w: 0.36, I: 2.3, f: 0.95, zc: 0.29, zr: 0.46, arb: 0, travel: 0.50, rc: 0, steer: 0, mu: 1.03, kin: 0.02, drive: 1, brake: 0.45 }],
+    }],
+    tyre: { mu: 0.98, kp: 0.14, ap: 0.17, ls: 0.12, rr: 0.0170, relax: 0.42, snow: 1.1, off: 1.34 },
+    steer: { max: 0.62, rate: 1.05 },
+    brake: { max: 12, hand: 4.6 },
+    engine: { idle: 900, max: 6400, inertia: 0.13, turbo: 0.22, drag: [21, 0.0052],
+      tq: [[700, 110], [1500, 180], [2500, 275], [3500, 300], [4800, 300], [5600, 262], [6400, 215], [6800, 120]] },
+    gear: { type: 'clutch', ratios: [3.10, 1.94, 1.34, 0.98], rev: 3.2, final: 4.86, eff: 0.91, time: 0.16, cap: 620, launch: 2600, up: [3000, 6150], dn: [1500, 3500] },
+    diff: { split: 0, front: 0, rear: 160, centre: 0, k: 0.45 },
+    sound: { cyl: 4, type: 'petrol', cross: 0, pipe: 1.1, bright: 0.8, vol: 1, turbo: 0.35 },
+    horn: [494, 587], cam: [5.4, 2.05], hood: [-0.95, 1.30], topspeed: 165,
+  },
+  {
     id: 'bus', name: 'Gelenkbus', sub: '18,1 m · 360 PS · 1.700 Nm',
     ref: { a100: '–', vmax: '85 km/h' },
     colors: [0xf2f2ee, 0xe2b007, 0xb3202a, 0x2f6f9f],
