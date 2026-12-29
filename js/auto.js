@@ -1,24 +1,26 @@
 // Fahrzeugmodelle aus Dateien: runde Karosserien mit Innenraum, Rädern und Leuchten (data/autos, Quellen siehe README).
 import * as THREE from './three.js';
 import { base, U } from './material.js';
+import { hole } from './packung.js';
 import { DYN, stromMat, WAGEN } from './strom.js';
 
 export const AUTOS = ['klein', 'sport', 'gelaende', 'kombi', 'coupe', 'pickup', 'transporter', 'bus', 'reisebus', 'lkw', 'kipper'], GELADEN = {};
 export const AUGE = { klein: [-1.44, 1.17, -0.31], sport: [-1.12, 0.90, 0], coupe: [-1.86, 1.01, -0.37], kombi: [-1.66, 1.18, -0.37], gelaende: [-1.50, 1.36, -0.40], pickup: [-1.50, 1.44, -0.37], transporter: [-1.10, 1.46, -0.44], bus: [1.36, 1.70, -0.68], reisebus: [1.30, 1.97, -0.62], lkw: [0.24, 2.46, -0.62], kipper: [0.24, 2.46, -0.62] }; // Fahrerauge
-const lade = {};
-async function lies(n) { // Behälter: Länge, Kopf (JSON), Daten; gzip-gepackt
-  const r = await fetch('data/autos/' + n + '.bin'); if (!r.ok) throw new Error('HTTP ' + r.status); const b = await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(), l = new DataView(b).getUint32(0, true); return [JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, l))), b, 4 + l];
+const lade = {}; let werk = null, wn = 0; const offen = new Map();
+// Auspacken in einem Hintergrundprogramm, damit das Bild dabei nicht stockt
+function packe(name, S, keys) {
+  const url = new URL('../data/autos/' + name + '.bin', import.meta.url).href, selbst = () => hole(url, S, keys, true); if (werk === null) { try { if (typeof OffscreenCanvas === 'undefined' || !new OffscreenCanvas(1, 1).getContext('2d')) throw 0; werk = new Worker(new URL('./ladewerk.js', import.meta.url), { type: 'module' }); werk.onmessage = e => { const p = offen.get(e.data.n); offen.delete(e.data.n); if (p) e.data.fehler ? p[1](new Error(e.data.fehler)) : p[0](e.data.r); }; werk.onerror = () => { werk = false; for (const p of offen.values()) p[1](new Error('Hintergrundprogramm')); offen.clear(); }; } catch (e) { werk = false; } }
+  if (!werk) return selbst(); const n = ++wn; return new Promise((ok, nein) => { offen.set(n, [ok, nein]); werk.postMessage({ n, url, S, keys }); }).catch(selbst);
 }
+export const vorrat = name => fetch(new URL('../data/autos/' + name + '.bin', import.meta.url), { priority: 'low' }).then(r => r.arrayBuffer()).catch(() => 0); // nur in den Zwischenspeicher des Browsers
+export function entlade(ausser) { for (const id of AUTOS) if (id !== ausser && GELADEN[id]) { delete GELADEN[id]; delete lade[id]; } } // Speicher freigeben
 const TA = { P: Int16Array, N: Int8Array, U: Int16Array, K: Uint8Array, Q: Uint8Array, L: Uint8Array };
 function teil(t, b, o) { if (!t) return null; const r = {}; for (const k in t) if (k !== 'n') r[k] = new (k[0] === 'I' ? t[k][2] === 2 ? Uint16Array : Uint32Array : TA[k])(b, o + t[k][0], t[k][1]); r.n = t.n; return r; }
-async function ebenen(tx, S, keys) { // Farbe/Rauheit und Relief/Metall/Lackmaske als Texturstapel; Ebene 0 ist neutral
-  const n = tx.length + 1, A = new Uint8Array(S * S * 4 * n), B = keys ? new Uint8Array(S * S * 4 * n) : null, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true }); A.fill(255, 0, S * S * 4); if (B) for (let i = 0; i < S * S * 4; i += 4) { B[i] = B[i + 1] = 128; B[i + 2] = B[i + 3] = 255; }
-  const px = async u => { const im = await createImageBitmap(new Blob([u], { type: 'image/webp' })); g.drawImage(im, 0, 0, S, S); im.close(); return g.getImageData(0, 0, S, S).data; };
-  for (let i = 0; i < tx.length; i++) { const f = await px(tx[i].f), d = await px(tx[i].d), m = B ? await px(tx[i].b) : null, o = (i + 1) * S * S * 4; for (let k = 0; k < S * S * 4; k += 4) { A[o + k] = f[k]; A[o + k + 1] = f[k + 1]; A[o + k + 2] = f[k + 2]; if (B) { A[o + k + 3] = d[k]; B[o + k] = m[k]; B[o + k + 1] = m[k + 1]; B[o + k + 2] = d[k + 1]; B[o + k + 3] = d[k + 2]; } else A[o + k + 3] = d[k + 2]; } await new Promise(r => setTimeout(r)); }
+function ebenen({ A, B, n }, S) {
   const mk = (d, srgb) => { const t = new THREE.DataArrayTexture(d, S, S, n); t.format = THREE.RGBAFormat; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; }; return [mk(A, true), B ? mk(B) : null];
 }
-export function ladeAuto(id, S) { return lade[id] || (lade[id] = (async () => { try { const [h, b, o] = await lies(id), tx = h.tex.map(t => Object.fromEntries(Object.entries(t).map(([k, v]) => [k, new Uint8Array(b, o + v[0], v[1])]))); const [ta, tb] = await ebenen(tx, S, 1); return GELADEN[id] = { info: h.info, auto: teil(h.auto, b, o), rad: teil(h.rad, b, o), sattel: teil(h.sattel, b, o), teile: (h.teile || []).map(t => teil(t, b, o)), rad2: teil(h.rad2, b, o), ta, tb }; } catch (e) { console.warn('Fahrzeugmodell fehlt:', id, e.message); return null; } })()); }
-export function ladeVerkehr(S) { return lade.verkehr || (lade.verkehr = (async () => { try { const [h, b, o] = await lies('verkehr'), tx = [], V = {}; for (const k in h) { const q = h[k], l0 = tx.length; for (const t of q.tex) tx.push(Object.fromEntries(Object.entries(t).map(([a, v]) => [a, new Uint8Array(b, o + v[0], v[1])]))); V[k] = { info: q.info, auto: teil(q.auto, b, o), rad: teil(q.rad, b, o), l0 }; } const [ta] = await ebenen(tx, S, 0); return GELADEN.verkehr = { V, ta }; } catch (e) { console.warn('Verkehrsmodelle fehlen:', e.message); return null; } })()); }
+export function ladeAuto(id, S) { return lade[id] || (lade[id] = packe(id, S, 1).then(r => { const { h, b, o } = r, [ta, tb] = ebenen(r, S); return GELADEN[id] = { info: h.info, auto: teil(h.auto, b, o), rad: teil(h.rad, b, o), sattel: teil(h.sattel, b, o), teile: (h.teile || []).map(t => teil(t, b, o)), rad2: teil(h.rad2, b, o), ta, tb }; }).catch(e => { console.warn('Fahrzeugmodell fehlt:', id, e.message); return null; })); }
+export function ladeVerkehr(S) { return lade.verkehr || (lade.verkehr = packe('verkehr', S, 0).then(r => { const { h, b, o, l0 } = r, V = {}; for (const k in h) V[k] = { info: h[k].info, auto: teil(h[k].auto, b, o), rad: teil(h[k].rad, b, o), l0: l0[k] }; const [ta] = ebenen(r, S); return GELADEN.verkehr = { V, ta }; }).catch(e => { console.warn('Verkehrsmodelle fehlen:', e.message); return null; })); }
 
 // Netz aufbauen; glas: nur Scheiben bzw. alles andere. Beide Netze teilen sich die Punkte.
 function punkte(t, k = 1 / 4000, l0 = 0) { const n = t.n, g = new THREE.BufferGeometry(), P = new Float32Array(n * 3), Uv = new Float32Array(n * 2), Q = new Float32Array(n * 4), L = new Float32Array(n); for (let i = 0; i < n * 3; i++) P[i] = t.P[i] * k; for (let i = 0; i < n * 2; i++) Uv[i] = t.U[i] / 8192; for (let i = 0; i < n; i++) { Q[i * 4] = t.Q[i * 4]; Q[i * 4 + 1] = t.Q[i * 4 + 1] ? t.Q[i * 4 + 1] + l0 : 0; Q[i * 4 + 2] = t.Q[i * 4 + 2] / 255; Q[i * 4 + 3] = t.Q[i * 4 + 3] / 255; L[i] = t.L[i] / 10; } const N = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) N[i] = t.N[i] / 127;
@@ -61,7 +63,7 @@ let SM = null; export const bodenschatten = () => SM || (SM = new THREE.ShaderMa
 export const schattenflaeche = () => new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
 // Spielerfahrzeug: liefert dieselben Teile wie das gezeichnete Modell in carmesh.js
 export function baueAuto(M, spec, Q, color) {
-  const A = GELADEN[spec.id], mm = A.info.mm || 4000, groß = !!A.info.mm, wahl = []; M.geos = []; M.glas = []; M.rn = []; const mo = autoLack(color, A.ta, A.tb), ml = autoLack(color, A.ta, A.tb, { glas: 1 }); M.mat.push(mo); M.glas.push(ml);
+  const A = M.A = GELADEN[spec.id], mm = A.info.mm || 4000, groß = !!A.info.mm, wahl = []; M.geos = []; M.glas = []; M.rn = []; const mo = autoLack(color, A.ta, A.tb), ml = autoLack(color, A.ta, A.tb, { glas: 1 }); M.mat.push(mo); M.glas.push(ml);
   [A.auto, ...(A.teile || [])].forEach((netz, ui) => { // je Fahrzeugteil (Zugmaschine, Auflieger, Nachläufer) ein Netz mit eigener Scheibenliste
     const cg = spec.units[ui].cg, g = punkte(netz, 1 / mm), [go, gg] = trennen(g), [ko, kg] = trennen(g, netz.I2), grp = new THREE.Group(), me = new THREE.Mesh(go, mo), mg = new THREE.Mesh(gg, ml); g.computeBoundingBox(); const bx = g.boundingBox, ku = new THREE.Sphere(bx.getCenter(new THREE.Vector3()), bx.getSize(new THREE.Vector3()).length() / 2 + 0.6); for (const q of [go, gg, ko, kg]) q.boundingSphere = ku;
     me.position.set(-cg[0], -cg[1], 0); mg.position.copy(me.position); me.castShadow = me.receiveShadow = true; mg.renderOrder = 4; grp.add(me, mg); M.root.add(grp); M.units.push({ grp, me, g, cg, auto: 1 }); M.geos.push(g, go, gg, ko, kg); schattenNetz(me, netz.I3); wahl.push([me, go, ko], [mg, gg, kg]);
