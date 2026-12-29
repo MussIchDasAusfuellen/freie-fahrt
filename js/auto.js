@@ -1,6 +1,7 @@
 // Fahrzeugmodelle aus Dateien: runde Karosserien mit Innenraum, Rädern und Leuchten (data/autos, Quellen siehe README).
 import * as THREE from './three.js';
 import { base, U } from './material.js';
+import { DYN, stromMat, WAGEN } from './strom.js';
 
 export const AUTOS = ['klein', 'sport', 'gelaende', 'kombi', 'coupe', 'pickup', 'transporter'], GELADEN = {};
 export const AUGE = { klein: [-1.44, 1.17, -0.31], sport: [-1.12, 0.90, 0], coupe: [-1.86, 1.01, -0.37], kombi: [-1.66, 1.18, -0.37], gelaende: [-1.50, 1.36, -0.40], pickup: [-1.50, 1.44, -0.37], transporter: [-1.10, 1.46, -0.44] }; // Fahrerauge
@@ -29,7 +30,7 @@ export function autoLack(color, ta, tb, o = {}) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0, transparent: !!o.glas, depthWrite: !o.glas, ...(o.glas ? { blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor } : {}), side: o.glas || o.inst ? THREE.FrontSide : THREE.DoubleSide }), P = { uTa: { value: ta }, uTb: { value: tb }, uDirt: { value: 0 }, uLights: { value: new THREE.Vector4() }, uCol: { value: new THREE.Color(color) }, uMetK: { value: 0.55 } };
   base(m, {
     id: o.glas ? 0 : o.inst ? '1.+floor(pLt.w+.5)' : '.25', key: 'au' + (o.glas ? 'g' : '') + (o.inst ? 'i' : '') + (tb ? 'b' : ''),
-    vert: (o.inst ? '' : 'attribute vec3 ref; attribute float dmg;\n') + 'attribute vec2 auv; attribute vec3 col; attribute vec4 par; attribute float lgt; flat varying vec2 vKL; varying vec2 vRM; varying vec3 vCo; flat varying float vL; varying vec2 vAuv; varying vec3 vRef; varying float vD; varying vec3 vWP; varying vec3 vWN;\n' + (o.inst ? 'attribute vec4 wc; attribute vec3 iCol; attribute vec4 iLt; attribute vec2 iWh; attribute vec4 iHit; varying vec3 pCol; varying vec4 pLt;\n' : ''),
+    vert: (o.inst ? '' : 'attribute vec3 ref; attribute float dmg;\n') + 'attribute vec2 auv; attribute vec3 col; attribute vec4 par; attribute float lgt; flat varying vec2 vKL; varying vec2 vRM; varying vec3 vCo; flat varying float vL; varying vec2 vAuv; varying vec3 vRef; varying float vD; varying vec3 vWP; varying vec3 vWN;\n' + (o.inst ? 'attribute vec4 wc; vec3 iCol; vec4 iLt; vec2 iWh; vec4 iHit; varying vec3 pCol; varying vec4 pLt;\n' : ''),
     vbegin: o.inst ? `float hd=0.; if(wc.w>.5){ vec3 q=transformed-wc.xyz; float a=iWh.x,c=cos(a),n=sin(a); q=vec3(q.x*c+q.y*n,-q.x*n+q.y*c,q.z); if(wc.x>-.5){ c=cos(iWh.y); n=sin(iWh.y); q=vec3(q.x*c-q.z*n,q.y,q.x*n+q.z*c); } transformed=q+wc.xyz; } else if(iHit.w>0.){ vec2 d=transformed.xz-iHit.xy; float r=1.-dot(d,d)/(iHit.w*iHit.w); if(r>0.){ hd=r; vec2 cdir=normalize(vec2(-1.4,0.)-iHit.xy+vec2(.001)); transformed.xz+=cdir*iHit.z*r*(.8+.4*sin(position.x*19.+position.y*27.)); transformed.y-=iHit.z*r*.12; } }` : '',
     vmain: 'vAuv=auv; vRef=' + (o.inst ? 'position' : 'ref') + '; vL=lgt; vKL=par.xy; vRM=par.zw; vCo=pow(col,vec3(2.2));' + (o.inst ? ' vD=hd; pCol=iCol; pLt=iLt; mat4 iM4=modelMatrix*instanceMatrix; vWP=(iM4*vec4(transformed,1.)).xyz; vWN=normalize(mat3(iM4)*objectNormal);' : ' vD=dmg; vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=normalize(mat3(modelMatrix)*objectNormal);'),
     frag: 'uniform samplerCube uEnv; uniform float uEnvOn,uEnvMip,uMetK; uniform mediump sampler2DArray uTa,uTb; uniform float uDirt; flat varying vec2 vKL; varying vec2 vRM; varying vec3 vCo; flat varying float vL; varying vec2 vAuv; varying vec3 vRef; varying float vD; varying vec3 vWP; varying vec3 vWN; vec3 vN2; float isP,isG,coat,glanz,mtl; vec3 fTex;\n' + NORM + (o.inst ? 'varying vec3 pCol; varying vec4 pLt;\n' : 'uniform vec4 uLights; uniform vec3 uCol;\n#define pCol uCol\n#define pLt uLights\n'),
@@ -48,7 +49,7 @@ export function autoLack(color, ta, tb, o = {}) {
     after: `{ vec3 vd=normalize(cameraPosition-vWP); float nv=clamp(dot(vd,vN2),0.,1.), fr=.04+.96*pow(1.-nv,5.); vec3 rr=reflect(-vd,vN2); vec3 sk=skyEnv(rr,.02), sg=sk; if(uEnvOn>.5){ vec3 q=vec3(-rr.x,rr.yz); sk=textureLod(uEnv,q,0.).rgb; sg=textureLod(uEnv,q,(uEnvMip-1.)*sqrt(glanz)*.85).rgb; } float sp=pow(max(dot(rr,uSunDir),0.),1400.)*14.;
       ${o.glas ? 'float ga=clamp(gA+fr*.95,0.,1.); outgoingLight=min((outgoingLight*gA+(sk+uSunCol*sp)*fr*1.2)/max(ga,.05),vec3(30.)); diffuseColor.a=ga;' : 'vec3 F0=mix(vec3(0.),bc,mtl); outgoingLight+=sg*F0*(isP>.5?.55:.95)*(1.-glanz*.35); outgoingLight+=(sk+uSunCol*sp)*fr*coat;'} }`,
   });
-  const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, P); }; m.P = P; return m;
+  const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, P); }; m.P = P; return o.inst ? stromMat(m, DYN, '', WAGEN) : m;
 }
 
 // Kennzeichen als eigene kleine Tafel
@@ -56,7 +57,7 @@ let KZ = null; function kennzeichen(text) { if (KZ) return KZ; const c = documen
 const TAFEL = { klein: [[0.866, 0.52, 0.05], [-3.297, 0.43, 0]], sport: [[0.914, 0.40, 0.02], [-3.332, 0.50, 0]], coupe: [[0.800, 0.44, -0.03], [-3.580, 0.46, -0.2]], kombi: [[0.905, 0.48, -0.1], [-3.995, 0.45, 0]], gelaende: [[0.965, 0.60, -0.14], [-3.645, 0.74, -0.07]], pickup: [[0.903, 0.62, 0.01], [-4.333, 0.66, 0.06]], transporter: [[0.895, 0.50, 0.05], [-3.998, 0.92, 0]] }; // x, y, Neigung
 
 // Weicher Schatten direkt unter dem Wagen
-let SM = null; export const bodenschatten = () => SM || (SM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, vertexShader: 'varying vec2 v; void main(){ v=uv*2.-1.; vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\n p=instanceMatrix*p;\n#endif\n gl_Position=projectionMatrix*modelViewMatrix*p; }', fragmentShader: 'varying vec2 v; void main(){ vec2 a=smoothstep(vec2(1.),vec2(.62,.52),abs(v)); float k=a.x*a.y; gl_FragColor=vec4(vec3(1.-.62*k),1.); }' }));
+let SM = null; export const bodenschatten = () => SM || (SM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -6, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, vertexShader: 'varying vec2 v; void main() { v=uv*2.-1.; vec4 p=vec4(position,1.);\n#ifdef USE_INSTANCING\n p=instanceMatrix*p;\n#endif\n gl_Position=projectionMatrix*modelViewMatrix*p; }', fragmentShader: 'varying vec2 v; void main(){ vec2 a=smoothstep(vec2(1.),vec2(.62,.52),abs(v)); float k=a.x*a.y; gl_FragColor=vec4(vec3(1.-.62*k),1.); }' }));
 export const schattenflaeche = () => new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
 // Spielerfahrzeug: liefert dieselben Teile wie das gezeichnete Modell in carmesh.js
 export function baueAuto(M, spec, Q, color) {

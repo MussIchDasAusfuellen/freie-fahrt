@@ -337,34 +337,6 @@ export class Chunks {
 }
 const TC = { x: 0, z: 0, r: 0.3, y0: 0, y1: 0 };
 
-// ---- Bäume: ein gemeinsamer Puffer je Art und Detailstufe, wird beim Fahren neu gefüllt
-export class Trees {
-  constructor(scene, mats, q) {
-    this.q = q; const mk = (g, m, n, cast) => { const o = new THREE.InstancedMesh(g, m, n); o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); o.frustumCulled = false; o.castShadow = cast; o.receiveShadow = false; o.count = 0; const c = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); c.setUsage(THREE.DynamicDrawUsage); g.setAttribute('icol', c); o.ic = c; scene.add(o); return o; };
-    this.near = [mk(leafTree(), mats.leaf, q.treeNear, q.shadow > 0), mk(conifer(), mats.leaf, q.treeNear, q.shadow > 0)]; this.far = [mk(cross(0), mats.leafFar, q.treeFar, false), mk(cross(1), mats.leafFar, q.treeFar, false)]; this.px = 1e9; this.pz = 0; this.pa = 0;
-  }
-  update(chunks, cam, force) {
-    const x = cam.position.x, z = cam.position.z, e = cam.matrixWorld.elements, dx = -e[8], dz = -e[10], a = Math.atan2(dz, dx); let da = Math.abs(a - this.pa); if (da > Math.PI) da = TAU - da;
-    if (!force && !chunks.treesDirty && Math.hypot(x - this.px, z - this.pz) < 10 && da < 0.16) return; chunks.treesDirty = false; this.px = x; this.pz = z; this.pa = a; const l = Math.hypot(dx, dz) || 1, fx = dx / l, fz = dz / l, co = Math.cos(Math.min(1.5, cam.fov * cam.aspect * 0.0087 + 0.42)), N = this.q.nearTree, N2 = N * N, F2 = this.q.farTree ** 2, n = [0, 0], f = [0, 0];
-    const set = (o, i, X, Y, Z, s, v, sy) => { const m = o.instanceMatrix.array, k = i * 16, c = Math.cos(v * 40) * s, t = Math.sin(v * 40) * s; m[k] = c; m[k + 1] = 0; m[k + 2] = -t; m[k + 3] = 0; m[k + 4] = 0; m[k + 5] = s * sy; m[k + 6] = 0; m[k + 7] = 0; m[k + 8] = t; m[k + 9] = 0; m[k + 10] = c; m[k + 11] = 0; m[k + 12] = X; m[k + 13] = Y; m[k + 14] = Z; m[k + 15] = 1; const q = o.ic.array, w = v * 7.3 % 1; q[i * 3] = 0.86 + w * 0.42; q[i * 3 + 1] = 0.88 + v * 0.26; q[i * 3 + 2] = 0.86 + w * 0.12; };
-    for (const c of chunks.map.values()) { if (!c.done || !c.g.visible) continue; const t = c.trees; for (let i = 0; i < t.length; i += 6) {
-      const X = t[i] - x, Z = t[i + 2] - z, d2 = X * X + Z * Z; if (d2 > F2) continue; const d = Math.sqrt(d2); if (d > 32 && (X * fx + Z * fz) / d < co) continue; const ty = t[i + 4], v = t[i + 5];
-      if (d2 < N2 && n[ty] < this.q.treeNear) set(this.near[ty], n[ty]++, t[i], t[i + 1], t[i + 2], t[i + 3], v, 0.9 + v * 0.25); else { if (d > 420 && v < 0.45) continue; if (f[ty] < this.q.treeFar) set(this.far[ty], f[ty]++, t[i], t[i + 1], t[i + 2], t[i + 3] * (d > 420 ? 1.22 : 1), v, 0.9 + v * 0.25); } } }
-    for (let k = 0; k < 2; k++) for (const [o, c] of [[this.near[k], n[k]], [this.far[k], f[k]]]) { o.count = c; o.visible = c > 0; for (const at of [o.instanceMatrix, o.ic]) { at.clearUpdateRanges(); at.addUpdateRange(0, c * at.itemSize); at.needsUpdate = true; } }
-  }
-}
-function card(A, m, w, h, cell, n, flipN) { // Blattkarte: Mitte m, Achsen w und h
-  const k = A.p.length / 3, u = (cell % 2) * 0.5, v = (cell >> 1) * 0.5, e = 0.004; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { A.p.push(m[0] + w[0] * a + h[0] * b, m[1] + w[1] * a + h[1] * b, m[2] + w[2] * a + h[2] * b); A.u.push(u + e + (a + 1) * 0.5 * (0.5 - 2 * e), v + e + (1 - b) * 0.5 * (0.5 - 2 * e)); const q = n(a, b); A.n.push(...q); } A.i.push(k, k + 1, k + 2, k, k + 2, k + 3);
-}
-function toGeo(A) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); g.setAttribute('auv', new THREE.Float32BufferAttribute(A.u, 2)); g.setIndex(A.i); return g; }
-function trunk(A, h, r, cell) { for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, b = (i + 1) / 5 * TAU, k = A.p.length / 3; for (const [t, y, q] of [[a, 0, r], [b, 0, r], [b, h, r * 0.55], [a, h, r * 0.55]]) { A.p.push(Math.cos(t) * q, y, Math.sin(t) * q); A.n.push(Math.cos(t), 0, Math.sin(t)); A.u.push(cell ? 0.75 : 0.25, cell ? 0.985 : 0.985); } A.i.push(k, k + 2, k + 1, k, k + 3, k + 2); } }
-function leafTree() { // Laubbaum, etwa 12 m: mehrere Kronenteile auf Ästen
-  const A = { p: [], n: [], u: [], i: [] }, r = rng(31); trunk(A, 5.6, 0.24, 0); const B = [[0, 9.0, 0, 2.3, 9], [1.9, 7.2, 0.6, 1.9, 7], [-1.6, 7.6, 1.2, 1.9, 7], [-0.6, 6.8, -1.9, 1.9, 7], [0.9, 5.6, 1.7, 1.45, 5], [-1.7, 5.4, -0.6, 1.4, 5]], c = [0, 7.2, 0];
-  for (const [bx, by, bz, br, n] of B) for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + 0.5) / n, q = Math.sqrt(1 - y * y), a = i * 2.4 + bx, d = [Math.cos(a) * q, y, Math.sin(a) * q], m = [bx + d[0] * br * 0.62, by + d[1] * br * 0.58, bz + d[2] * br * 0.62], s = br * (0.62 + r() * 0.28), t = r() * TAU, w0 = [-Math.sin(a), 0, Math.cos(a)], h0 = [-d[0] * y, q, -d[2] * y], k0 = (r() - 0.5) * 0.7, w = [0, 1, 2].map(k => (w0[k] * Math.cos(t) + h0[k] * Math.sin(t) + d[k] * k0) * s), h = [0, 1, 2].map(k => (h0[k] * Math.cos(t) - w0[k] * Math.sin(t)) * s); card(A, m, w, h, 0, (e, f) => { const v = [0, 1, 2].map(k => (m[k] + w[k] * e + h[k] * f) - (c[k] * 0.45 + [bx, by, bz][k] * 0.55)), l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l * 0.9 + 0.22, v[2] / l]; }); } return toGeo(A);
-}
-function conifer() { const A = { p: [], n: [], u: [], i: [] }, r = rng(8); trunk(A, 4, 0.22, 1); for (let l = 0; l < 9; l++) { const t = l / 9, y = 2.2 + t * 12.2, L = 3.5 * (1 - t) + 0.45, k = l < 5 ? 5 : 4; for (let i = 0; i < k; i++) { const a = i / k * TAU + l * 1.1 + r() * 0.4, d = [Math.cos(a), -0.32, Math.sin(a)], w = [d[0] * L * 0.55, d[1] * L * 0.55, d[2] * L * 0.55], h = [-Math.sin(a) * 0.35 * L * 0.6, L * 0.42 + 0.25, Math.cos(a) * 0.35 * L * 0.6]; card(A, [d[0] * L * 0.5, y + d[1] * L * 0.5, d[2] * L * 0.5], w, h, 1, () => [d[0] * 0.75, 0.66, d[2] * 0.75]); } } card(A, [0, 14.6, 0], [0.7, 0, 0], [0, 1.1, 0], 3, () => [0, 0.8, 0.6]); card(A, [0, 14.6, 0], [0, 0, 0.7], [0, 1.1, 0], 3, () => [0.6, 0.8, 0]); return toGeo(A); }
-function cross(t) { const A = { p: [], n: [], u: [], i: [] }, H = t ? 7.9 : 5.9, W = t ? 5.0 : 5.4; for (let i = 0; i < 2; i++) { const a = i * Math.PI / 2; card(A, [0, H, 0], [Math.cos(a) * W, 0, Math.sin(a) * W], [0, H, 0], 2 + t, (e, f) => [Math.cos(a) * e * 0.6 - Math.sin(a) * 0.25, 0.55 + f * 0.35, Math.sin(a) * e * 0.6 + Math.cos(a) * 0.25]); } return toGeo(A); }
-
 // ---- Fernsicht: ganze Welt als ein Geländenetz plus vereinfachte Häuser
 export function* farWorld(world, scene, mats, q) {
   const E = 9000, n = q.far, d = 2 * E / n, m = n + 1, pos = new Float32Array(m * m * 3), col = new Uint8Array(m * m * 4), nor = new Int8Array(m * m * 4), hh = new Float32Array(m * m), I = []; const FC = [[72, 92, 42], [98, 82, 58], [126, 122, 66], [150, 146, 52]];
