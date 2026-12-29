@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>lädt</title><style>html,body{margin:0;background:#fff;overflow:hidden}canvas{display:block}</style><canvas id="c"></canvas>
+<script>
+// Hilfsseite: Ausschnitt des amtlichen Luftbilds (LGL-BW, dl-de/by-2-0) in gleichmäßigem Maßstab zeichnen. ?e=Ostwert&n=Nordwert&m=Meter je Bildpunkt&w=&h=
+const P=new URLSearchParams(location.search),E=+P.get('e'),N=+P.get('n'),m=+P.get('m')||1,W=+P.get('w')||1360,H=+P.get('h')||816,z=+P.get('z')||13,c=document.getElementById('c'),g=c.getContext('2d');c.width=W;c.height=H;g.imageSmoothingQuality='high';
+const R=533.1823959624465*.00028*2**(15-z)*256,X0=-46133.17,Y0=6301219.54,L=[];
+for(let k=Math.floor((E-X0)/R);k*R+X0<E+W*m;k++)for(let r=Math.floor((Y0-N)/R);Y0-r*R>N-H*m;r++)L.push([k,r]);let offen=L.length,fehl=0;
+const eins=async()=>{while(L.length){const [k,r]=L.pop();for(let v=0;v<4;v++)try{const a=await fetch('https://owsproxy.lgl-bw.de/owsproxy/ows/WMTS_LGL-BW_ATKIS_DOP_20_C?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=DOP_20_C&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=ADV_25832_Quad&TILEMATRIX=ADV_25832_Quad:'+z+'&TILEROW='+r+'&TILECOL='+k);if(!a.ok)throw 0;const i=await createImageBitmap(await a.blob());const x=(k*R+X0-E)/m,y=(N-(Y0-r*R))/m,x1=Math.round(x),y1=Math.round(y);g.drawImage(i,x1,y1,Math.round(x+R/m)-x1,Math.round(y+R/m)-y1);break;}catch(e){if(v===3)fehl++;}offen--;if(!offen)document.title='fertig '+fehl;}};for(let i=0;i<8;i++)eins();
+</script>
