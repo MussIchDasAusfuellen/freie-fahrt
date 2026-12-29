@@ -11,6 +11,15 @@ import { ortshaus, ortsFern } from './ortshaus.js';
 
 const SG = { yield: 0, stop: 1, main: 2, prio: 3, l30: 4, l50: 5, l70: 6, l100: 7, l60: 8, zone30: 9, end: 10, ab: 11, abEnd: 12, zebra: 13, curve: 14, rvl: 15 };
 
+// Netz in n × n Felder teilen (gemeinsame Punkte, eigene Dreieckslisten), damit nur sichtbare und nahe Felder gezeichnet werden
+function zerlegen(q, m, n, w, ax, az) {
+  const I = q.index.array, P = q.attributes.position.array, L = Array.from({ length: n * n }, () => []), O = [];
+  for (let i = 0; i < I.length; i += 3) { const a = I[i] * 3, b = I[i + 1] * 3, d = I[i + 2] * 3, u = clamp(Math.floor(((P[a] + P[b] + P[d]) / 3 - ax) / w), 0, n - 1), v = clamp(Math.floor(((P[a + 2] + P[b + 2] + P[d + 2]) / 3 - az) / w), 0, n - 1); L[v * n + u].push(I[i], I[i + 1], I[i + 2]); }
+  for (const l of L) { if (!l.length) continue; const h = new THREE.BufferGeometry(); for (const a in q.attributes) h.setAttribute(a, q.attributes[a]); h.setIndex(new THREE.BufferAttribute(new I.constructor(l), 1)); let x1 = 1e9, y1 = 1e9, z1 = 1e9, x2 = -1e9, y2 = -1e9, z2 = -1e9; for (const j of l) { const x = P[j * 3], y = P[j * 3 + 1], z = P[j * 3 + 2]; x1 = Math.min(x1, x); x2 = Math.max(x2, x); y1 = Math.min(y1, y); y2 = Math.max(y2, y); z1 = Math.min(z1, z); z2 = Math.max(z2, z); }
+    h.boundingSphere = new THREE.Sphere(new THREE.Vector3((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2), Math.hypot(x2 - x1, y2 - y1, z2 - z1) / 2); const o = new THREE.Mesh(h, m); o.feld = [(x1 + x2) / 2, (z1 + z2) / 2, Math.max(x2 - x1, z2 - z1) / 2]; O.push(o); }
+  return O;
+}
+
 export class Chunks {
   constructor(world, scene, mats, q) {
     this.w = world; this.scene = scene; this.M = mats; this.q = q; this.map = new Map(); this.queue = []; this.job = null; this.group = new THREE.Group(); scene.add(this.group); this.lampCells = new Map(); this.treeB = new Map();
@@ -98,14 +107,14 @@ export class Chunks {
     if (this.lodDirty || this.li !== ci || this.lj !== cj) { this.li = ci; this.lj = cj; this.lodDirty = false; for (const c of this.map.values()) if (c.ter && !c.ownIdx) { const d = Math.max(Math.abs(c.i - ci), Math.abs(c.j - cj)); c.ter.geometry.setIndex(this.idx[d <= (this.q.lod || 1) ? 0 : 1]); } }
     // Fernansicht nur dort ausblenden, wo das nahe Fenster vollständig steht
     let r = h; for (let q = 0; q <= h; q++) { let all = true; for (let j = cj - q; j <= cj + q && all; j++) for (let i = ci - q; i <= ci + q; i++) if (i >= 0 && j >= 0 && i < NC && j < NC) { const c = this.map.get(j * 64 + i); if (!c || !c.done) { all = false; break; } } if (!all) { r = q - 1; break; } }
-    this.ready = r; U.uWin.value.set(-HALF + (ci + 0.5) * CH, -HALF + (cj + 0.5) * CH, r < 0 ? -1 : (r + 0.5) * CH, 0);
-    for (const c of this.map.values()) if (c.g) { c.g.visible = c.done && Math.max(Math.abs(c.i - ci), Math.abs(c.j - cj)) <= r; if (c.det) { const dx = Math.max(0, Math.abs(x - (-HALF + (c.i + 0.5) * CH)) - CH / 2), dz = Math.max(0, Math.abs(z - (-HALF + (c.j + 0.5) * CH)) - CH / 2); c.det.visible = Math.hypot(dx, dz) < this.q.det; } }
+    this.ready = r; U.uWin.value.set(-HALF + (ci + 0.5) * CH, -HALF + (cj + 0.5) * CH, r < 0 ? -1 : (r + 0.5) * CH, 0); if (this.w.fernH) { const W = U.uWin.value; for (const o of this.w.fernH.children) { const f = o.feld; o.visible = Math.max(Math.abs(f[0] - W.x), Math.abs(f[1] - W.y)) + f[2] > W.z; } }
+    for (const c of this.map.values()) if (c.g) { c.g.visible = c.done && Math.max(Math.abs(c.i - ci), Math.abs(c.j - cj)) <= r; if (c.det) for (const m of c.det) { const f = m.feld; m.visible = Math.hypot(Math.max(0, Math.abs(x - f[0]) - f[2]), Math.max(0, Math.abs(z - f[1]) - f[2])) < this.q.det; } }
   }
   drop(k, c) { this.map.delete(k); if (c.g) { this.group.remove(c.g); c.g.traverse(o => { if (o.geometry) { o.geometry.setIndex(null); o.geometry.dispose(); } }); } for (const o of c.cols) this.w.delCol(o); for (const q of c.tk || []) this.treeB.delete(q); c.trees.length = 0; this.treesDirty = true; }
 
   *build(c) {
     const w = this.w, x0 = -HALF + c.i * CH, z0 = -HALF + c.j * CH, g = c.g = new THREE.Group(); g.visible = false; this.group.add(g);
-    const lamp = (x, y, z, a, b, d) => this.lampAt(x, y, z, a, b, d), add = (G, m, cast) => { const q = G.build(); G.g = q; if (!q) return; const o = new THREE.Mesh(q, m); o.position.set(x0, 0, z0); o.receiveShadow = true; o.castShadow = !!cast; o.matrixAutoUpdate = false; o.updateMatrix(); g.add(o); return o; };
+    const lamp = (x, y, z, a, b, d) => this.lampAt(x, y, z, a, b, d), add = (G, m, cast) => { const q = G.build(); G.g = q; if (!q) return; const o = new THREE.Mesh(q, m); o.position.set(x0, 0, z0); o.receiveShadow = true; o.castShadow = !!cast; o.matrixAutoUpdate = false; o.updateMatrix(); g.add(o); return o; }, felder = (G, m, cast, n) => { const q = G.build(); G.g = q; if (!q) return []; return zerlegen(q, m, n, CH / n, 0, 0).map(o => { o.position.set(x0, 0, z0); o.feld[0] += x0; o.feld[1] += z0; o.receiveShadow = true; o.castShadow = !!cast; o.matrixAutoUpdate = false; o.updateMatrix(); g.add(o); return o; }); };
     const nG = () => { const G = new Geo(); G.ox = x0; G.oz = z0; G.lamp = lamp; return G; };
     this.terrain(c, x0, z0, g); yield;
     const R = nG(), D = nG(), B = nG(), F = nG(), E = this.q.det ? nG() : null; let k = 0;
@@ -117,7 +126,7 @@ export class Chunks {
     for (const p of this.cProp.get(c.k) || []) { this.prop(F, p, c); if (++k % 30 === 0) yield; }
     if (ORT) { this.gaerten(B, E, c, x0, z0); yield; ortExtra(this, { R, D, B, F, E }, c); yield; } if (this.q.det && !ORT) { this.vorgarten(B, E, c, x0, z0); yield; }
     yield; if (c.tafeln && w.schildTex) { const P = [], U = [], I = []; for (const [x, y, z, a, id] of c.tafeln) for (const s of [1, -1]) { const C = Math.cos(a) * s, S = Math.sin(a) * s, k = P.length / 3, u = (id % 8) / 8, v = Math.floor(id / 8) / 32, b = 0.62; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { P.push(x - x0 + C * (i * b + b * s) - S * 0.012, y + j * 0.1, z - z0 + S * (i * b + b * s) + C * 0.012); U.push(u + (i + 1) / 2 * 0.125, 1 - (v + (1 - j) / 2 / 32)); } I.push(k, k + 1, k + 2, k, k + 2, k + 3); } const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); q.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); q.setIndex(I); q.computeVertexNormals(); const m = new THREE.Mesh(q, w.schildTex); m.position.set(x0, 0, z0); g.add(m); }
-    if (E) { const m = add(E, this.M.world, this.q.shadow > 2048); if (m) { m.visible = false; m.layers.set(1); c.det = m; } } add(R, this.M.world); yield; add(D, this.M.decal); add(B, this.M.world, true); yield; add(F, this.M.dbl, true); yield;
+    if (E) { c.det = felder(E, this.M.world, this.q.shadow > 2048, 4); for (const m of c.det) { m.visible = false; m.layers.set(1); } } add(R, this.M.world); yield; add(D, this.M.decal); felder(B, this.M.world, true, 2); yield; add(F, this.M.dbl, true); yield;
     yield* this.plant(c, x0, z0);
   }
   lotY(b) { const w = this.w, c = Math.cos(b.a), s = Math.sin(b.a); let m = -1e9; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]]) m = Math.max(m, w.ground(b.x + c * u * b.w / 2 - s * v * b.d / 2, b.z + s * u * b.w / 2 + c * v * b.d / 2)); return m; }
@@ -349,5 +358,5 @@ export function* farWorld(world, scene, mats, q) {
   } if (j % 16 === 0) yield; }
   for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const k = j * m + i, gx = (hh[j * m + Math.min(n, i + 1)] - hh[j * m + Math.max(0, i - 1)]) / (2 * d), gz = (hh[Math.min(n, j + 1) * m + i] - hh[Math.max(0, j - 1) * m + i]) / (2 * d), l = 1 / Math.sqrt(1 + gx * gx + gz * gz); nor[k * 4] = -gx * l * 127; nor[k * 4 + 1] = l * 127; nor[k * 4 + 2] = -gz * l * 127; if (i < n && j < n) { const a = k, b = k + 1, c = k + m, e = c + 1; I.push(a, c, b, b, c, e); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('col', new THREE.BufferAttribute(col, 4, true)); g.setIndex(new THREE.BufferAttribute(new Uint32Array(I), 1)); const t = new THREE.Mesh(g, mats.farTerrain); t.frustumCulled = false; scene.add(t); yield;
-  const G = new Geo(); let c = 0; for (const l of world.lotCh.values()) { for (const b of l) { if (ORT) { if (b.ar < (q.farH > 12 ? 150 : 75)) continue; ortsFern(G, b, world.S(b.x, b.z)); } else { if (b.h < q.farH && b.st !== 'kirche' && b.st !== 'funk') continue; farBuilding(G, b, world.inCity(b.x, b.z) ? 7.1 : world.T(b.x, b.z)); } if (++c % 300 === 0) yield; } } const fb = new THREE.Mesh(G.build(), mats.far); fb.frustumCulled = false; scene.add(fb); return { terrain: t, houses: fb };
+  const G = new Geo(); let c = 0; for (const l of world.lotCh.values()) { for (const b of l) { if (ORT) { if (b.ar < (q.farH > 12 ? 150 : 75)) continue; ortsFern(G, b, world.S(b.x, b.z)); } else { if (b.h < q.farH && b.st !== 'kirche' && b.st !== 'funk') continue; farBuilding(G, b, world.inCity(b.x, b.z) ? 7.1 : world.T(b.x, b.z)); } if (++c % 300 === 0) yield; } } const fb = new THREE.Group(), fw = ORT ? 512 : 1024; for (const o of zerlegen(G.build(), mats.far, Math.ceil(2 * HALF / fw), fw, -HALF, -HALF)) fb.add(o); scene.add(fb); world.fernH = fb; return { terrain: t, houses: fb };
 }
