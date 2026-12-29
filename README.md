@@ -56,6 +56,8 @@ Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Kla
 
 Die Umgebung entsteht in Kartenstücken von 256 m in eigenen Rechenkernen (`js/bauwerk.js`), während du fährst. Jedes fertige Stück erscheint sofort, bis dahin steht dort die Fernansicht.
 
+Auf der B 14 liegen die amtlichen Fahrbahnachsen stellenweise nur 7 m auseinander. Dort rücken beide Fahrbahnen im Spiel bis zu 2,6 m nach außen, damit zwei volle Spuren je Richtung und die Mittelplanke Platz haben.
+
 ## Grafik
 
 - **Bäume:** vier Stufen aus derselben Wuchsform (volles Modell bis 46 m, Modell mit Ästen und Zweigen bis 210 m, Bildkreuz dahinter; Werte für „Mittel“), im Bild fließend ineinander überblendet. Zwei Schattenkarten: scharf um das Fahrzeug, grob bis 190 m Entfernung, Laubschatten mit Lichtflecken

@@ -366,7 +366,7 @@ export class World {
         if (0) { /* */ } if (g.m0 || g.m1 || g.y0 || g.y1) { const t2 = t * t, t3 = t2 * t; dy = (2 * t3 - 3 * t2 + 1) * g.y0 + (t3 - 2 * t2 + t) * g.m0 + (3 * t2 - 2 * t3) * g.y1 + (t3 - t2) * g.m1; sl = (6 * t2 - 6 * t) * (g.y0 - g.y1) + (3 * t2 - 4 * t + 1) * g.m0 + (3 * t2 - 2 * t) * g.m1; dy += (tr - t) * sl; }
         if (over <= 0) { h = s + dy; m = T.mat; if (T.mat === M.dirt && Math.abs(d - 0.8) > 0.45) m = M.grass; }
         else if (wk && dy < 0.05 && over < wk + 0.5) { h = s + (over < wk ? 0.10 : 0.10 - (over - wk) * 0.4); m = M.pave; }
-        else if (dy > 0.05) { if (this.underSpan(x, z)) continue; const e = Math.max(0, over - 1.6) / 1.6; h = s + dy - e; if (h < s - 0.3) continue; m = M.grass; }
+        else if (dy > 0.05) { if (this.underSpan(x, z)) { if (over > 0.95) continue; h = s + dy + 0.14 * Math.min(1, over / 0.6); if (h <= y && h > best) { best = h; mat = M.pave; ed = over; bg = sl ? g : null; bs = sl; dk = null; } continue; } const e = Math.max(0, over - 1.6) / 1.6; h = s + dy - e; if (h < s - 0.3) continue; m = M.grass; }
         else if (over < 1.5 && !g.e.city) { h = s + dy - 0.32 * over / 1.5; m = M.gravel; } else continue;
         if (h <= y && (h > best && !(over > 0 && mat >= 0 && ed <= 0 && h < best + 0.25) || over <= 0 && ed > 0 && h > best - 0.25)) { best = h; mat = m; ed = over; bg = sl ? g : null; bs = sl; dk = null; }
       }
@@ -411,6 +411,13 @@ export class World {
     for (const g of c.s) { if (g.e.type === 'bahn') continue; const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1), lx = px - g.dx * t, lz = pz - g.dz * t, d = Math.hypot(lx, lz) - g.e.T.hw, ho = g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : s + g.y0 + (g.y1 - g.y0) * t; if (y !== undefined && Math.abs(ho - y) > 3) continue; if (d < bs) { bs = d; const L = Math.sqrt(g.L2); b = { e: g.e, s: g.e.s[g.i] + t * L, lat: (-px * g.dz + pz * g.dx) / L, dx: g.dx / L, dz: g.dz / L, d }; } }
     return b;
   }
+  // liegt (x, z) in Höhe y auf der Fahrbahn einer anderen Straße als e?
+  andereBahn(x, z, y, e, rand = 0) {
+    const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); if (!c) return 0;
+    for (const g of c.s) { if (g.e === e || g.e.type === 'bahn' || g.tun || e && e.type === 'auto' && g.e.type === 'feld') continue; const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1), d = Math.hypot(px - g.dx * t, pz - g.dz * t); if (d > g.e.T.hw + rand) continue; const h = g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : this.S(g.ax + g.dx * t, g.az + g.dz * t) + g.y0 + (g.y1 - g.y0) * t; if (Math.abs(h - y) < 1.7) return 1; }
+    return 0;
+  }
+  unterBruecke(x, z) { const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); if (c) for (const g of c.s) { const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1); if (Math.hypot(px - g.dx * t, pz - g.dz * t) < g.e.T.hw + 1.5 && (g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : this.S(x, z) + g.y0 + (g.y1 - g.y0) * t) > this.S(x, z) + 2.5) return true; } return false; }
   placeAt(x, z) { for (const p of PLACES) if (p.city ? umriss(x, z) < 25 : Math.hypot(x - p.x, z - p.z) < p.r) return p; return null; }
   limitAt(e, x, z) { // km/h, 0 = ohne Beschränkung
     if (e.limit !== undefined) return e.limit;

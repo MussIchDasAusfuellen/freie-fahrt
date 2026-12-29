@@ -119,7 +119,7 @@ export class Vehicle {
   }
 
   place(x, z, yaw, dy = 0) {
-    let off = 0; const hint = (X, Z) => this.world.S ? this.world.S(X, Z) + dy + 1.5 : 1e4;
+    let off = 0; const Y0 = this.world.S ? this.world.S(x, z) + dy : 0, hint = (X, Z) => !this.world.S ? 1e4 : Math.abs(dy) > 0.3 ? Y0 + 1.5 + 0.08 * Math.hypot(X - x, Z - z) : Math.max(Y0, this.world.S(X, Z) + dy) + 1.5; // auf Brücken zählt die Höhe der Brücke, nicht das Gelände unter dem Anhänger
     const fx = Math.cos(yaw), fz = -Math.sin(yaw);
     this.units.forEach((b, i) => {
       // Lage der Bezugspunkte: Einheit 0 Vorderachse, Folgeeinheiten Gelenk
@@ -128,7 +128,7 @@ export class Vehicle {
       const ax = b.spec.axles;
       for (const a of ax) { const X = x + fx * (off + a.x), Z = z + fz * (off + a.x); this.world.surface(X, Z, hint(X, Z), o); hs += o.h; }
       b.p = [x + fx * rx, hs / ax.length + b.cg[1] + 0.03, z + fz * rx];
-      b.v = [0, 0, 0]; b.w = [0, 0, 0]; b.setYaw(yaw);
+      b.v = [0, 0, 0]; b.w = [0, 0, 0]; b.ps = null; b.setYaw(yaw);
       if (b.spec.axles.length > 1) { // an Steigung anpassen
         const a0 = ax[0].x, a1 = ax[1].x; const at = a => { const X = x + fx * (off + a), Z = z + fz * (off + a); this.world.surface(X, Z, hint(X, Z), o); return o.h; }, h0 = at(a0);
         const pit = Math.atan2(h0 - at(a1), a0 - a1);
@@ -477,9 +477,9 @@ export class Vehicle {
       const A = { x: cx, z: cz, fx, fz, hx: hl, hz: s[2], y0, y1 };
       if (R[4] > 0.3) {
         if (this.colT & 1 || this.speed > 20) wo.colliders(cx, cz, hl + 2.5, c => {
-          if (c.dead || c.y1 < y0 + 0.05 || c.y0 > y1) return;
-          const h = c.r !== undefined ? circle(A, c) : c.rail ? rail(A, c) : boxbox(A, c);
-          if (h) this.hit(b, h, c, dt);
+          if (c.dead || c.y1 + (c.rail && s[3] > 0.6 ? s[3] : 0) < y0 + 0.05 || c.y0 > y1) return; // Auflieger: Räder und Unterfahrschutz reichen bis zur Planke hinab
+          const h = c.r !== undefined ? circle(A, c) : c.rail ? rail(A, c, b.ps && this.colT - b.pt < 140 ? b.ps : null) : boxbox(A, c);
+          if (h) { if (c.rail) { b.ps = [h.nx, h.nz]; b.pt = this.colT; } this.hit(b, h, c, dt); }
         });
         for (const m of wo.movers || []) {
           if (Math.abs(m.x - cx) + Math.abs(m.z - cz) > hl + m.hx + 6 || Math.abs(m.y - y0) > 5) continue;
@@ -564,10 +564,11 @@ function circle(A, c) {
   else { const px = A.hx - Math.abs(lx), pz = A.hz - Math.abs(lz); if (px < pz) { nx = lx > 0 ? -1 : 1; nz = 0; dep = px + c.r; } else { nx = 0; nz = lz > 0 ? -1 : 1; dep = pz + c.r; } }
   return { x: A.x + qx * A.fx - qz * A.fz, z: A.z + qx * A.fz + qz * A.fx, nx: nx * A.fx - nz * A.fz, nz: nx * A.fz + nz * A.fx, d: dep };
 }
-// Schutzplanke: Normale immer quer zur Planke, damit man an Stößen nicht hängen bleibt
-function rail(A, c) {
-  const nx = -c.fz, nz = c.fx, dx = A.x - c.x, dz = A.z - c.z, lz = dx * nx + dz * nz, s = lz < 0 ? -1 : 1; let best = null, m = 0;
-  for (let i = 0; i < 4; i++) { const a = i & 1 ? 1 : -1, b = i & 2 ? 1 : -1, x = A.x + a * A.hx * A.fx - b * A.hz * A.fz, z = A.z + a * A.hx * A.fz + b * A.hz * A.fx, u = (x - c.x) * c.fx + (z - c.z) * c.fz, v = ((x - c.x) * nx + (z - c.z) * nz) * s, d = c.hz - v; if (Math.abs(u) <= c.hx && d > m && d < 1.6) { m = d; best = [x, z]; } }
+// Schutzplanke: Normale immer quer zur Planke, damit man an Stößen nicht hängen bleibt. seite: Richtung, in die sie eben noch geschoben hat;
+// so drückt sie auch dann zurück, wenn die Wagenmitte bei hartem Aufprall schon darüber ist
+function rail(A, c, seite) {
+  const nx = -c.fz, nz = c.fx, dx = A.x - c.x, dz = A.z - c.z, lz = dx * nx + dz * nz, k = seite ? seite[0] * nx + seite[1] * nz : 0, s = Math.abs(k) > 0.8 ? Math.sign(k) : lz < 0 ? -1 : 1, tief = Math.abs(k) > 0.8 ? 2.6 : 1.6; let best = null, m = 0;
+  for (let i = 0; i < 4; i++) { const a = i & 1 ? 1 : -1, b = i & 2 ? 1 : -1, x = A.x + a * A.hx * A.fx - b * A.hz * A.fz, z = A.z + a * A.hx * A.fz + b * A.hz * A.fx, u = (x - c.x) * c.fx + (z - c.z) * c.fz, v = ((x - c.x) * nx + (z - c.z) * nz) * s, d = c.hz - v; if (Math.abs(u) <= c.hx && d > m && d < tief) { m = d; best = [x, z]; } }
   return best && { x: best[0], z: best[1], nx: nx * s, nz: nz * s, d: m };
 }
 // zwei gedrehte Rechtecke (Trennachsen), Kontaktpunkt = Mittel der eingedrungenen Ecken

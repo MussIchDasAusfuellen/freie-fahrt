@@ -26,21 +26,39 @@ export class Schwaikheim extends World {
   inOrt(x, z) { return (this.raw(x, z) & 16) > 0; }
   nass(x, z) { return (this.raw(x, z) & 15) === 6; }
   strassen() {
-    const d = this.d, K = d.knoten, N = [], h0 = d.h0, deck = (e, L) => { if (!L) return; e.deck = Float32Array.from(L, v => v === null ? NaN : v + h0); }; for (let i = 0; i < K.length; i += 2) N.push(this.node(K[i] / 10, K[i + 1] / 10));
+    this.b14Weiten(); const d = this.d, K = d.knoten, N = [], h0 = d.h0, V = p => this.b14Schub(p[0], p[1]), deck = (e, L) => { if (!L) return; e.deck = Float32Array.from(L, v => v === null ? NaN : v + h0); }; for (let i = 0; i < K.length; i += 2) N.push(this.node(...V([K[i] / 10, K[i + 1] / 10])));
     for (const [a, b, cl, nm, fl, hw, gl, gr, q, dk] of d.kanten) {
-      const p = paare(q); if (p.length < 2) continue; const t = ['ort', 'kreis', 'wohn', 'gasse', 'weg', 'feld', 'ramp'][cl], m = p[p.length >> 1], inn = (fl & 4) > 0, type = t === 'ort' ? 'stadt' : t === 'wohn' || t === 'gasse' ? 'zone' : t === 'kreis' ? 'kreis' : t === 'ramp' ? 'ramp' : 'feld';
+      const p = paare(q).map(V); if (p.length < 2) continue; const t = ['ort', 'kreis', 'wohn', 'gasse', 'weg', 'feld', 'ramp'][cl], m = p[p.length >> 1], inn = (fl & 4) > 0, type = t === 'ort' ? 'stadt' : t === 'wohn' || t === 'gasse' ? 'zone' : t === 'kreis' ? 'kreis' : t === 'ramp' ? 'ramp' : 'feld';
       const name = nm >= 0 ? d.namen[nm] : t === 'weg' || t === 'feld' ? (this.cls(m[0], m[1]) === WALD ? 'Waldweg' : 'Feldweg') : t === 'kreis' ? 'Kreisstraße' : t === 'ramp' ? 'Rampe B 14' : 'Anliegerstraße', e = this.edge(N[a], N[b], type, p, { name, main: fl & 1, rural: t !== 'feld' && t !== 'weg' && t !== 'ramp' ? 1 : 0, art: t, zu: fl & 2 ? 1 : 0 }); deck(e, dk);
       const B = RT[t], h = hw / 100, G = [gl / 100, gr / 100]; e.T = { ...B, hw: h, lw: B.one ? B.lw : h * 0.93, gl: G[0], gr: G[1], walk: Math.max(...G), side: undefined };
       if (t === 'kreis') { if (!inn) e.rural = 0; e.limit = inn ? 50 : name === 'Anschluss B 14' ? 60 : this.inOrt(p[0][0], p[0][1]) || this.inOrt(p[p.length - 1][0], p[p.length - 1][1]) ? 70 : 100; } else e.limit = t === 'ort' ? 50 : t === 'wohn' ? inn ? 30 : 50 : t === 'gasse' ? 20 : t === 'ramp' ? 60 : 30;
     }
     this.kreisD = d.kreise.map(([i, r, a]) => [N[i], r / 10, a]);
     // Bundesstraße 14: beide Richtungsfahrbahnen in amtlicher Lage und Höhe
-    this.ab = d.auto.map(([q, dk], i) => { const p = paare(q), A = this.node(p[0][0], p[0][1], { auto: 1 }), B = this.node(p[p.length - 1][0], p[p.length - 1][1], { auto: 1 }), e = this.edge(A, B, 'auto', p, { name: 'B 14', outer: 0, limit: 120 }); deck(e, dk); return e; }); this.abMid = this.ab[0].p;
+    this.ab = d.auto.map(([, dk], i) => { const p = this.b14[i].neu, A = this.node(p[0][0], p[0][1], { auto: 1 }), B = this.node(p[p.length - 1][0], p[p.length - 1][1], { auto: 1 }), e = this.edge(A, B, 'auto', p, { name: 'B 14', outer: 0, limit: 120 }); deck(e, dk); return e; }); this.abMid = this.ab[0].p;
     const nah = (x, z) => this.ab.some(e => e.p.some((p, i) => { const q = e.p[i + 1]; if (!q || Math.abs(p[0] - x) > 20 || Math.abs(p[1] - z) > 20) return false; const dx = q[0] - p[0], dz = q[1] - p[1], t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p[0] + dx * t - x, p[1] + dz * t - z) < 4; }));
     for (const e of this.edges) if (e.type === 'ramp') { const A = this.nodes[e.a], B = this.nodes[e.b], as = A.z < 900 ? 'Winnenden-West' : 'Schwaikheim-Korb'; if (nah(A.x, A.z)) { e.exit = 1; A.merge = 1; e.name = 'Ausfahrt ' + as; } else if (nah(B.x, B.z)) { e.entry = 1; B.merge = 1; e.name = 'Auffahrt B 14'; } }
     // Bahnstrecke Waiblingen–Backnang mit Brücke und Tunnel
     const [q, dk, tun] = d.bahn, mid = this.bahn = paare(q), A = this.node(mid[0][0], mid[0][1], { auto: 1 }), B = this.node(mid[mid.length - 1][0], mid[mid.length - 1][1], { auto: 1 }), be = this.bahnE = this.edge(A, B, 'bahn', mid, { name: 'Bahnstrecke', outer: 1 }); deck(be, dk); be.tun = tun; this.portale = tun.flatMap(([a, b]) => [[a, 1], [b, -1]]);
     this.wasser = d.wasser.map(([w, nm, L, y]) => ({ w: w / 10, nm, p: paare(L), y: y.map(v => v + h0) })); this.teiche = d.teich.map(([y, L]) => ({ y: y + h0, p: paare(L) }));
+  }
+  // Die amtlichen Achsen der B 14 liegen teils nur 7 m auseinander, die Fahrbahnen sind samt Randstreifen 10,8 m breit.
+  // Beide rücken so weit nach außen, dass eine doppelte Mittelplanke dazwischen Platz hat; Rampen, Querstraßen und Gelände wandern mit.
+  b14Weiten() {
+    const SOLL = 12.5, P = this.d.auto.map(([q]) => paare(q)), Z = this.b14Z = new Map(), nah = (x, z, L) => { let b = 1e9; for (let i = 0; i < L.length - 1; i++) { const a = L[i], dx = L[i + 1][0] - a[0], dz = L[i + 1][1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); b = Math.min(b, Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z)); } return b; };
+    this.b14 = P.map((p, k) => {
+      const n = p.length, roh = p.map(q => { const D = nah(q[0], q[1], P[1 - k]); return D < 40 ? Math.max(0, (SOLL - D) / 2) : 0; }), at = (L, i) => L[clamp(i, 0, n - 1)], hoch = roh.map((_, i) => { let m = 0; for (let j = -5; j <= 5; j++) m = Math.max(m, at(roh, i + j)); return m; }), weg = hoch.map((_, i) => { let s = 0; for (let j = -5; j <= 5; j++) s += at(hoch, i + j); return s / 11; });
+      const re = p.map((_, i) => { const a = at(p, i - 1), b = at(p, i + 1), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }), neu = p.map((q, i) => [q[0] + re[i][0] * weg[i], q[1] + re[i][1] * weg[i]]);
+      for (let i = 0; i < n - 1; i++) { const s = [p[i][0], p[i][1], p[i + 1][0] - p[i][0], p[i + 1][1] - p[i][1], weg[i], weg[i + 1], re[i], re[i + 1]]; for (let a = Math.floor((Math.min(p[i][0], p[i + 1][0]) - 32) / 32); a <= Math.floor((Math.max(p[i][0], p[i + 1][0]) + 32) / 32); a++) for (let b = Math.floor((Math.min(p[i][1], p[i + 1][1]) - 32) / 32); b <= Math.floor((Math.max(p[i][1], p[i + 1][1]) + 32) / 32); b++) { const key = b * 4096 + a; let c = Z.get(key); if (!c) Z.set(key, c = []); c.push(s); } }
+      return { alt: p, neu, weg };
+    });
+    // Gelände mitnehmen: neue Rasterhöhe = alte Höhe an der Stelle, die hierher gewandert ist
+    const n = this.sn, g = this.sg, alt = g.slice(), o = this.so, S = (x, z) => { const u = clamp((x - o) / 4, 0, n - 1.01), v = clamp((z - o) / 4, 0, n - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * n + i; return lerp(lerp(alt[k], alt[k + 1], a), lerp(alt[k + n], alt[k + n + 1], a), b); };
+    for (const key of Z.keys()) { const b = Math.floor((key + 2048) / 4096), a = key - b * 4096; for (let j = Math.max(0, Math.ceil((b * 32 - o) / 4)); j < Math.min(n, ((b + 1) * 32 - o) / 4); j++) for (let i = Math.max(0, Math.ceil((a * 32 - o) / 4)); i < Math.min(n, ((a + 1) * 32 - o) / 4); i++) { const x = o + i * 4, z = o + j * 4; let q = [x, z]; for (let k = 0; k < 3; k++) { const v = this.b14Schub(q[0], q[1]); q = [x - (v[0] - q[0]), z - (v[1] - q[1])]; } if (Math.abs(q[0] - x) + Math.abs(q[1] - z) > 0.01) g[j * n + i] = S(q[0], q[1]); } }
+  }
+  b14Schub(x, z) { // wohin der Punkt (x, z) der amtlichen Karte gewandert ist: rechts der Achse voll, bis 30 m auslaufend, zur Mitte hin null
+    const c = this.b14Z.get(Math.floor(z / 32) * 4096 + Math.floor(x / 32)); if (!c) return [x, z]; let b = 34, B = null, T = 0; for (const s of c) { const t = clamp(((x - s[0]) * s[2] + (z - s[1]) * s[3]) / (s[2] * s[2] + s[3] * s[3] || 1), 0, 1), d = Math.hypot(s[0] + s[2] * t - x, s[1] + s[3] * t - z); if (d < b) { b = d; B = s; T = t; } } if (!B) return [x, z];
+    const rx = lerp(B[6][0], B[7][0], T), rz = lerp(B[6][1], B[7][1], T), q = (x - B[0] - B[2] * T) * rx + (z - B[1] - B[3] * T) * rz, w = lerp(B[4], B[5], T) * (q < 0 ? smooth(-3.6, 0, q) : smooth(30, 14, q)); return [x + rx * w, z + rz * w];
   }
   finishNodes() { super.finishNodes(); for (const n of this.nodes) { if (!n.arms) continue; if (n.ctl === 'signal') n.ctl = 'prio'; } }
   riverDist() { return 1e3; }
@@ -78,7 +96,8 @@ export class Schwaikheim extends World {
       const k = Math.floor((b.z + HALF) / CH) * 64 + Math.floor((b.x + HALF) / CH); let A = L.get(k); if (!A) L.set(k, A = []); A.push(b); this.nLots++;
     }
   }
+  amB14(x, z, rand) { const c = this.cells.get(Math.floor(z / 32) * 4096 + Math.floor(x / 32)); if (c) for (const g of c.s) { if (g.e.type !== 'auto' && g.e.type !== 'ramp') continue; const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1); if (Math.hypot(px - g.dx * t, pz - g.dz * t) < g.e.T.hw + rand) return true; } return false; } // Krone hinge in die Fahrbahn
   baumliste() { // Baumspitzen aus dem Oberflächenmodell: Ort, Höhe, Nadelbaum; nach Kartenstück sortiert
-    const M = this.baum = new Map(), t = this.tr; for (let i = 0; i < t.length; i += 6) { const x = (t[i] | t[i + 1] << 8) / 16 - 2048, z = (t[i + 2] | t[i + 3] << 8) / 16 - 2048; if (this.imHaus(x, z)) continue; const k = Math.floor((z + HALF) / CH) * 64 + Math.floor((x + HALF) / CH); let a = M.get(k); if (!a) M.set(k, a = []); a.push(x, z, t[i + 4] / 5, t[i + 5]); } this.tr = null;
+    const M = this.baum = new Map(), t = this.tr; for (let i = 0; i < t.length; i += 6) { const [x, z] = this.b14Schub((t[i] | t[i + 1] << 8) / 16 - 2048, (t[i + 2] | t[i + 3] << 8) / 16 - 2048); if (this.imHaus(x, z) || this.amB14(x, z, Math.min(3.4, t[i + 4] / 5 * 0.3))) continue; const k = Math.floor((z + HALF) / CH) * 64 + Math.floor((x + HALF) / CH); let a = M.get(k); if (!a) M.set(k, a = []); a.push(x, z, t[i + 4] / 5, t[i + 5]); } this.tr = null;
   }
 }
