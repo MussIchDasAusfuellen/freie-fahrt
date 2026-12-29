@@ -56,7 +56,7 @@ export class Bild {
     this.qs = new THREE.Scene(); this.qm = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mF); this.qm.frustumCulled = false; this.qs.add(this.qm); this.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.groesse();
   }
   groesse() { if (!this.post) return; const s = this.r.getDrawingBufferSize(new THREE.Vector2()), w = Math.max(64, Math.round(s.x * this.sk)), h = Math.max(36, Math.round(s.y * this.sk)); if (s.x !== this.W || s.y !== this.H) { this.W = s.x; this.H = s.y; this.h.forEach(t => t.setSize(s.x, s.y)); let a = s.x, b = s.y; this.b.forEach((t, i) => { a = Math.max(2, a >> 1); b = Math.max(2, b >> 1); t.setSize(a, b); if (i < 4) this.u[i].setSize(a, b); }); this.neu = true; }
-    if (w !== this.w || h !== this.hh) { this.w = w; this.hh = h; this.rt.setSize(w, h); const k = w > 1100 ? 2 : 1; if (this.ao) this.ao.forEach(t => t.setSize(Math.max(2, w / k | 0), Math.max(2, h / k | 0))); } }
+    if (w !== this.w || h !== this.hh) { this.w = w; this.hh = h; this.rt.setSize(w, h); const k = w > 1100 ? 2 : 1; for (const t of this.ao || this.aoR || []) t.setSize(Math.max(2, w / k | 0), Math.max(2, h / k | 0)); } }
   durch(m, z) { this.qm.material = m; this.r.setRenderTarget(z); this.r.render(this.qs, this.qc); }
   render(cam, sky, model) {
     const r = this.r; if (this.q.shadow) r.shadowMap.needsUpdate = true; if (!this.post) { r.render(this.s, cam); return; }
