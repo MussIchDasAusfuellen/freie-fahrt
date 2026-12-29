@@ -12,12 +12,12 @@ Open-World-Fahrsimulation im Browser. Elf Fahrzeuge, zwei Welten, Verkehr, Fußg
 | Klasse | Fahrzeug | Leistung | Antrieb |
 |---|---|---|---|
 | Pkw | Kleinwagen | 95 PS | Front |
-| Pkw | Kombi | 190 PS, Diesel | Heck |
+| Pkw | Limousine | 190 PS, Diesel | Heck |
 | Pkw | Sportcoupé | 510 PS | Heck |
 | Pkw | Sportwagen | 560 PS | Allrad |
 | Gelände | Geländewagen | 422 PS | Allrad, 3 Sperren, Untersetzung |
 | Gelände | Pick-up | 240 PS, Diesel | Allrad, Untersetzung |
-| Nutzfahrzeug | Transporter | 150 PS, Diesel | Heck |
+| Pkw | Van | 150 PS, Diesel | Front |
 | Nutzfahrzeug | Kipper 26 t | 394 PS, Diesel | 6×4 |
 | Nutzfahrzeug | Sattelzug 40 t | 449 PS, Diesel | Heck |
 | Bus | Gelenkbus 18 m | 360 PS, Diesel | Heck |
@@ -48,7 +48,14 @@ Jeder Fahrzeugteil ist ein starrer Körper mit sechs Freiheitsgraden, gerechnet 
 - **Gelenke:** Königszapfen und Drehkranz mit Wank- und Knickkopplung
 - **Unfälle:** Impulsrechnung mit Reibung, Stauchtiefe nach Geschwindigkeitsänderung, verbogene Spur, Reifenpanne, Kühler- und Motorschaden
 
-Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Klasse. Trägheitsmomente, Feder- und Dämpferraten, Reifenbeiwerte und einzelne Übersetzungen sind geschätzt oder so berechnet, dass die Fahrleistungen passen. Die Karosserien sind eigene, klassentypische Entwürfe ohne Marken und keine Nachbildung bestimmter Modelle.
+Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Klasse. Trägheitsmomente, Feder- und Dämpferraten, Reifenbeiwerte und einzelne Übersetzungen sind geschätzt oder so berechnet, dass die Fahrleistungen passen. Die Karosserien der Pkw, des Geländewagens und des Pick-ups sind freie 3D-Modelle ohne Marken (siehe Quellen), Busse und Lkw eigene Entwürfe. Kein Fahrzeug bildet ein bestimmtes Serienmodell nach.
+
+## Grafik
+
+- **Fahrzeuge:** Netze mit 18.000 bis 125.000 Dreiecken, Lack mit Klarlack und Spiegelung der Umgebung, Innenraum, verformbar. Verkehr und geparkte Autos aus zehn Modellen mit je rund 7.000 Dreiecken
+- **Fassaden:** Fenster mit Laibung, Rahmen, Rollläden, Vorhängen und eingerichteten Räumen, je Bildpunkt aus dem Blickstrahl gerechnet (`js/fassade.js`)
+- **Himmel:** Raumwolken in einer 3D-Schicht, laufend neu gerechnet und überblendet (`js/wolken.js`)
+- **Bild:** Die Szene wird ab der Stufe „Mittel“ kleiner berechnet und über mehrere Bilder zum scharfen Vollbild zusammengesetzt, dazu Umgebungsverdeckung, Überstrahlung und eine Belichtung, die sich wie das Auge anpasst (`js/bild.js`). Die Berechnungsgröße regelt sich nach der Bildrate
 
 ## Klang
 
@@ -70,11 +77,14 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/pflanzen.js` | Bäume, Fernbilder, Gras |
 | `js/leben.js` | Fußgänger, S-Bahn |
 | `js/textures.js`, `js/material.js`, `js/bild.js` | Oberflächen, Shader, Spiegelungen, Bildnachbearbeitung |
-| `js/carmesh.js`, `js/karosserie.js`, `js/flotte.js` | Fahrzeugmodelle, Innenraum, Räder, Verformung |
+| `js/auto.js` | Fahrzeugmodelle aus Dateien, Lack, Verformung |
+| `js/carmesh.js`, `js/karosserie.js`, `js/flotte.js` | gezeichnete Fahrzeuge (Busse, Lkw), Räder, Ersatz ohne Netz |
 | `js/traffic.js` | Verkehr, Ampeln, Regelprüfung |
-| `js/sky.js`, `js/fx.js` | Himmel, Wetter, Partikel |
+| `js/sky.js`, `js/wolken.js`, `js/fx.js` | Himmel, Wolken, Wetter, Partikel |
+| `js/fassade.js` | Fenster und Räume der Häuser |
 | `js/audio.js`, `js/engine-worklet.js` | Klang |
 | `js/input.js`, `js/hud.js`, `js/main.js`, `js/daten.js` | Steuerung, Anzeigen, Ablauf, Laden |
+| `data/autos`, `data/himmel` | Fahrzeugmodelle, Rauschkörper für Wolken |
 | `data/schwaikheim`, `data/foto`, `data/ton` | Geodaten, Texturen, Klänge |
 
 In Schwaikheim lädt das Spiel ab der Grafikstufe „Mittel“ das amtliche Luftbild mit 20 cm Auflösung rund um das Fahrzeug nach (`js/luftbild.js`), und zwar direkt vom Kartendienst des Landes. Es liegt auf dem Boden und auf den Dächern. Abschalten: Menü, „Grafik und Ton“, „Feines Luftbild“. Ohne Netz bleibt das gespeicherte Bild mit 1 m Auflösung.
@@ -86,6 +96,11 @@ Welt direkt öffnen: `?welt=schwaikheim` oder `?welt=falkenstadt`
 | Inhalt | Quelle | Lizenz |
 |---|---|---|
 | Schwaikheim: Geländemodell DGM1, 3D-Gebäude LoD2, Basis-DLM, ALKIS, Oberflächenmodell, Luftbild | LGL-BW (2026), www.lgl-bw.de, bearbeitet | [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0) |
+| Sportcoupé | [Generic Sport Coupé Car](https://sketchfab.com/3d-models/820a13c4831c41959ce75e6c2014e882), Márcio Meireles, bearbeitet | CC BY 4.0 |
+| Limousine | [Generic Sedan Car](https://sketchfab.com/3d-models/58c33766470d46e7b2aed542650494e5), Márcio Meireles, bearbeitet | CC BY 4.0 |
+| Kleinwagen, Pick-up, Van, Verkehr, geparkte Autos | [Generic passenger car pack](https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5), Comrade1280, bearbeitet | CC BY 4.0 |
+| Sportwagen | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, nach „Free Concept Car 004“ von Unity Fan, bearbeitet, Logos entfernt | CC BY 4.0 |
+| Geländewagen | „Free Concept Car 006“, Unity Fan, bearbeitet | vom Urheber als CC0 (public domain) veröffentlicht |
 | Texturen für Boden, Putz, Dächer, Rinde | ambientCG, Poly Haven, Nobiax/yughues, bearbeitet | CC0 |
 | Laub von Buche, Eiche, Ulme | LordSamueliSolo / LadyLionStudios, Sketchfab ([Buche](https://sketchfab.com/3d-models/beech-trees-free-low-poly-f59546058ee44e73920e79fa78614f21), [Eiche](https://sketchfab.com/3d-models/oak-trees-free-low-poly-7a689370f9ec46cea2cbc94641c225e6), [Ulme](https://sketchfab.com/3d-models/elm-trees-free-low-poly-352c29c013434d6585e74332699310e2)), bearbeitet | CC BY 4.0 |
 | Motorsimulation und Auspuff-Impulsantworten | engine-sim, Ange Yaghi | MIT |

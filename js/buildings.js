@@ -12,11 +12,11 @@ const STY = { // Ebene, Jochbreite, Geschosshöhe
 export function building(G, b, y0, world, cols) {
   const r = rng(b.seed * 7 + 13), c = Math.cos(b.a), s = Math.sin(b.a), W = b.w / 2, D = b.d / 2, P = (u, v, y) => [b.x + c * u - s * v, y, b.z + s * u + c * v], N = (u, v, y = 0) => [c * u - s * v, y, s * u + c * v];
   const st = STY[b.st], L = LI[st[0]], sd = b.seed & 255, y1 = y0 + b.h, by = y0 - 1.6;
-  const tint = b.st === 'glas' ? [0xffffff, 0xd4e6f2, 0xc8dce0][sd % 3] : b.st === 'glas2' || b.st === 'buero' ? [0xffffff, 0xe6dccb, 0xc9c9c9, 0xd8d2c4][sd % 4] : b.st === 'halle' ? [0xffffff, 0xb9c8d6, 0xd6d2c6, 0x9fb1a4][sd % 4] : b.st === 'kirche' || b.st === 'scheune' || b.st === 'funk' ? 0xffffff : b.st === 'platte' ? [0xffffff, 0xf0dcc0, 0xc8d8e0][sd % 3] : b.st === 'fach' ? [0xfbf6ea, 0xf3e4c4, 0xf2d9b8, 0xeef0ea][sd % 4] : PLASTER[(r() * PLASTER.length) | 0];
+  const tint = b.st === 'glas' ? [0xffffff, 0xd4e6f2, 0xc8dce0][sd % 3] : b.st === 'glas2' || b.st === 'buero' ? [0xffffff, 0xe6dccb, 0xc9c9c9, 0xd8d2c4][sd % 4] : b.st === 'halle' ? [0xffffff, 0xb9c8d6, 0xd6d2c6, 0x9fb1a4][sd % 4] : b.st === 'kirche' || b.st === 'scheune' || b.st === 'funk' ? 0xffffff : b.st === 'platte' ? [0xffffff, 0xf0dcc0, 0xc8d8e0][sd % 3] : b.st === 'fach' ? [0xfbf6ea, 0xf3e4c4, 0xf2d9b8, 0xeef0ea][sd % 4] : PLASTER[(r() * PLASTER.length) | 0], bk = (b.st === 'gruender' || b.st === 'wohn' || b.st === 'altbau') && sd % 5 === 1, tb = bk ? [0xc9805e, 0xb56a4e, 0xc08c70, 0xa8604a][sd >> 3 & 3] : 0;
   cols.push({ x: b.x, z: b.z, fx: c, fz: s, hx: W, hz: D, y0: by, y1 });
   if (b.st === 'kirche') return church(G, b, y0, P, N, cols, c, s);
   if (b.st === 'funk') return tower(G, b, y0);
-  const wall = (u0, v0, u1, v1, nu, nv, ya, yb, lay, bays, fl, t, seed = sd, flag = 0) => G.quad(P(u0, v0, ya), P(u1, v1, ya), P(u1, v1, yb), P(u0, v0, yb), N(nu, nv), [0, fl, bays, fl, bays, 0, 0, 0], lay, t, seed, flag);
+  const wall = (u0, v0, u1, v1, nu, nv, ya, yb, lay, bays, fl, t, seed = sd, flag = 0) => { if (bk && t === tint) { t = tb; flag = flag || 8; } G.quad(P(u0, v0, ya), P(u1, v1, ya), P(u1, v1, yb), P(u0, v0, yb), N(nu, nv), [0, fl, bays, fl, bays, 0, 0, 0], lay, t, seed, flag); };
   const nW = Math.max(1, Math.round(b.w / st[1])), nD = Math.max(1, Math.round(b.d / st[1])), nF = Math.max(1, Math.round(b.h / st[2])), fh = b.h / nF;
   let g0 = y0; // Erdgeschoss
   const shop = (b.st === 'altbau' || b.st === 'gruender' || b.st === 'fach') && b.d > 9 && nF > 2 && r() < (Math.hypot(b.x, b.z) < 660 ? 0.62 : 0.12), sockel = LI.plain, high = b.h > 40;
@@ -24,7 +24,7 @@ export function building(G, b, y0, world, cols) {
   const base = b.st === 'halle' ? 0x8f9498 : 0x8a857c;
   for (const [u0, v0, u1, v1, nu, nv, n] of [[-W, D, W, D, 0, 1, nW], [W, D, W, -D, 1, 0, nD], [W, -D, -W, -D, 0, -1, nW], [-W, -D, -W, D, -1, 0, nD]]) {
     wall(u0, v0, u1, v1, nu, nv, by, y0 + 0.35, sockel, 1, 1, base);
-    if (shop && nv === 1) { const k = Math.max(1, Math.round(b.w / 4.2)); wall(u0, v0, u1, v1, nu, nv, y0 + 0.35, y0 + fh, LI.laden, k, 1, [0xffffff, 0xd8e4d0, 0xe8d0c0, 0xc8d4e4, 0xf0e0b0][sd % 5], sd, 3); wall(u0, v0, u1, v1, nu, nv, y0 + fh, y1, L, n, nF - 1, tint); }
+    if (shop && nv === 1) { const k = Math.max(1, Math.round(b.w / 4.2)); wall(u0, v0, u1, v1, nu, nv, y0 + 0.35, y0 + fh, LI.laden, k, 1, [0xffffff, 0xd8e4d0, 0xe8d0c0, 0xc8d4e4, 0xf0e0b0][sd % 5], sd, 3); wall(u0, v0, u1, v1, nu, nv, y0 + fh, y1, L, n, nF - 1, tint); const ns = Math.max(1, Math.round(b.w / 8.5)); for (let i = 0; i < ns; i++) { const m = -W + (i + 0.5) * b.w / ns, hw = Math.min(2.3, b.w / ns * 0.42), o = D + 0.07, q = (sd * 3 + i * 7) % 10, yy = y0 + fh * 0.875, hh = 0.23, A = [P(m - hw, o, yy - hh), P(m + hw, o, yy - hh), P(m + hw, o, yy + hh), P(m - hw, o, yy + hh)], v0 = q / 10 + 0.004, v1 = (q + 1) / 10 - 0.004; G.quad(...A, N(0, 1), [0, v1, 1, v1, 1, v0, 0, v0], LI.schilder, 0xffffff, sd, 2); const B = [P(m - hw, D, yy + hh), P(m + hw, D, yy + hh)]; G.quad(A[3], A[2], B[1], B[0], [0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1], LI.metall, 0x55585a); } }
     else if (b.st === 'halle' && nv === 1) { wall(u0, v0, u1, v1, nu, nv, y0 + 0.35, y0 + 4.6, LI.tor, Math.max(2, Math.round(b.w / 5.5)), 1, tint); wall(u0, v0, u1, v1, nu, nv, y0 + 4.6, y1, L, n, 0.5, tint); }
     else if (high) { // Sockel, Schaft
       wall(u0, v0, u1, v1, nu, nv, y0 + 0.35, y0 + 5.2, LI.laden, Math.round(n * 0.7) || 1, 1, 0xdadde0, sd, 3); wall(u0, v0, u1, v1, nu, nv, y0 + 5.2, y1, L, n, nF - 1, tint);

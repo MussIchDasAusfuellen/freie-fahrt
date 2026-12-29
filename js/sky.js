@@ -16,7 +16,7 @@ const C = (r, g, b) => new THREE.Color(r, g, b);
 // Sonnenhöhe (Grad) → Zenit, Horizont, Sonnenlicht, Stärke, Umgebungslicht
 const TAB = [
   [-14, C(0.004, 0.007, 0.018), C(0.012, 0.017, 0.032), C(0.35, 0.45, 0.8), 0.22, 0.16], [-7, C(0.015, 0.03, 0.085), C(0.07, 0.075, 0.12), C(0.4, 0.45, 0.7), 0.16, 0.25], [-2, C(0.05, 0.10, 0.25), C(0.55, 0.30, 0.20), C(1, 0.42, 0.18), 0.15, 0.5],
-  [2, C(0.10, 0.20, 0.44), C(0.95, 0.55, 0.32), C(1, 0.52, 0.24), 1.5, 0.8], [8, C(0.14, 0.30, 0.62), C(0.88, 0.74, 0.60), C(1, 0.75, 0.50), 2.8, 1.05], [20, C(0.15, 0.36, 0.76), C(0.66, 0.77, 0.90), C(1, 0.90, 0.75), 3.7, 1.25], [60, C(0.12, 0.33, 0.78), C(0.58, 0.74, 0.93), C(1, 0.96, 0.88), 4.3, 1.4],
+  [2, C(0.10, 0.20, 0.44), C(0.95, 0.55, 0.32), C(1, 0.52, 0.24), 1.5, 0.8], [8, C(0.14, 0.30, 0.62), C(0.88, 0.74, 0.60), C(1, 0.75, 0.50), 2.8, 1.05], [20, C(0.12, 0.31, 0.72), C(0.62, 0.74, 0.88), C(1, 0.88, 0.70), 4.1, 1.22], [60, C(0.085, 0.27, 0.70), C(0.52, 0.69, 0.89), C(1, 0.94, 0.83), 4.8, 1.32],
 ];
 
 // Sonnenlicht mit zwei Schattenkarten: scharf um das Fahrzeug, grob bis zum Rand der nahen Landschaft
@@ -43,13 +43,13 @@ export class Sky {
       if (q.weit) { this.sun2 = new THREE.DirectionalLight(0x000000, 0); scene.add(this.sun2, this.sun2.target); this.sun2.castShadow = true; const w = this.sun2.shadow, e = q.weit; w.mapSize.set(2048, 2048); w.camera.left = -e; w.camera.right = e; w.camera.top = e; w.camera.bottom = -e; w.camera.near = 1; w.camera.far = 1500; w.bias = -0.0016; w.normalBias = 0.9; w.autoUpdate = false; w.needsUpdate = true; kaskade(); } }
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { ...U, uSunC: { value: C(1, 1, 1) }, uStar: { value: 0 }, uCl: { value: 0.3 }, uClC: { value: C(1, 1, 1) }, uFl: { value: 0 }, uMoon: { value: new THREE.Vector3() } },
       vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position*100.,1.); gl_Position=p.xyww; }',
-      fragmentShader: COMMON + `uniform vec3 uSunC,uClC,uMoon; uniform float uStar,uCl,uFl; varying vec3 vD;
+      fragmentShader: '#define FEINWOLK\n' + COMMON + `uniform vec3 uSunC,uClC,uMoon; uniform float uStar,uCl,uFl; varying vec3 vD;
       float fb(vec2 p){ float s=0.,a=.5; for(int i=0;i<${q.clouds};i++){ s+=a*vns(p); p=mat2(1.6,1.2,-1.2,1.6)*p+3.1; a*=.5; } return s; }
       void main(){ vec3 d=normalize(vD); float h=max(d.y,0.); vec3 c=mix(uHor,uZen,pow(h,.42)); float sd=max(dot(d,uSunDir),0.); float vis=1.-uCl*.93;
         c+=uSunC*(pow(sd,6.)*.10+pow(sd,48.)*.22+pow(sd,420.)*.8)*vis; c+=uSunC*smoothstep(.99985,.99993,sd)*14.*vis*step(-.02,d.y);
         if(uStar>0.&&d.y>0.){ vec3 g=floor(d*190.); float s=h21(g.xy+g.z*17.3); float t=step(.9972,s)*smoothstep(.55,.1,length(fract(d*190.)-.5)); c+=vec3(.8,.88,1.)*t*uStar*(.4+fract(s*991.))*(1.-uCl); }
         float md=dot(d,uMoon); c+=vec3(.9,.92,.85)*smoothstep(.99990,.99994,md)*uStar*1.3*(1.-uCl*.9)*(.7+.3*vns(d.xy*240.)); c+=vec3(.25,.3,.4)*pow(max(md,0.),300.)*uStar*.35;
-        if(d.y>.01){ vec2 p=d.xz/(d.y+.09)*1.25+uTime*vec2(.0045,.002); float n=fb(p), n2=fb(p+uSunDir.xz*.13+.02); float cv=smoothstep(1.-uCl*.93-.18,1.-uCl*.80+.14,n*1.22); float lit=clamp(.55+(n-n2)*2.6,0.,1.4);
+        c=wolkMix(c,d,uClC*.95); if(uWolkAn<.5&&d.y>.01){ vec2 p=d.xz/(d.y+.09)*1.25+uTime*vec2(.0045,.002); float n=fb(p), n2=fb(p+uSunDir.xz*.13+.02); float cv=smoothstep(1.-uCl*.93-.18,1.-uCl*.80+.14,n*1.22); float lit=clamp(.55+(n-n2)*2.6,0.,1.4);
           vec3 cc=mix(uHor*.62+uZen*.12,uClC,lit); cc=mix(cc,uHor*.72,smoothstep(.75,1.,uCl)*.55); cc+=uSunC*pow(sd,12.)*.22*vis; c=mix(c,cc,cv*smoothstep(.01,.16,d.y)*.96); }
         c+=uFl*vec3(.7,.78,1.)*(.4+.6*vns(d.xz*3.)); gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
@@ -72,19 +72,19 @@ export class Sky {
   get hours() { return this.time; }
   update(dt, cam, world, focus) {
     const now = new Date(); let doy = 135;
-    if (this.mode === 'sync') { this.time = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600; doy = Math.floor((now - new Date(now.getFullYear(), 0, 0)) / 864e5); } else this.time = (this.time + dt * this.speed / 3600) % 24;
+    if (this.mode === 'sync') { this.time = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600; } else this.time = (this.time + dt * this.speed / 3600) % 24;
     if (this.auto) { this.nextT = (this.nextT || 0) - dt; if (this.nextT <= 0) { this.nextT = 120 + Math.random() * 180; const k = ['sonne', 'sonne', 'wolken', 'wolken', 'regen', 'gewitter', 'nebel', 'schnee', 'eis']; this.w = k[Math.random() * k.length | 0]; } }
     const T = WEATHER[this.w], c = this.cur, k = 1 - Math.exp(-dt * 0.55); for (const q of ['cloud', 'rain', 'flakes', 'fog', 'light']) c[q] += (T[q] - c[q]) * k; const s = this.surf; for (const q of ['wet', 'snow', 'ice']) { const r = T[q] > s[q] ? 0.16 : 0.10; s[q] += clamp(T[q] - s[q], -r * dt, r * dt); world.weather[q] = s[q]; }
     // Sonnenstand
-    const dst = this.mode === 'sync' ? -now.getTimezoneOffset() / 60 : 2, H = (this.time - dst + 0.63 - 12) * Math.PI / 12, de = -0.4093 * Math.cos(2 * Math.PI * (doy + 10) / 365), la = 0.8727, sE = Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H), el = Math.asin(sE), ex = -Math.cos(de) * Math.sin(H), nz = Math.cos(la) * Math.sin(de) - Math.sin(la) * Math.cos(de) * Math.cos(H);
+    const dst = 2, H = (this.time - dst + 0.63 - 12) * Math.PI / 12, de = -0.4093 * Math.cos(2 * Math.PI * (doy + 10) / 365), la = 0.8727, sE = Math.sin(la) * Math.sin(de) + Math.cos(la) * Math.cos(de) * Math.cos(H), el = Math.asin(sE), ex = -Math.cos(de) * Math.sin(H), nz = Math.cos(la) * Math.sin(de) - Math.sin(la) * Math.cos(de) * Math.cos(H);
     const d = this.sunDir.set(ex, sE, -nz).normalize(), deg = el * 57.3; this.el = deg; let i = 1; while (i < TAB.length - 1 && TAB[i][0] < deg) i++; const a = TAB[i - 1], b = TAB[i], t = clamp((deg - a[0]) / (b[0] - a[0]), 0, 1);
     this.zen.lerpColors(a[1], b[1], t); this.hor.lerpColors(a[2], b[2], t); this.sc.lerpColors(a[3], b[3], t); let I = lerp(a[4], b[4], t), am = lerp(a[5], b[5], t);
     const oc = smooth(0.45, 1, c.cloud), g = (this.hor.r + this.hor.g + this.hor.b) / 3 * (0.55 + 0.35 * c.light), gz = (this.zen.r + this.zen.g + this.zen.b) / 3 * (0.7 + 0.4 * c.light) + g * 0.25; const G1 = C(g * 0.95, g, g * 1.06), G2 = C(gz * 0.95, gz, gz * 1.08); this.hor.lerp(G1, oc * 0.92); this.zen.lerp(G2, oc * 0.94);
     // Gewitter: Blitz
     if (T.storm && this.surf.wet > 0.3) { this.fl = (this.fl === undefined ? 5 : this.fl) - dt; if (this.fl < 0) { this.fl = 5 + Math.random() * 14; this.flash = 1; this.thunder = 0.6 + Math.random() * 3; } } this.flash = Math.max(0, this.flash - dt * (Math.random() < 0.2 ? 1 : 4)); if (this.thunder > 0) { this.thunder -= dt; if (this.thunder <= 0 && this.onThunder) this.onThunder(); }
     const night = smooth(3, -5, deg), vis = Math.pow(c.light, 0.9); U.uNight.value = Math.max(smooth(4, -3, deg), smooth(0.4, 0.12, c.light) * 0.6 * smooth(20, 6, deg)); this.night = night; this.dark = Math.max(smooth(6, 0, deg), smooth(0.36, 0.2, c.light) * 0.9); // dunkel genug für Abblendlicht
-    const sd = deg > -3 ? d : this.moon || (this.moon = new THREE.Vector3(0.45, 0.62, 0.3).normalize()); this.sun.color.copy(this.sc); this.sun.intensity = I * vis * (deg > -3 ? 1 : 1 - c.cloud * 0.8) + this.flash * 3; this.hemi.intensity = (this.q.post ? 1.34 : 1) * am * (0.92 + 0.36 * oc) * lerp(1, 0.75 + 0.3 * c.light, oc) + this.flash * 2;
-    const snowUp = s.snow * 0.35; this.hemi.color.copy(this.zen).lerp(this.hor, 0.74).multiplyScalar(1.5 / Math.max(0.12, this.zen.g + this.hor.g)); this.hemi.groundColor.setRGB(0.36 + snowUp, 0.35 + snowUp, 0.31 + snowUp).multiplyScalar(0.9);
+    const sd = deg > -3 ? d : this.moon || (this.moon = new THREE.Vector3(0.45, 0.62, 0.3).normalize()); this.sun.color.copy(this.sc); this.sun.intensity = I * vis * (deg > -3 ? 1 : 1 - c.cloud * 0.8) + this.flash * 3; this.hemi.intensity = (this.q.post ? 1.16 : 1) * am * (0.92 + 0.36 * oc) * lerp(1, 0.75 + 0.3 * c.light, oc) + this.flash * 2;
+    const snowUp = s.snow * 0.35; this.hemi.color.copy(this.zen).lerp(this.hor, 0.86).multiplyScalar(1.5 / Math.max(0.12, this.zen.g + this.hor.g)); this.hemi.groundColor.setRGB(0.40 + snowUp, 0.37 + snowUp, 0.31 + snowUp).multiplyScalar(0.9);
     // Schatten folgt dem Fahrzeug, auf Texel gerastet
     const f = focus, D = this.q.shadowD || 60, tx = 2 * D / (this.q.shadow || 1024); const px = Math.round(f.x / tx) * tx, pz = Math.round(f.z / tx) * tx; this.sun.target.position.set(px, f.y, pz); this.sun.position.set(px + sd.x * 400, f.y + Math.max(sd.y, 0.06) * 400, pz + sd.z * 400); this.sun.target.updateMatrixWorld();
     if (this.sun2) { const L = this.l2, E = this.q.weit, t2 = E / 1024; this.t2 = (this.t2 || 0) + dt; if (!L || Math.hypot(f.x - L.x, f.z - L.z) > E * 0.16 || this.t2 > (this.weitNeu ? 0.5 : 9) || Math.abs(sd.x - L.sx) + Math.abs(sd.y - L.sy) > 0.006) { this.t2 = 0; this.weitNeu = false; const ax = Math.round(f.x / t2) * t2, az = Math.round(f.z / t2) * t2; this.sun2.target.position.set(ax, f.y, az); this.sun2.position.set(ax + sd.x * 700, f.y + Math.max(sd.y, 0.06) * 700, az + sd.z * 700); this.sun2.target.updateMatrixWorld(); this.sun2.shadow.needsUpdate = true; this.l2 = { x: f.x, z: f.z, sx: sd.x, sy: sd.y }; } }
@@ -93,8 +93,8 @@ export class Sky {
     U.uCity.value += (smooth(1300, 850, Math.hypot(f.x, f.z)) - U.uCity.value) * Math.min(1, dt);
     const u = this.dome.material.uniforms; u.uSunC.value.copy(this.sc).multiplyScalar(deg > -6 ? 1 : 0); u.uStar.value = smooth(-3, -9, deg); u.uCl.value = c.cloud; u.uFl.value = this.flash; u.uMoon.value.set(0.45, 0.62, 0.3).normalize(); u.uClC.value.copy(this.sc).lerp(C(1, 1, 1), 0.45).multiplyScalar(lerp(0.02, 1.05, smooth(-6, 14, deg)) * (0.45 + 0.6 * c.light)); if (deg > -4) u.uSunDir.value = U.uSunDir.value; this.dome.position.copy(cam.position);
     const cp = cam.position, cv = this.cv || (this.cv = { x: cp.x, y: cp.y, z: cp.z, v: new THREE.Vector3() }); if (dt > 0) { const jump = Math.hypot(cp.x - cv.x, cp.z - cv.z) > 40; if (!jump) cv.v.set((cp.x - cv.x) / dt, (cp.y - cv.y) / dt, (cp.z - cv.z) / dt); cv.x = cp.x; cv.y = cp.y; cv.z = cp.z; }
-    const lum = 0.25 + (this.hor.g) * 0.9; this.rain.visible = c.rain > 0.03; this.snow.visible = c.flakes > 0.03; const ru = this.rain.material.uniforms; ru.t.value = (ru.t.value + dt) % 600; ru.c.value.copy(cp); ru.v.value.copy(cv.v).clampLength(0, 45); ru.a.value = c.rain; ru.col.value.setRGB(lum * 0.9, lum * 0.95, lum); const su = this.snow.material.uniforms; su.t.value = (su.t.value + dt) % 600; su.c.value.copy(cp); su.a.value = c.flakes; su.col.value.setScalar(Math.min(1, lum)); su.h.value = this.r.domElement.height;
+    const lum = 0.25 + (this.hor.g) * 0.9; this.rain.visible = c.rain > 0.03; this.snow.visible = c.flakes > 0.03; const ru = this.rain.material.uniforms; ru.t.value = (ru.t.value + dt) % 600; ru.c.value.copy(cp); ru.v.value.copy(cv.v).clampLength(0, 45); ru.a.value = c.rain; ru.col.value.setRGB(lum * 0.9, lum * 0.95, lum); const su = this.snow.material.uniforms; su.t.value = (su.t.value + dt) % 600; su.c.value.copy(cp); su.a.value = c.flakes; su.col.value.setScalar(Math.min(1, lum)); su.h.value = this.ih || this.r.domElement.height;
     this.water.position.set(Math.round(cp.x / 50) * 50, 0, Math.round(cp.z / 50) * 50); this.water.material.uniforms.fogD.value = this.scene.fog.density; this.water.visible = true;
-    this.r.toneMappingExposure = lerp(0.82, 1.25, night) * lerp(1, 1.18, oc * (1 - night));
+    this.r.toneMappingExposure = lerp(this.q.post ? 0.94 : 0.82, 1.25, night) * lerp(1, 1.18, oc * (1 - night));
   }
 }
