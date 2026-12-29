@@ -73,6 +73,9 @@ export class Vehicle {
         const a = u.axles[0].x, b = u.axles[1].x, jl = jointLoad, jx = u.joint ? u.joint[0] : 0;
         const Nb = (W * (a - u.cg[0]) + jl * (a - jx)) / (a - b);
         loads[i] = [W + jl - Nb, Nb];
+      } else if (i === 0) { // Dreiachser: Vorderachse und gleich belastete Doppelachse
+        const R = u.axles.slice(1), b = R.reduce((s, q) => s + q.x, 0) / R.length, a = u.axles[0].x, Nb = W * (a - u.cg[0]) / (a - b);
+        loads[i] = [W - Nb, ...R.map(() => Nb / R.length)];
       } else {
         const mean = u.axles.reduce((s, a) => s + a.x, 0) / u.axles.length;
         const N = W * u.cg[0] / mean; jointLoad = W - N;
@@ -99,10 +102,10 @@ export class Vehicle {
       });
     });
     this.mass = spec.units.reduce((s, u) => s + u.m, 0);
-    this.L = -spec.units[0].axles[1].x;
+    { const R = spec.units[0].axles.slice(1); this.L = -R.reduce((s, q) => s + q.x, 0) / R.length; }
     // Antriebsverteilung
     const dr = this.axles.filter(a => a.a.drive), sp = spec.diff.split;
-    for (const ax of dr) { const s = dr.length === 1 ? 1 : ax.a.x === 0 ? sp : 1 - sp; ax.share = s; ax.wheels.forEach(w => w.share = s / 2); }
+    for (const ax of dr) { const vorn = dr.some(q => q.a.x === 0), s = dr.length === 1 ? 1 : ax.a.x === 0 ? sp : (vorn ? 1 - sp : 1) / dr.filter(q => q.a.x !== 0).length; ax.share = s; ax.wheels.forEach(w => w.share = s / 2); }
     this.driven = dr;
     this.brakeSum = this.axles.reduce((s, a) => s + a.a.brake, 0);
     this.g = spec.gear; this.e = spec.engine;

@@ -19,11 +19,28 @@ const TAB = [
   [2, C(0.10, 0.20, 0.44), C(0.95, 0.55, 0.32), C(1, 0.52, 0.24), 1.5, 0.8], [8, C(0.14, 0.30, 0.62), C(0.88, 0.74, 0.60), C(1, 0.75, 0.50), 2.8, 1.05], [20, C(0.15, 0.36, 0.76), C(0.66, 0.77, 0.90), C(1, 0.90, 0.75), 3.7, 1.25], [60, C(0.12, 0.33, 0.78), C(0.58, 0.74, 0.93), C(1, 0.96, 0.88), 4.3, 1.4],
 ];
 
+// Sonnenlicht mit zwei Schattenkarten: scharf um das Fahrzeug, grob bis zum Rand der nahen Landschaft
+function kaskade() {
+  const k = 'lights_fragment_begin', s = THREE.ShaderChunk[k], a = 'directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ i ] ) : 1.0;'; if (!s.includes(a) || s.includes('KASKADE')) return;
+  THREE.ShaderChunk[k] = s.replace(a, `// KASKADE
+		#if UNROLLED_LOOP_INDEX == 0 && NUM_DIR_LIGHT_SHADOWS > 1
+		if ( directLight.visible && receiveShadow ) { vec3 kc = vDirectionalShadowCoord[ 0 ].xyz / vDirectionalShadowCoord[ 0 ].w; vec2 ke = abs( kc.xy - .5 ); float kk = smoothstep( .40, .485, max( ke.x, ke.y ) ), ks = 1.;
+			if ( kk < 1. ) ks = getShadow( directionalShadowMap[ 0 ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowIntensity, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord[ 0 ] );
+			if ( kk > 0. ) { vec3 wc = vDirectionalShadowCoord[ 1 ].xyz / vDirectionalShadowCoord[ 1 ].w; vec2 we = abs( wc.xy - .5 ); float wk = smoothstep( .495, .44, max( we.x, we.y ) ); float ws = getShadow( directionalShadowMap[ 1 ], directionalLightShadows[ 1 ].shadowMapSize, directionalLightShadows[ 1 ].shadowIntensity, directionalLightShadows[ 1 ].shadowBias, directionalLightShadows[ 1 ].shadowRadius, vDirectionalShadowCoord[ 1 ] ); ks = mix( ks, mix( 1., ws, wk ), kk ); }
+			directLight.color *= ks; }
+		#elif UNROLLED_LOOP_INDEX == 1
+		directLight.color *= 0.;
+		#else
+		` + a + `
+		#endif`);
+}
+
 export class Sky {
   constructor(scene, renderer, q) {
     this.scene = scene; this.r = renderer; this.q = q; this.time = 13; this.mode = 'sync'; this.speed = 1; this.w = 'sonne'; this.auto = false; this.cur = { ...WEATHER.sonne }; this.fade = 1; this.flash = 0; this.surf = { wet: 0, snow: 0, ice: 0 };
     this.sun = new THREE.DirectionalLight(0xffffff, 3); scene.add(this.sun, this.sun.target); this.hemi = new THREE.HemisphereLight(0xffffff, 0x888888, 1); scene.add(this.hemi); scene.fog = new THREE.FogExp2(0xaabbcc, 0.0002);
-    if (q.shadow) { this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.set(q.shadow, q.shadow); const d = q.shadowD; s.camera.left = -d; s.camera.right = d; s.camera.top = d; s.camera.bottom = -d; s.camera.near = 1; s.camera.far = 900; s.bias = -0.0011; s.normalBias = 0.22; }
+    if (q.shadow) { this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.set(q.shadow, q.shadow); const d = q.shadowD; s.camera.left = -d; s.camera.right = d; s.camera.top = d; s.camera.bottom = -d; s.camera.near = 1; s.camera.far = 900; s.bias = -0.0011; s.normalBias = 0.22;
+      if (q.weit) { this.sun2 = new THREE.DirectionalLight(0x000000, 0); scene.add(this.sun2, this.sun2.target); this.sun2.castShadow = true; const w = this.sun2.shadow, e = q.weit; w.mapSize.set(2048, 2048); w.camera.left = -e; w.camera.right = e; w.camera.top = e; w.camera.bottom = -e; w.camera.near = 1; w.camera.far = 1500; w.bias = -0.0016; w.normalBias = 0.9; w.autoUpdate = false; w.needsUpdate = true; kaskade(); } }
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false, uniforms: { ...U, uSunC: { value: C(1, 1, 1) }, uStar: { value: 0 }, uCl: { value: 0.3 }, uClC: { value: C(1, 1, 1) }, uFl: { value: 0 }, uMoon: { value: new THREE.Vector3() } },
       vertexShader: 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position*100.,1.); gl_Position=p.xyww; }',
       fragmentShader: COMMON + `uniform vec3 uSunC,uClC,uMoon; uniform float uStar,uCl,uFl; varying vec3 vD;
@@ -66,10 +83,11 @@ export class Sky {
     // Gewitter: Blitz
     if (T.storm && this.surf.wet > 0.3) { this.fl = (this.fl === undefined ? 5 : this.fl) - dt; if (this.fl < 0) { this.fl = 5 + Math.random() * 14; this.flash = 1; this.thunder = 0.6 + Math.random() * 3; } } this.flash = Math.max(0, this.flash - dt * (Math.random() < 0.2 ? 1 : 4)); if (this.thunder > 0) { this.thunder -= dt; if (this.thunder <= 0 && this.onThunder) this.onThunder(); }
     const night = smooth(3, -5, deg), vis = Math.pow(c.light, 0.9); U.uNight.value = Math.max(smooth(4, -3, deg), smooth(0.4, 0.12, c.light) * 0.6 * smooth(20, 6, deg)); this.night = night; this.dark = Math.max(smooth(6, 0, deg), smooth(0.36, 0.2, c.light) * 0.9); // dunkel genug für Abblendlicht
-    const sd = deg > -3 ? d : this.moon || (this.moon = new THREE.Vector3(0.45, 0.62, 0.3).normalize()); this.sun.color.copy(this.sc); this.sun.intensity = I * vis * (deg > -3 ? 1 : 1 - c.cloud * 0.8) + this.flash * 3; this.hemi.intensity = am * (0.92 + 0.36 * oc) * lerp(1, 0.75 + 0.3 * c.light, oc) + this.flash * 2;
-    const snowUp = s.snow * 0.35; this.hemi.color.copy(this.zen).lerp(this.hor, 0.55).multiplyScalar(1.5 / Math.max(0.12, this.zen.g + this.hor.g)); this.hemi.groundColor.setRGB(0.36 + snowUp, 0.35 + snowUp, 0.31 + snowUp).multiplyScalar(0.9);
+    const sd = deg > -3 ? d : this.moon || (this.moon = new THREE.Vector3(0.45, 0.62, 0.3).normalize()); this.sun.color.copy(this.sc); this.sun.intensity = I * vis * (deg > -3 ? 1 : 1 - c.cloud * 0.8) + this.flash * 3; this.hemi.intensity = (this.q.post ? 1.34 : 1) * am * (0.92 + 0.36 * oc) * lerp(1, 0.75 + 0.3 * c.light, oc) + this.flash * 2;
+    const snowUp = s.snow * 0.35; this.hemi.color.copy(this.zen).lerp(this.hor, 0.74).multiplyScalar(1.5 / Math.max(0.12, this.zen.g + this.hor.g)); this.hemi.groundColor.setRGB(0.36 + snowUp, 0.35 + snowUp, 0.31 + snowUp).multiplyScalar(0.9);
     // Schatten folgt dem Fahrzeug, auf Texel gerastet
     const f = focus, D = this.q.shadowD || 60, tx = 2 * D / (this.q.shadow || 1024); const px = Math.round(f.x / tx) * tx, pz = Math.round(f.z / tx) * tx; this.sun.target.position.set(px, f.y, pz); this.sun.position.set(px + sd.x * 400, f.y + Math.max(sd.y, 0.06) * 400, pz + sd.z * 400); this.sun.target.updateMatrixWorld();
+    if (this.sun2) { const L = this.l2, E = this.q.weit, t2 = E / 1024; this.t2 = (this.t2 || 0) + dt; if (!L || Math.hypot(f.x - L.x, f.z - L.z) > E * 0.16 || this.t2 > (this.weitNeu ? 0.5 : 9) || Math.abs(sd.x - L.sx) + Math.abs(sd.y - L.sy) > 0.006) { this.t2 = 0; this.weitNeu = false; const ax = Math.round(f.x / t2) * t2, az = Math.round(f.z / t2) * t2; this.sun2.target.position.set(ax, f.y, az); this.sun2.position.set(ax + sd.x * 700, f.y + Math.max(sd.y, 0.06) * 700, az + sd.z * 700); this.sun2.target.updateMatrixWorld(); this.sun2.shadow.needsUpdate = true; this.l2 = { x: f.x, z: f.z, sx: sd.x, sy: sd.y }; } }
     this.scene.fog.color.copy(this.hor).multiplyScalar(0.94); this.scene.fog.density = c.fog + (this.q.fogMin || 0);
     U.uZen.value.copy(this.zen); U.uHor.value.copy(this.hor); U.uGndC.value.setRGB(0.19, 0.19, 0.17).lerp(C(0.7, 0.74, 0.8), s.snow * 0.8).multiplyScalar((this.hor.g + this.zen.g) * 0.75); U.uSunDir.value.copy(sd); U.uSunCol.value.copy(this.sc).multiplyScalar(this.sun.intensity * 0.8); U.uTime.value = (U.uTime.value + dt) % 3600; U.uWet.value = s.wet; U.uSnow.value = s.snow; U.uIce.value = s.ice; U.uRain.value = c.rain; U.uCloud.value = c.cloud; const hh = this.time; U.uWinLit.value = hh > 17 && hh < 23 ? 0.52 : hh >= 23 ? lerp(0.45, 0.2, hh - 23) : hh < 5 ? 0.07 : 0.28;
     U.uCity.value += (smooth(1300, 850, Math.hypot(f.x, f.z)) - U.uCity.value) * Math.min(1, dt);

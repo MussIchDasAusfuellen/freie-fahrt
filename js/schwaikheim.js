@@ -1,83 +1,84 @@
 // Zweite Welt: Schwaikheim (Rems-Murr-Kreis) aus amtlichen Geodaten des LGL Baden-Württemberg.
-// 4,1 × 4,1 km, x = Ost, z = Süd, Mitte bei E 526040 / N 5413540 (EPSG:25832).
-import { clamp, lerp, smooth, noise, rng, hash2, TAU } from './util.js';
-import { World, RT, HALF, CH, PLACES, spline } from './world.js';
+// Gelände DGM1, Häuser LoD2, Straßenachsen Basis-DLM, Straßenflächen und Nutzung ALKIS, Baumhöhen nDOM1.
+// 4,1 × 4,1 km, x = Ost, z = Süd, Mitte bei E 526040 / N 5413540 (EPSG:25832), Höhen in m über NN.
+import { clamp, lerp, smooth } from './util.js';
+import { World, RT, HALF, CH, PLACES } from './world.js';
 import { load } from './daten.js';
 
 const GRAS = 0, ACKER = 1, SAAT = 2, WALD = 3, HOF = 4;
+// amtliche Klassen: 0 Gras 1 Acker 2 Saat 3 Wald 4 Hof 5 Garten 6 Wasser 7 Gleis 8 Sportrasen 9 Sand 10 Kunststoff 11 Straßenraum
+const LUT = new Uint8Array([GRAS, ACKER, SAAT, WALD, HOF, GRAS, GRAS, HOF, GRAS, HOF, HOF, HOF, 0, 0, 0, 0]);
+const paare = L => { const p = []; for (let i = 0; i < L.length; i += 2) p.push([L[i] / 10, L[i + 1] / 10]); return p; };
 export class Schwaikheim extends World {
-  constructor() { super(); this.river = []; this.waterLevel = -1e4; this.ort = 1; }
+  constructor() { super(); this.river = []; this.waterLevel = -1e4; this.ort = 1; this.sd = 4; }
   async laden(pg = () => {}) {
-    const [d, h, t, c] = await Promise.all([load('schwaikheim/welt.json', 'json'), load('schwaikheim/hoehe.bin', 'buf'), load('schwaikheim/baeume.bin', 'buf'), load('schwaikheim/boden.png', 'px')]); pg(1);
-    this.d = d; this.hr = new Uint16Array(h); this.tr = new Uint8Array(t); this.cl = c.data; this.cn = c.width;
+    const [d, h, t, c, H] = await Promise.all([load('schwaikheim/welt.json', 'json'), load('schwaikheim/hoehe.bin', 'buf'), load('schwaikheim/baeume.bin', 'buf'), load('schwaikheim/boden.png', 'px'), load('schwaikheim/haus.json', 'json')]); pg(1);
+    this.d = d; this.hr = new Uint16Array(h); this.tr = new Uint8Array(t); this.cl = c.data; this.cn = c.width; this.hs = H;
   }
   *generate() {
-    this.baseField(); yield 0.1; this.strassen(); yield 0.3; this.finishNodes(); this.kreisel(); this.index(); yield 0.5; this.distField(); yield 0.7; this.vill = PLACES; this.haeuser(); this.baumliste(); yield 1;
+    this.baseField(); yield 0.1; this.strassen(); yield 0.3; this.finishNodes(); this.kreisel(); this.index(); yield 0.5; this.distField(); yield 0.7; this.vill = PLACES; this.haeuser(); yield 0.85; this.hausRaster(); this.baumliste(); this.engstellen(); yield 1;
   }
-  baseField() { const n = this.sn = 2 * HALF / 32 + 3; this.so = -HALF - 32; this.sg = new Float32Array(n * n); for (let i = 0; i < n * n; i++) this.sg[i] = this.hr[i] / 50 + this.d.h0; }
-  // Bodenklasse 4-m-Raster; Bit 16: Ortslage
-  raw(x, z) { const n = this.cn, i = clamp((x + 2040) / 4 | 0, 0, n - 1), j = clamp((z + 2040) / 4 | 0, 0, n - 1); return this.cl[j * n + i]; }
-  cls(x, z) { return this.raw(x, z) & 15; }
+  baseField() { const n = this.sn = 2 * HALF / 4 + 3; this.so = -HALF - 4; this.sg = new Float32Array(n * n); for (let i = 0; i < n * n; i++) this.sg[i] = this.hr[i] / 400 + this.d.h0; this.hr = null; }
+  // Bodenklasse im 2-m-Raster; Bit 16: Ortslage
+  raw(x, z) { const n = this.cn, i = clamp((x + HALF) / 2 | 0, 0, n - 1), j = clamp((z + HALF) / 2 | 0, 0, n - 1); return this.cl[j * n + i]; }
+  roh(x, z) { return this.raw(x, z) & 15; }
+  cls(x, z) { return LUT[this.raw(x, z) & 15]; }
   inOrt(x, z) { return (this.raw(x, z) & 16) > 0; }
+  nass(x, z) { return (this.raw(x, z) & 15) === 6; }
   strassen() {
-    const d = this.d, K = d.knoten, N = []; for (let i = 0; i < K.length; i += 2) N.push(this.node(K[i] / 10, K[i + 1] / 10));
-    const L = d.bahn, bp = []; for (let i = 0; i < L.length; i += 2) bp.push([L[i] / 10, L[i + 1] / 10]); if (bp[0][0] > -2042) bp.unshift([-2044, bp[0][1] + (bp[0][1] - bp[1][1]) * 0.1]); bp.push([2046, bp[bp.length - 1][1] - 1]);
-    for (const [a, b, c, nm, main, q] of d.kanten) {
-      const p = []; for (let i = 0; i < q.length; i += 2) p.push([q[i] / 10, q[i + 1] / 10]); let len = 0; for (let i = 1; i < p.length; i++) len += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (len < 5 || a === b) continue;
-      const m = p[p.length >> 1], inn = this.inOrt(m[0], m[1]), t = ['ort', 'kreis', 'wohn', 'gasse', 'weg', 'feld'][c];
-      const type = t === 'ort' ? 'stadt' : t === 'wohn' || t === 'gasse' ? 'zone' : t === 'kreis' ? 'kreis' : 'feld';
-      const name = nm >= 0 ? d.namen[nm] : t === 'weg' || t === 'feld' ? (this.cls(m[0], m[1]) === WALD ? 'Waldweg' : 'Feldweg') : t === 'kreis' ? 'Kreisstraße' : 'Anliegerstraße';
-      const e = this.edge(N[a], N[b], type, p, { name, main, rural: t !== 'feld' && t !== 'weg' ? 1 : 0, art: t }); e.T = RT[t]; if (t === 'kreis') { e.T = RT.kreis; if (!inn) e.rural = 0; e.limit = inn ? 50 : name === 'Dammstraße' ? 70 : 80; } else if (t === 'ort') e.limit = 50; else if (t === 'wohn') e.limit = 30; else if (t === 'gasse') e.limit = 20; else e.limit = 30;
+    const d = this.d, K = d.knoten, N = [], h0 = d.h0, deck = (e, L) => { if (!L) return; e.deck = Float32Array.from(L, v => v === null ? NaN : v + h0); }; for (let i = 0; i < K.length; i += 2) N.push(this.node(K[i] / 10, K[i + 1] / 10));
+    for (const [a, b, cl, nm, fl, hw, gl, gr, q, dk] of d.kanten) {
+      const p = paare(q); if (p.length < 2) continue; const t = ['ort', 'kreis', 'wohn', 'gasse', 'weg', 'feld', 'ramp'][cl], m = p[p.length >> 1], inn = (fl & 4) > 0, type = t === 'ort' ? 'stadt' : t === 'wohn' || t === 'gasse' ? 'zone' : t === 'kreis' ? 'kreis' : t === 'ramp' ? 'ramp' : 'feld';
+      const name = nm >= 0 ? d.namen[nm] : t === 'weg' || t === 'feld' ? (this.cls(m[0], m[1]) === WALD ? 'Waldweg' : 'Feldweg') : t === 'kreis' ? 'Kreisstraße' : t === 'ramp' ? 'Rampe B 14' : 'Anliegerstraße', e = this.edge(N[a], N[b], type, p, { name, main: fl & 1, rural: t !== 'feld' && t !== 'weg' && t !== 'ramp' ? 1 : 0, art: t, zu: fl & 2 ? 1 : 0 }); deck(e, dk);
+      const B = RT[t], h = hw / 100, G = [gl / 100, gr / 100]; e.T = { ...B, hw: h, lw: B.one ? B.lw : h * 0.93, gl: G[0], gr: G[1], walk: Math.max(...G), side: undefined };
+      if (t === 'kreis') { if (!inn) e.rural = 0; e.limit = inn ? 50 : name === 'Anschluss B 14' ? 60 : this.inOrt(p[0][0], p[0][1]) || this.inOrt(p[p.length - 1][0], p[p.length - 1][1]) ? 70 : 100; } else e.limit = t === 'ort' ? 50 : t === 'wohn' ? inn ? 30 : 50 : t === 'gasse' ? 20 : t === 'ramp' ? 60 : 30;
     }
-    // Bahnlinie: auf Damm, wo Straßen kreuzen, Straße unten durch
-    const mid = this.bahn = spline(bp, 12), n = mid.length, dy = new Float32Array(n), cr = [];
-    const bm = []; for (let i = 0; i < d.b14.length; i += 2) bm.push([d.b14[i] / 10, d.b14[i + 1] / 10]); this.b14 = spline(bm, 12);
-    let bx = null; for (let k = 0; k < n; k++) for (const q of this.b14) if (Math.hypot(mid[k][0] - q[0], mid[k][1] - q[1]) < 8) bx = k;
-    const hit = []; for (const e of this.edges) for (let i = 1; i < e.p.length; i++) { const a = e.p[i - 1], b = e.p[i]; for (let k = 0; k < n - 1; k++) { const c = mid[k], q = mid[k + 1]; if (Math.abs(c[0] - a[0]) + Math.abs(c[1] - a[1]) > 40) continue; const den = (b[0] - a[0]) * (q[1] - c[1]) - (b[1] - a[1]) * (q[0] - c[0]); if (Math.abs(den) < 1e-6) continue; const t = ((c[0] - a[0]) * (q[1] - c[1]) - (c[1] - a[1]) * (q[0] - c[0])) / den, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den; if (t >= 0 && t < 1 && u >= 0 && u < 1) hit.push({ e, k, u, x: lerp(a[0], b[0], t), z: lerp(a[1], b[1], t) }); } }
-    for (const c of hit) for (let i = 0; i < n; i++) dy[i] = Math.max(dy[i], 5.7 * smooth(230, 26, Math.abs(i - c.k - c.u) * 12)); for (let i = 0; i < n; i++) dy[i] = Math.max(dy[i], 0.9); if (bx !== null) for (let i = 0; i < n; i++) dy[i] *= smooth(20, 200, Math.abs(i - bx) * 12) * 0.95 + 0.05;
-    const A = this.node(mid[0][0], mid[0][1], { auto: 1 }), B = this.node(mid[n - 1][0], mid[n - 1][1], { auto: 1 }), be = this.bahnE = this.edge(A, B, 'bahn', mid, { name: 'Bahnstrecke', outer: 1 }); be.dy.set(dy);
-    for (const c of hit) this.crossings.push({ x: c.x, z: c.z, i: c.k + c.u, hw: c.e.T.hw + (c.e.T.walk || 0), e: c.e.id, mid, wd: 10.6, h: 4.6 });
-    // Bundesstraße 14 mit Anschlussstelle Schwaikheim/Korb
-    const m = this.b14, mn = m.length, off = o => m.map((p, i) => { const a = m[Math.max(0, i - 1)], b = m[Math.min(mn - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz); return [p[0] - dz / l * o, p[1] + dx / l * o]; });
-    this.abMid = m; this.dual(m, off, false, 'B 14', c => c.e.type === 'kreis' && !(c.e.used = c.e.used ? 0 : 0) && this.nurEinmal(c), ['Schwaikheim-Korb', 'Winnenden-West', '', ''], 6.6);
+    this.kreisD = d.kreise.map(([i, r, a]) => [N[i], r / 10, a]);
+    // Bundesstraße 14: beide Richtungsfahrbahnen in amtlicher Lage und Höhe
+    this.ab = d.auto.map(([q, dk], i) => { const p = paare(q), A = this.node(p[0][0], p[0][1], { auto: 1 }), B = this.node(p[p.length - 1][0], p[p.length - 1][1], { auto: 1 }), e = this.edge(A, B, 'auto', p, { name: 'B 14', outer: 0, limit: 120 }); deck(e, dk); return e; }); this.abMid = this.ab[0].p;
+    const nah = (x, z) => this.ab.some(e => e.p.some((p, i) => { const q = e.p[i + 1]; if (!q || Math.abs(p[0] - x) > 20 || Math.abs(p[1] - z) > 20) return false; const dx = q[0] - p[0], dz = q[1] - p[1], t = clamp(((x - p[0]) * dx + (z - p[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p[0] + dx * t - x, p[1] + dz * t - z) < 4; }));
+    for (const e of this.edges) if (e.type === 'ramp') { const A = this.nodes[e.a], B = this.nodes[e.b], as = A.z < 900 ? 'Winnenden-West' : 'Schwaikheim-Korb'; if (nah(A.x, A.z)) { e.exit = 1; A.merge = 1; e.name = 'Ausfahrt ' + as; } else if (nah(B.x, B.z)) { e.entry = 1; B.merge = 1; e.name = 'Auffahrt B 14'; } }
+    // Bahnstrecke Waiblingen–Backnang mit Brücke und Tunnel
+    const [q, dk, tun] = d.bahn, mid = this.bahn = paare(q), A = this.node(mid[0][0], mid[0][1], { auto: 1 }), B = this.node(mid[mid.length - 1][0], mid[mid.length - 1][1], { auto: 1 }), be = this.bahnE = this.edge(A, B, 'bahn', mid, { name: 'Bahnstrecke', outer: 1 }); deck(be, dk); be.tun = tun; this.portale = tun.flatMap(([a, b]) => [[a, 1], [b, -1]]);
+    this.wasser = d.wasser.map(([w, nm, L, y]) => ({ w: w / 10, nm, p: paare(L), y: y.map(v => v + h0) })); this.teiche = d.teich.map(([y, L]) => ({ y: y + h0, p: paare(L) }));
   }
-  nurEinmal(c) { const S = this.asS = this.asS || []; if (S.some(q => Math.hypot(q.x - c.x, q.z - c.z) < 300)) return false; if (S.length > 1) return false; S.push(c); return true; }
+  finishNodes() { super.finishNodes(); for (const n of this.nodes) { if (!n.arms) continue; if (n.ctl === 'signal') n.ctl = 'prio'; } }
   riverDist() { return 1e3; }
   lakeDist() { return 1e3; }
   inCity() { return false; }
+  distField() { // Abstand zum Rand der befestigten Straße, 4-m-Raster
+    const n = this.dn = HALF / 2 + 1, o = -HALF, g = this.dg = new Float32Array(n * n).fill(60);
+    for (const e of this.edges) { const R = 24; for (let i = 0; i < e.p.length - 1; i++) { const a = e.p[i], b = e.p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], L2 = dx * dx + dz * dz || 1, hw = e.T.hw, x0 = Math.max(0, Math.ceil((Math.min(a[0], b[0]) - R - o) / 4)), x1 = Math.min(n - 1, Math.floor((Math.max(a[0], b[0]) + R - o) / 4)), z0 = Math.max(0, Math.ceil((Math.min(a[1], b[1]) - R - o) / 4)), z1 = Math.min(n - 1, Math.floor((Math.max(a[1], b[1]) + R - o) / 4)); for (let j = z0; j <= z1; j++) for (let k = x0; k <= x1; k++) { const px = o + k * 4 - a[0], pz = o + j * 4 - a[1], t = clamp((px * dx + pz * dz) / L2, 0, 1), d = Math.max(0, Math.hypot(px - dx * t, pz - dz * t) - hw); if (d < g[j * n + k]) g[j * n + k] = d; } } }
+  }
+  roadDist(x, z) { const n = this.dn, u = clamp((x + HALF) / 4, 0, n - 1.01), v = clamp((z + HALF) / 4, 0, n - 1.01), i = u | 0, j = v | 0, a = u - i, b = v - j, g = this.dg, k = j * n + i; return lerp(lerp(g[k], g[k + 1], a), lerp(g[k + n], g[k + n + 1], a), b); }
   forest(x, z) { let s = 0; for (const [a, b] of [[0, 0], [7, 0], [-7, 0], [0, 7], [0, -7]]) s += this.cls(x + a, z + b) === WALD ? 0.2 : 0; return s; }
   field(x, z) { const c = this.cls(x, z); return { k: c === ACKER ? 1 : c === SAAT ? 2 : 0, h: 0.5 }; }
   isField(x, z) { const c = this.cls(x, z); return (c === ACKER || c === SAAT) && this.roadDist(x, z) > 3; }
-  ortK(x, z) { let s = 0; for (const [a, b] of [[0, 0], [14, 0], [-14, 0], [0, 14], [0, -14]]) s += this.inOrt(x + a, z + b) ? 0.2 : 0; return s; }
-  T(x, z) { const s = this.S(x, z), o = this.ortK(clamp(x, -2030, 2030), clamp(z, -2030, 2030)), dR = this.roadDist(x, z), m = smooth(8, 90, dR) * (1 - o); return s - lerp(0.32, 0.07, o) + m * (1.1 * noise(x / 70, z / 70) + 0.35 * noise(x / 23, z / 23)); }
+  T(x, z) { const s = this.S(x, z), o = this.inOrt(clamp(x, -2030, 2030), clamp(z, -2030, 2030)), dR = this.roadDist(x, z); return s - lerp(0.30, o ? 0.05 : 0.10, smooth(1.2, 4.6, dR)); }
   placeAt(x, z) { if (!this.inOrt(x, z)) return null; let b = null, bd = 1e9; for (const p of PLACES) { const d = Math.hypot(x - p.x, z - p.z) - p.r; if (d < bd) { bd = d; b = p; } } return bd < 420 ? b : null; }
-  schilder(THREE, hi) { // blaue Straßennamenschilder in einem gemeinsamen Bild (4 × 32 Felder)
-    const S = hi ? 2048 : 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), w = S / 4, h = S / 32; this.schild = new Map(); g.fillStyle = '#1b3f8f'; g.fillRect(0, 0, S, S); g.textAlign = 'center'; g.textBaseline = 'middle';
-    this.d.namen.filter(n => !/^[KLB] ?\d/.test(n)).forEach((n, i) => { if (i > 127) return; const x = (i % 4) * w, y = Math.floor(i / 4) * h; this.schild.set(n, i); g.strokeStyle = '#f4f4f0'; g.lineWidth = S / 512; g.strokeRect(x + S / 300, y + S / 300, w - S / 150, h - S / 150); g.fillStyle = '#f8f8f4'; let f = h * 0.62; do { g.font = `600 ${f}px "DIN 1451","Bahnschrift","Roboto Condensed","Arial Narrow",sans-serif`; f *= 0.95; } while (g.measureText(n).width > w * 0.9 && f > 6); g.fillText(n, x + w / 2, y + h * 0.54); });
+  schilder(THREE, hi) { // blaue Straßennamenschilder in einem gemeinsamen Bild (8 × 32 Felder)
+    const S = hi ? 4096 : 2048, c = document.createElement('canvas'); c.width = S; c.height = S / 2; const g = c.getContext('2d'), w = S / 8, h = S / 64; this.schild = new Map(); g.fillStyle = '#1b3f8f'; g.fillRect(0, 0, S, S); g.textAlign = 'center'; g.textBaseline = 'middle'; const orte = new Set(); for (const e of this.edges) if (e.art === 'ort' || e.art === 'wohn' || e.art === 'gasse') orte.add(e.name);
+    this.d.namen.filter(n => orte.has(n) && !/^[KLB] ?\d|^Anschluss/.test(n)).forEach((n, i) => { if (i > 255) return; const x = (i % 8) * w, y = Math.floor(i / 8) * h; this.schild.set(n, i); g.strokeStyle = '#f4f4f0'; g.lineWidth = S / 1024; g.strokeRect(x + S / 600, y + S / 600, w - S / 300, h - S / 300); g.fillStyle = '#f8f8f4'; let f = h * 0.62; do { g.font = `600 ${f}px "DIN 1451","Bahnschrift","Roboto Condensed","Arial Narrow",sans-serif`; f *= 0.95; } while (g.measureText(n).width > w * 0.9 && f > 6); g.fillText(n, x + w / 2, y + h * 0.54); });
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; this.schildTex = new THREE.MeshLambertMaterial({ map: t });
   }
-  kreisel() { // drei Kreisverkehre: Knoten bekommt Radius, Mittelinsel und „Vorfahrt gewähren“ an allen Armen
-    this.kreise = [];
-    for (const [x, z, r] of [[-262, -53, 13], [334, 350, 14], [-358, -696, 13]]) { let b = null, bd = 40; for (const n of this.nodes) if (n.arms && n.arms.length > 2 && !n.kr) { const d = Math.hypot(n.x - x, n.z - z) - n.arms.length * 3; if (d < bd) { bd = d; b = n; } } if (!b) continue; b.kr = r; b.ctl = 'prio'; for (const A of b.arms) { A.yield = true; A.stop = false; const t = Math.min(r + 3.5, A.e.len * 0.45); A.t = t; if (A.end) A.e.tb = t; else A.e.ta = t; } this.kreise.push(b); }
+  kreisel() { // Kreisverkehre und Wendeplatten mit amtlichem Radius der Kreisfahrbahn
+    this.kreise = []; for (const [b, r, arme] of this.kreisD) { if (!b.arms) continue; if (arme < 3) { b.wende = r + 2.6; if (b.arms.length < 2) continue; } b.kr = r + 3.1; if (arme < 3) b.kr = r + 2.4; b.ctl = 'prio'; for (const A of b.arms) { A.yield = true; A.stop = false; const t = Math.min(b.kr + 3.5, A.e.len * 0.45); A.t = t; if (A.end) A.e.tb = t; else A.e.ta = t; } this.kreise.push(b); }
   }
   junction(n) { const P = super.junction(n); if (!n.kr) return P; // Kreisfahrbahn: Umriss mindestens Außenradius
     const R = n.kr + 1.6, out = []; for (const p of P) { const dx = p[0] - n.x, dz = p[1] - n.z, d = Math.hypot(dx, dz), arm = n.arms.some(A => Math.hypot(p[0] - A.px, p[1] - A.pz) < A.e.T.hw + 0.3); out.push(arm || d > R ? p : [n.x + dx / d * R, n.z + dz / d * R]); } return out; }
-  haeuser() {
-    const GP = []; for (const e of this.edges) if (/Schefenacker|Dammstr|Max-Eyth|Robert-Bosch|Siemens|Zeppelin|Klingwiesen|Karl-Müller/.test(e.name)) for (const p of e.p) GP.push(p); const gew = (x, z) => GP.some(p => Math.abs(p[0] - x) < 95 && Math.abs(p[1] - z) < 95 && Math.hypot(p[0] - x, p[1] - z) < 95); // Gewerbegebiete behalten Hallenfassaden
-    const L = this.lotCh = new Map(), r = rng(71), B = this.d.haus; this.nLots = 0;
-    for (let i = 0; i < B.length; i++) {
-      const [ra, l, t, col, row, q] = B[i], p = []; let ar = 0, cx = 0, cz = 0; for (let k = 0; k < q.length; k += 2) p.push([q[k] / 10, q[k + 1] / 10]); for (let k = 0; k < p.length; k++) { const a = p[k], b = p[(k + 1) % p.length]; ar += a[0] * b[1] - b[0] * a[1]; } if (ar < 0) { p.reverse(); ar = -ar; } ar /= 2;
-      const a = ra / 1000, C = Math.cos(a), S = Math.sin(a); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const [x, z] of p) { const u = x * C + z * S, v = -x * S + z * C; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); } const uc = (u0 + u1) / 2, vc = (v0 + v1) / 2; cx = uc * C - vc * S; cz = uc * S + vc * C; if (Math.abs(cx) > 2040 || Math.abs(cz) > 2040) continue;
-      const w = u1 - u0, d = v1 - v0, R = col >> 16 & 255, G = col >> 8 & 255, Bl = col & 255, lum = (R + G + Bl) / 3, red = R - Bl, fill = ar / (w * d), v = r(), inn = this.inOrt(cx, cz);
-      let st, h, roof; if (ar < 46) { st = 'garage'; h = 2.6 + v * 0.3; roof = 'flach'; if (!inn) { st = 'huette'; h = 2.2; roof = 'sattel'; } } else if (ar < 78 && !row) { st = 'garage'; h = 2.9; roof = red > 22 ? 'sattel' : 'flach'; } else if (ar < 270) { st = 'haus'; h = row ? 5.6 : v < 0.62 ? 5.5 : v < 0.85 ? 3.2 : 6.2; roof = lum > 150 && red < 18 ? 'flach' : 'sattel'; } else if (ar < 900) { const flat = red < 20 && lum > 118; st = flat && Math.min(w, d) > 17 ? 'halle' : 'block'; h = st === 'halle' ? 6.5 : 8.4 + (v < 0.35 ? 2.8 : 0); roof = red > 16 && fill > 0.55 ? 'sattel' : 'flach'; } else { st = red > 25 && fill > 0.8 ? 'scheune' : 'halle'; h = 7.5 + v * 2.5; roof = 'flach'; }
-      if (st === 'halle' && inn && !gew(cx, cz)) { st = 'saal'; h = Math.min(h, 7); } if (st === 'scheune' && Math.min(w, d) < 26) { roof = 'sattel'; h = 5; } else if (st === 'scheune') st = 'halle';
-      if (!inn && ar >= 78 && ar < 900 && red > 18) { st = ar > 200 ? 'scheune' : st; roof = 'sattel'; h = Math.min(h, 5); }
-      const b = { x: cx, z: cz, a, w, d, h, st, roof, seed: i + 11, poly: p, col, ar, row, fill };
-      if (Math.hypot(cx + 397, cz + 370) < 16 && ar > 120) { b.st = 'dorfkirche'; b.h = 8.5; b.roof = 'sattel'; }
-      const k = Math.floor((cz + HALF) / CH) * 64 + Math.floor((cx + HALF) / CH); let A = L.get(k); if (!A) L.set(k, A = []); A.push(b); this.nLots++;
+  haeuser() { // LoD2: Dachflächen mit Höhen über Boden, Art aus der Gebäudefunktion
+    const L = this.lotCh = new Map(); this.nLots = 0; const hs = this.hs; this.hs = null;
+    for (let i = 0; i < hs.length; i++) {
+      const [f, dt, zg, col, df, x10, z10, F] = hs[i], x = x10 / 10, z = z10 / 10; if (Math.abs(x) > 2040 || Math.abs(z) > 2040) continue;
+      const D = F.map(([q, k]) => { const p = []; for (let j = 0; j < q.length; j += 3) p.push([q[j] / 20, q[j + 1] / 20, q[j + 2] / 20]); let ar = 0; for (let j = 0; j < p.length; j++) { const a = p[j], b = p[(j + 1) % p.length]; ar += a[0] * b[1] - b[0] * a[1]; } return { p, k, ar: Math.abs(ar) / 2 }; });
+      let ar = 0, hm = 0, he = 1e9, flach = 0, lang = 0, wa = 0; for (const d of D) { ar += d.ar; let lo = 1e9, hi = 0; for (const p of d.p) { lo = Math.min(lo, p[2]); hi = Math.max(hi, p[2]); } if (hi - lo < 0.35) flach += d.ar; hm = Math.max(hm, hi); if (d.ar > 4) he = Math.min(he, lo); for (let j = 0; j < d.p.length; j++) { const a = d.p[j], b = d.p[(j + 1) % d.p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d.k[j] !== '0' && l > lang) { lang = l; wa = Math.atan2(b[1] - a[1], b[0] - a[0]); } } } if (he > 1e8) he = hm;
+      const C = Math.cos(wa), S = Math.sin(wa); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const d of D) for (const [a, b] of d.p) { const u = a * C + b * S, v = -a * S + b * C; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); } const uc = (u0 + u1) / 2, vc = (v0 + v1) / 2, w = u1 - u0, d = v1 - v0, fl = flach > ar * 0.7;
+      let st; if (f === 1610) st = 'dach'; else if (f === 2463) st = 'garage'; else if (f === 3041) st = hm > 6 ? 'kirche' : 'saal'; else if (f === 1002 || f === 1008) st = 'turm'; else if ([2723, 1313, 1312, 2612, 2055, 3281].includes(f)) st = 'huette'; else if ([2721, 2724, 2726, 2729].includes(f)) st = 'scheune'; else if (f === 2740) st = 'glashaus'; else if (f === 1201 || f === 2513) st = 'silo'; else if ([2111, 2112, 2120, 2140, 2130, 2143].includes(f)) st = ar < 60 ? 'garage' : 'halle'; else if (f >= 3000) st = ar < 40 ? 'garage' : 'saal'; else if (f === 2523 || f === 2501) st = 'huette'; else if (f >= 1000 && f < 1400 || [2020, 2050, 2081, 2090].includes(f)) st = ar > 330 || he > 8.4 && ar > 170 ? 'block' : ar < 28 ? 'garage' : 'haus'; else st = ar < 45 ? (hm < 4.2 ? this.inOrt(x, z) ? 'garage' : 'huette' : 'haus') : ar < 330 ? (hm < 3.6 && fl ? 'garage' : 'haus') : fl ? 'halle' : this.inOrt(x, z) ? 'block' : 'scheune';
+      const b = { x, z, a: wa, w, d, ox: uc * C - vc * S, oz: uc * S + vc * C, h: hm, he, st, f, fl, seed: i + 11, D, zg: zg / 20, col, ar, fill: ar / Math.max(1, w * d), df, row: D.some(q => /2/.test(q.k)) ? 1 : 0 }; b.x += b.ox; b.z += b.oz; for (const q of D) for (const p of q.p) { p[0] -= b.ox; p[1] -= b.oz; }
+      const k = Math.floor((b.z + HALF) / CH) * 64 + Math.floor((b.x + HALF) / CH); let A = L.get(k); if (!A) L.set(k, A = []); A.push(b); this.nLots++;
     }
   }
-  baumliste() { // Baumstandorte aus dem Luftbild, nach Kartenstück sortiert
-    const M = this.baum = new Map(), t = this.tr; for (let i = 0; i < t.length; i += 5) { const x = (t[i] | t[i + 1] << 8) / 16 - 2040, z = (t[i + 2] | t[i + 3] << 8) / 16 - 2040, k = Math.floor((z + HALF) / CH) * 64 + Math.floor((x + HALF) / CH); let a = M.get(k); if (!a) M.set(k, a = []); a.push(x, z, (t[i + 4] & 127) / 20, t[i + 4] >> 7); } this.tr = null;
+  baumliste() { // Baumspitzen aus dem Oberflächenmodell: Ort, Höhe, Nadelbaum; nach Kartenstück sortiert
+    const M = this.baum = new Map(), t = this.tr; for (let i = 0; i < t.length; i += 6) { const x = (t[i] | t[i + 1] << 8) / 16 - 2048, z = (t[i + 2] | t[i + 3] << 8) / 16 - 2048; if (this.imHaus(x, z)) continue; const k = Math.floor((z + HALF) / CH) * 64 + Math.floor((x + HALF) / CH); let a = M.get(k); if (!a) M.set(k, a = []); a.push(x, z, t[i + 4] / 5, t[i + 5]); } this.tr = null;
   }
 }
