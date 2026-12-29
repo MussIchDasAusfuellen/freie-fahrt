@@ -97,6 +97,7 @@ Welt direkt öffnen: `?welt=schwaikheim` oder `?welt=falkenstadt`
 |---|---|---|
 | Schwaikheim: Geländemodell DGM1, 3D-Gebäude LoD2, Basis-DLM, ALKIS, Oberflächenmodell, Luftbild | LGL-BW (2026), www.lgl-bw.de, bearbeitet | [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0) |
 | Sportcoupé | [Generic Sport Coupé Car](https://sketchfab.com/3d-models/820a13c4831c41959ce75e6c2014e882), Márcio Meireles, bearbeitet | CC BY 4.0 |
+| Gelenkbus, Reisebus, Sattelzug, Kipper, Lkw im Verkehr | eigene Modelle, mit eigenem Werkzeug gerechnet | – |
 | Limousine | [Generic Sedan Car](https://sketchfab.com/3d-models/58c33766470d46e7b2aed542650494e5), Márcio Meireles, bearbeitet | CC BY 4.0 |
 | Kleinwagen, Pick-up, Van, Verkehr, geparkte Autos | [Generic passenger car pack](https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5), Comrade1280, bearbeitet | CC BY 4.0 |
 | Sportwagen | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, nach „Free Concept Car 004“ von Unity Fan, bearbeitet, Logos entfernt | CC BY 4.0 |
