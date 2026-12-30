@@ -25,8 +25,27 @@
     <button id="bCam" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 11l7-4v10l-7-4"/></svg><i>Kamera</i></button>
     <button id="bLight" aria-label="Licht"><svg viewBox="0 0 24 24"><path d="M13 5q-7 0-7 7t7 7zM16 7l5-1M16 12h5M16 17l5 1"/></svg><i id="lightT">Auto</i></button>
     <button id="bReset" aria-label="Zurücksetzen und reparieren"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 112 5M5 20v-5h5"/></svg><i id="resetT">Zurück</i></button>
+    <button id="zAus" aria-label="Aussteigen, zurück ins Auto"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h11m-4-4l4 4-4 4"/></svg><i>Aussteigen</i></button>
     <button id="bMenu" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><i>Menü</i></button>
   </div>
+  <div id="zug" hidden>
+    <div id="zPlan"><b id="zHalt"></b><span id="zDist"></span><span id="zZeit"></span></div>
+    <canvas id="zSig" width="330" height="130" aria-hidden="true"></canvas>
+    <p id="zTipp" aria-live="polite"></p>
+    <div id="zTempo" aria-label="Geschwindigkeit"><b id="zV">0</b><i>km/h</i></div>
+    <div id="zTast">
+      <button id="zTL" aria-label="Türen links öffnen"><svg viewBox="0 0 24 24"><path d="M9 3h11v18H9zM14.500 3v18M6 12H2m2-2.500L1.500 12 4 14.500"/></svg><i>Türen links</i></button>
+      <button id="zTR" aria-label="Türen rechts öffnen"><svg viewBox="0 0 24 24"><path d="M4 3h11v18H4zM9.500 3v18M18 12h4m-2-2.500l2.500 2.500-2.500 2.500"/></svg><i>Türen rechts</i></button>
+      <button id="zTZ" aria-label="Türen schließen"><svg viewBox="0 0 24 24"><path d="M4 3h16v18H4zM12 3v18M6 12h4m-1.500-2L10.500 12 8.500 14M18 12h-4m1.500-2l-2 2 2 2"/></svg><i>Schließen</i></button>
+      <button id="zHo"><svg viewBox="0 0 24 24"><path d="M3 10h4l9-5v14l-9-5H3zM19 9q2 3 0 6"/></svg><i>Pfeife</i></button>
+      <button id="zWi" aria-label="Scheibenwischer"><svg viewBox="0 0 24 24"><path d="M2 10q10-8 20 0l-4 9H6zM12 19L7 8"/></svg><i>Wischer</i></button>
+      <button id="zRW" aria-label="Richtungswender"><svg viewBox="0 0 24 24"><path d="M8 20V5M4.500 8.500L8 5l3.500 3.500M16 4v15m-3.500-3.500L16 19l3.500-3.500"/></svg><i>Richtung</i></button>
+      <button id="zNo"><svg viewBox="0 0 24 24"><path d="M12 7v6m0 3v.500M12 3a9 9 0 100 18 9 9 0 000-18z"/></svg><i>Notbremse</i></button>
+      <button id="zW" hidden><svg viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></svg><i>Wachsam</i></button>
+    </div>
+    <div id="zHebel" role="slider" aria-label="Fahrbremshebel"><s></s><u></u><div id="zGriff"><b id="zHw">0</b></div><em>Fahren</em><em>Bremsen</em></div>
+  </div>
+  <p id="zugLad" hidden>Strecke wird geladen …</p>
   <canvas id="tele" width="460" height="240" hidden></canvas>
   <div id="dash" aria-hidden="true"><canvas id="dashS" width="600" height="300"></canvas><i id="dZ"></i><b id="dG"></b><b id="dK"></b><b class="dL" style="left:176px;top:27px;font-size:15px">◀</b><b class="dL" style="left:258px;top:27px;font-size:15px">▶</b><b class="dL" style="left:177px">ABS</b><b class="dL" style="left:201px">ESP</b><b class="dL" style="left:223px">(P)</b><b class="dL" style="left:242px">⚠</b><svg id="dS" viewBox="0 0 36 24"><path d="M14 3a9 9 0 000 18zM20 6h12M20 12h12M20 18h12"/></svg><b id="dT"></b></div>
   <div id="touch">
@@ -47,15 +66,18 @@
 <section id="start">
   <div class="sign"><h1>Freie Fahrt</h1><p>Falkenstadt und Umgebung</p></div>
   <div id="welten" role="radiogroup" aria-label="Welt"><button role="radio" data-w="falkenstadt">Falkenstadt<small>Erfundene Stadt, Autobahn, Berge</small></button><button role="radio" data-w="schwaikheim">Schwaikheim<small>Mit Winnenden, nach amtlichen Karten</small></button></div>
-  <div id="wahl"><div id="cars" role="radiogroup" aria-label="Fahrzeug"></div><p id="carN" aria-live="polite"></p></div>
+  <div id="wahl"><div id="cars" role="radiogroup" aria-label="Fahrzeug"></div><div id="zuege" role="radiogroup" aria-label="Züge" hidden></div><p id="carN" aria-live="polite"></p></div>
   <button id="go" disabled><span id="goT">Welt wird gebaut …</span><em id="bar"></em></button>
   <p id="hint">Touch, Bluetooth-Controller oder Tastatur. Mit Kopfhörern klingt der Motor besser.</p>
 </section>
 
+<section id="zErg" hidden aria-live="polite"></section>
+
 <section id="menu" hidden>
-  <header><nav id="tabs"><button data-t="tCar">Fahrzeug</button><button data-t="tMap">Karte</button><button data-t="tSky">Wetter und Zeit</button><button data-t="tCtl">Steuerung</button><button data-t="tGfx">Grafik und Ton</button><button data-t="tRule">Verkehrsregeln</button></nav><button id="close" aria-label="Menü schließen">Weiterfahren</button></header>
+  <header><nav id="tabs"><button data-t="tCar">Fahrzeug</button><button data-t="tZug">Zug fahren</button><button data-t="tMap">Karte</button><button data-t="tSky">Wetter und Zeit</button><button data-t="tCtl">Steuerung</button><button data-t="tGfx">Grafik und Ton</button><button data-t="tRule">Verkehrsregeln</button></nav><button id="close" aria-label="Menü schließen">Weiterfahren</button></header>
   <div id="body">
     <div id="tCar"></div>
+    <div id="tZug"></div>
     <div id="tMap"><div id="kBox"><canvas id="big" width="1100" height="1100" aria-label="Karte"></canvas><div id="kTast"><button id="kPlus" aria-label="Vergrößern">+</button><button id="kMinus" aria-label="Verkleinern">−</button><button id="kAuto" aria-label="Zum Fahrzeug">◎</button><button id="kGanz" aria-label="Ganze Karte">⛶</button></div><button id="kHin" hidden></button><p class="t">Ziehen verschiebt, Mausrad oder zwei Finger zoomen, Antippen setzt ein Ziel.</p></div><div id="places"></div></div>
     <div id="tSky"></div><div id="tCtl"></div><div id="tGfx"></div><div id="tRule"></div>
   </div>

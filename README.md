@@ -60,6 +60,28 @@ Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Kla
 - Bahnübergang bei Rotlicht überfahren kostet ein Bußgeld, ein Zusammenstoß mit einem Zug beschädigt das Auto
 - Alle Züge sind eigene Entwürfe ohne Marken (`js/gleise.js`, `js/bahnbau.js`, `js/zugmodell.js`, `js/zuege.js`)
 
+## Zug fahren (Falkenstadt)
+
+Auf der Startseite unter den Autos eine Zugart antippen oder im Menü „Zug fahren“ öffnen. Es gibt zehn Aufträge für Straßenbahn (Linien 1 und 2), S-Bahn (S1, S2) und Fernzug.
+
+- **Ablauf:** Türen rechts öffnen, Fahrgäste aus- und einsteigen lassen, Türen schließen, auf das Signal warten, abfahren und mit der Zugspitze an der H-Tafel halten. Der Fahrplan wird aus Tempotafeln, Haltezeiten und Ampeln der Strecke berechnet
+- **Führerstand:** je Zugart ein eigener Entwurf mit Tacho samt Bremskurve, Fahrplan, Tür- und Fahrgastanzeige, Türkamera (ab „Mittel“), beweglichem Fahrbremshebel, Leuchttastern, Manometern, Wischer und Regentropfen auf der Scheibe. Weitere Blicke: außen, Vorbeifahrt, Türblick
+- **Strecke:** Hauptsignale mit Blockabschnitten, Balkensignale der Straßenbahn, Geschwindigkeitstafeln, Schranken. Ein überfahrenes Haltsignal oder deutliche Überschreitung löst eine Zwangsbremsung aus, offene Türen sperren die Fahrt
+- **Fahrdynamik:** Anfahrgrenze, Leistungsgrenze, Kraftanstieg, Fahrwiderstand, Neigung und Haftung bei Nässe, Schnee und Eis. Werte sind typisch für die Zugart, nicht die eines bestimmten Fahrzeugs
+- **Wertung:** Pünktlichkeit, Haltegenauigkeit, sanftes Bremsen, Türbedienung; Abzüge für Regelverstöße. Bestwerte bleiben im Browser gespeichert
+
+| Zug | Controller | Tastatur |
+|---|---|---|
+| Hebel Fahren / Bremsen | RT / LT | W / S oder Pfeile |
+| Hebel auf 0, Notbremse | X, A | X, Leertaste |
+| Türen links / rechts, schließen | LB / RB | Q / E, F |
+| Pfeife oder Klingel | linker Stick | H |
+| Richtung, Wischer | B, Ansicht | R, V |
+| Licht außen / innen | Steuerkreuz ↑ / ↓ | L / B |
+| Kamera | Y | C |
+
+Dateien: `js/zugfahrt.js` (Fahrt, Aufträge, Wertung), `js/fuehrerstand.js` und `js/kabbau.js` (Führerstände), `js/fahrgaeste.js`, `js/signale.js`.
+
 ## Welt laden
 
 Die Umgebung entsteht in Kartenstücken von 256 m in eigenen Rechenkernen (`js/bauwerk.js`), während du fährst. Jedes fertige Stück erscheint sofort, bis dahin steht dort die Fernansicht.
