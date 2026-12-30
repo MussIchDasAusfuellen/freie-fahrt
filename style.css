@@ -155,3 +155,5 @@ table{border-collapse:collapse;width:100%;font-size:16px;margin-bottom:16px}td{p
 .heli #bPark,.bagger #bPark,.nt #bPark{display:none}
 @media (max-height:480px){body:not(.nt):not(.bagger):not(.heli) #aTast{top:auto;bottom:calc(174px + var(--sb));transform:none}}
 @media (max-height:372px){#auf #aT{display:none}#auf{top:calc(154px + var(--st))}}
+/* Profile auf mehreren Geräten */
+#profG{margin-top:9px;padding:8px 14px;font-size:15px;text-decoration:underline;text-underline-offset:3px;color:#dfe3e4;text-shadow:0 1px 3px #000}#profG[hidden],#profC[hidden]{display:none}#profC{display:flex;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap}#profC p{flex:0 0 100%;font-size:15px;text-shadow:0 1px 3px #000}#profM:empty{display:none}#profK,#tKto input{font:inherit;font-size:18px;padding:9px 13px;border-radius:6px;border:0;background:#f3f2ec;color:#111;width:210px;letter-spacing:.04em;text-transform:uppercase;-webkit-user-select:text;user-select:text}#profC button{background:var(--blau);border-radius:6px;padding:9px 16px}#tKto .code{font-size:27px;font-weight:700;letter-spacing:.06em;-webkit-user-select:text;user-select:text}

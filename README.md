@@ -33,9 +33,11 @@ Auswahl im Menü „Fahrzeug“: oben nach Art sortiert, in der Mitte das Fahrze
 
 ## Profile und Konto
 
-Auf dem Startbildschirm wählt man ein Profil oder legt ein neues an, danach die Welt. Kontostand, Buchungen, beste Wertungen und Rennzeiten gehören zum Profil. Sie liegen nur im Browser des Geräts, es gibt keine Übertragung.
+Auf dem Startbildschirm wählt man ein Profil oder legt ein neues an, danach die Welt. Kontostand, Buchungen, beste Wertungen und Rennzeiten gehören zum Profil. Sie liegen im Browser des Geräts. Ist in `js/abgleich.js` eine Adresse unter `SPEICHER` eingetragen, werden sie zusätzlich zentral gespeichert: Ein zwölfstelliger Code verbindet mehrere Geräte, gespielt werden kann auch ohne Netz. Der Server (`server/worker.js`, Cloudflare Worker mit D1-Datenbank) erhält nur verschlüsselte Daten, der Schlüssel entsteht auf dem Gerät aus dem Code.
 
 ## Navigation
+
+Die kleine Karte dreht sich mit dem Fahrzeug, der weiße Pfeil mit „N“ am Rand zeigt nach Norden.
 
 Karte öffnen, Stelle oder Markierung antippen, „Navigation starten“ oder „Hinspringen“ wählen. Links unter der kleinen Karte stehen dann Abbiegepfeil, Entfernung bis dorthin, Gesamtstrecke und ungefähre Fahrzeit. Die Leiste darunter füllt sich, je näher das nächste Ereignis kommt. Zusätzlich liegt der Weg vor Kreuzungen, Kreisverkehren, Aus- und Auffahrten als gelber Abbiegepfeil auf der eigenen Fahrspur, mit Vorankündigung und schwebenden Winkeln hinter der Kreuzung (`js/wegpfeil.js`). Gesucht wird der schnellste Weg über das Straßennetz; wer abbiegt, wo er nicht soll, bekommt einen neuen Weg (`js/navi.js`).
 
@@ -156,7 +158,7 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/leben.js` | Fußgänger |
 | `js/plaetze.js`, `js/platzbau.js` | Gewerbehöfe, Baustellen, Kliniken, Landeplätze, Steinbruch, Crossstrecke |
 | `js/auftrag.js`, `js/bagger.js`, `js/rennen.js` | Aufträge, Portalbagger, Rennen |
-| `js/navi.js`, `js/wegpfeil.js`, `js/karte.js`, `js/spieler.js`, `js/garage.js` | Navigation, Pfeile auf der Straße, Karte, Profile, Fahrzeugmenü |
+| `js/navi.js`, `js/wegpfeil.js`, `js/karte.js`, `js/spieler.js`, `js/abgleich.js`, `js/garage.js` | Navigation, Pfeile auf der Straße, Karte, Profile und ihr Abgleich zwischen Geräten, Fahrzeugmenü |
 | `js/flug.js`, `js/heli.js` | Flugphysik, Rotor |
 | `js/gleise.js`, `js/bahnbau.js` | Trassen, Bahnhöfe, Bahnübergänge, Straßenbahngleise |
 | `js/tunnel.js` | Straßentunnel der B 14 |
