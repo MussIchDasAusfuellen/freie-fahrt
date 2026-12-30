@@ -33,7 +33,7 @@ Auswahl im Menü „Fahrzeug“: oben nach Art sortiert, in der Mitte das Fahrze
 
 ## Profile und Konto
 
-Auf dem Startbildschirm wählt man ein Profil oder legt ein neues an, danach die Welt. Kontostand, Buchungen, beste Wertungen und Rennzeiten gehören zum Profil. Sie liegen im Browser des Geräts. Ist in `js/abgleich.js` eine Adresse unter `SPEICHER` eingetragen, werden sie zusätzlich zentral gespeichert: Ein zwölfstelliger Code verbindet mehrere Geräte, gespielt werden kann auch ohne Netz. Der Server (`server/worker.js`, Cloudflare Worker mit D1-Datenbank) erhält nur verschlüsselte Daten, der Schlüssel entsteht auf dem Gerät aus dem Code.
+Auf dem Startbildschirm wählt man ein Profil oder legt ein neues an, danach die Welt. Kontostand, Buchungen, beste Wertungen und Rennzeiten gehören zum Profil. Sie liegen im Browser des Geräts. Im Menü „Konto“ lassen sie sich zusätzlich mit GitHub abgleichen: Sie stehen dann als lesbare Textdatei `profile.json` im Repository `freie-fahrt-spielstaende` und sind auf allen verbundenen Geräten gleich. Gespielt werden kann auch ohne Netz, der Rest wird nachgeholt. Der Zugriffsschlüssel steht nicht im Spiel, sondern wird je Gerät einmal eingetragen, bei weiteren Geräten per QR-Code (`js/abgleich.js`, `js/qr.js`).
 
 ## Navigation
 
