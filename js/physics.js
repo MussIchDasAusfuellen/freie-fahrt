@@ -59,7 +59,7 @@ export class Vehicle {
   constructor(spec, world) {
     this.spec = spec; this.world = world;
     this.units = []; this.wheels = []; this.axles = [];
-    this.in = { steer: 0, thr: 0, brk: 0, hand: 0 };
+    this.in = { steer: 0, thr: 0, brk: 0, hand: 0 }; this.park = 0; // Feststellbremse, wirkt auf alle Räder
     this.opt = { abs: true, esc: 1, tcs: true, auto: true }; // esc: 0 aus, 1 sportlich (lässt Lastwechsel und Drift zu), 2 voll
     this.lock = false;
     this.events = []; // Aufprall, Schaltvorgang … für Klang und Anzeige
@@ -139,7 +139,7 @@ export class Vehicle {
     });
     for (const w of this.wheels) { w.om = 0; w.su = w.sv = 0; w.c = w.cs0; w.hv = 0; w.esc = 0; w.abs = 1; }
     this.gear = 1; this.nextGear = 1; this.shiftT = 0; this.steer = 0; this.wIn = 0; this.we = this.e.idle / RPM; this.revT = 0; this.boost = 0;
-    this.upT = 0;
+    this.upT = 0; this.park = 0;
   }
   repair() {
     for (const k in this.dmg) this.dmg[k] = 0;
@@ -414,7 +414,7 @@ export class Vehicle {
       } else w.abs = 1;
       Tb *= w.abs;
       Tb += w.esc;
-      if (w.a.steer === 0 && this.in.hand > 0) Tb += this.in.hand * spec.brake.hand * this.mass * w.r / (spec.units.length > 1 ? 4 : 2);
+      if (w.a.steer === 0 && this.in.hand > 0) Tb += this.in.hand * spec.brake.hand * this.mass * w.r / (spec.units.length > 1 ? 4 : 2); if (this.park) Tb += 4.5 * this.mass * w.r / wheels.length * 2;
       Tb += w.N * w.r * spec.tyre.rr * (sf.rr + dep + (w.flat ? 6 : 0) + w.dmg * 3);
       const dw = Tb * dt * w.iI;
       w.om = Math.abs(w.om) <= dw ? 0 : w.om - Math.sign(w.om) * dw;

@@ -37,7 +37,7 @@ Auf dem Startbildschirm wählt man ein Profil oder legt ein neues an, danach die
 
 ## Navigation
 
-Karte öffnen, Stelle oder Markierung antippen, „Navigation starten“ oder „Hinspringen“ wählen. Links unter der kleinen Karte stehen dann Abbiegepfeil, Entfernung bis dorthin, Gesamtstrecke und ungefähre Fahrzeit. Gesucht wird der schnellste Weg über das Straßennetz; wer abbiegt, wo er nicht soll, bekommt einen neuen Weg (`js/navi.js`).
+Karte öffnen, Stelle oder Markierung antippen, „Navigation starten“ oder „Hinspringen“ wählen. Links unter der kleinen Karte stehen dann Abbiegepfeil, Entfernung bis dorthin, Gesamtstrecke und ungefähre Fahrzeit. Die Leiste darunter füllt sich, je näher das nächste Ereignis kommt. Zusätzlich liegt der Weg vor Kreuzungen, Kreisverkehren, Aus- und Auffahrten als gelber Abbiegepfeil auf der eigenen Fahrspur, mit Vorankündigung und schwebenden Winkeln hinter der Kreuzung (`js/wegpfeil.js`). Gesucht wird der schnellste Weg über das Straßennetz; wer abbiegt, wo er nicht soll, bekommt einen neuen Weg (`js/navi.js`).
 
 ## Aufträge (Falkenstadt)
 
@@ -62,6 +62,7 @@ An der Zufahrt zum Fahrerlager öffnet sich die Auswahl, ebenso im Menü „Renn
 | Gas / Bremse | Pedale rechts, Höhe = Pedalweg | RT / LT | W / S, ↑ / ↓ |
 | Rückwärts | Bremse im Stand halten | LT halten | S halten |
 | Handbremse | Handbremse | A | Leertaste |
+| Feststellbremse (alle Straßen- und Geländefahrzeuge, löst sich beim Gasgeben) | Parken | A im Stand 1 s halten | P |
 | Schalten von Hand | + / − | RB / LB | E / Q |
 | Zurücksetzen, reparieren | Zurück | B | R |
 | Fahrzeug / Kamera | oben rechts | Ansicht / Y | V / C |
@@ -155,7 +156,7 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/leben.js` | Fußgänger |
 | `js/plaetze.js`, `js/platzbau.js` | Gewerbehöfe, Baustellen, Kliniken, Landeplätze, Steinbruch, Crossstrecke |
 | `js/auftrag.js`, `js/bagger.js`, `js/rennen.js` | Aufträge, Portalbagger, Rennen |
-| `js/navi.js`, `js/karte.js`, `js/spieler.js`, `js/garage.js` | Navigation, Karte, Profile, Fahrzeugmenü |
+| `js/navi.js`, `js/wegpfeil.js`, `js/karte.js`, `js/spieler.js`, `js/garage.js` | Navigation, Pfeile auf der Straße, Karte, Profile, Fahrzeugmenü |
 | `js/flug.js`, `js/heli.js` | Flugphysik, Rotor |
 | `js/gleise.js`, `js/bahnbau.js` | Trassen, Bahnhöfe, Bahnübergänge, Straßenbahngleise |
 | `js/tunnel.js` | Straßentunnel der B 14 |
