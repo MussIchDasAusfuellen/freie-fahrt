@@ -27,7 +27,7 @@ import { Traffic, Rules } from './traffic.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Hud, buildMenu } from './hud.js';
-export const VERSION = '6.1';
+export const VERSION = '6.2';
 const $ = i => document.getElementById(i), coarse = matchMedia('(pointer:coarse)').matches, P = new URLSearchParams(location.search);
 
 const QUAL = {

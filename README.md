@@ -56,13 +56,15 @@ Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Kla
 
 - **Falkenstadt:** zweigleisige Hauptstrecke von Kartenrand zu Kartenrand über Talheim, Falkenstadt West, Hauptbahnhof, Motodrom und Seedorf, dazu ein Ast über Seeheim nach Fischbach. Darauf fahren Fernzüge, die Linien S1 und S2 und Güterzüge. Zwei Straßenbahnlinien (Waldhausen – Hauptbahnhof, Auenheim – Birkenau) führen durch die Stadt, dort im Straßenraum, außerhalb auf eigenem Rasengleis
 - **Schwaikheim und Winnenden:** S3 zwischen Backnang und Stuttgart mit Halt in beiden Bahnhöfen, ein Regionalzug und ein Güterzug auf der amtlichen Trasse
+- Kein Zug macht auf der Strecke kehrt: Die S2 fährt als zweigleisiger Ring Hauptbahnhof–Seeheim–Fischbach–Auwiesen (je Gleis eine Richtung), die Straßenbahnen wenden an allen vier Endpunkten in Schleifen, die Hauptstrecke verlässt die Karte durch Tunnel
+- Fahrgeräusch mit einer festen Übersetzung: Zahneingriff und Motor steigen vom Anfahren bis zur Höchstgeschwindigkeit stetig mit der Raddrehzahl
 - Die Züge halten an den Bahnsteigen, schließen Bahnübergänge und werfen Licht. Straßenbahnen haben an Ampeln Vorrang. Autos und Lkw des Verkehrs halten an Schranken und Haltestellen
 - Bahnübergang bei Rotlicht überfahren kostet ein Bußgeld, ein Zusammenstoß mit einem Zug beschädigt das Auto
 - Alle Züge sind eigene Entwürfe ohne Marken (`js/gleise.js`, `js/bahnbau.js`, `js/zugmodell.js`, `js/zuege.js`)
 
 ## Zug fahren (Falkenstadt)
 
-Auf der Startseite unter den Autos eine Zugart antippen oder im Menü „Zug fahren“ öffnen. Es gibt zehn Aufträge für Straßenbahn (Linien 1 und 2), S-Bahn (S1, S2) und Fernzug.
+Auf der Startseite unter den Autos eine Zugart antippen oder im Menü „Zug fahren“ öffnen. Es gibt zwölf Aufträge für Straßenbahn (Linien 1 und 2), S-Bahn (S1, S2) und Fernzug.
 
 - **Ablauf:** Türen rechts öffnen, Fahrgäste aus- und einsteigen lassen, Türen schließen, auf das Signal warten, abfahren und mit der Zugspitze an der H-Tafel halten. Der Fahrplan wird aus Tempotafeln, Haltezeiten und Ampeln der Strecke berechnet
 - **Führerstand:** je Zugart ein eigener Entwurf mit Tacho samt Bremskurve, Fahrplan, Tür- und Fahrgastanzeige, Türkamera (ab „Mittel“), beweglichem Fahrbremshebel, Leuchttastern, Manometern, Wischer und Regentropfen auf der Scheibe. Weitere Blicke: außen, Vorbeifahrt, Türblick
