@@ -54,7 +54,7 @@ Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Kla
 
 ## Bahn
 
-- **Falkenstadt:** zweigleisige Hauptstrecke von Kartenrand zu Kartenrand über Talheim, Falkenstadt West, Hauptbahnhof, Motodrom und Seedorf, dazu ein Ast über Seeheim nach Fischbach. Darauf fahren Fernzüge, die Linien S1 und S2 und Güterzüge. Zwei Straßenbahnlinien (Waldhausen – Hauptbahnhof, Auenheim – Birkenau) führen durch die Stadt, dort im Straßenraum, außerhalb auf eigenem Rasengleis
+- **Falkenstadt:** zweigleisige Hauptstrecke von Kartenrand zu Kartenrand über Talheim, Falkenstadt West, Hauptbahnhof, Motodrom und Seedorf, dazu die Ringbahn der S2 über Seeheim, Fischbach und Auwiesen. Darauf fahren Fernzüge, die Linien S1 und S2 und Güterzüge. Zwei Straßenbahnlinien (Waldhausen – Hauptbahnhof, Auenheim – Birkenau) führen durch die Stadt, dort im Straßenraum, außerhalb auf eigenem Rasengleis
 - **Schwaikheim und Winnenden:** S3 zwischen Backnang und Stuttgart mit Halt in beiden Bahnhöfen, ein Regionalzug und ein Güterzug auf der amtlichen Trasse
 - Kein Zug macht auf der Strecke kehrt: Die S2 fährt als zweigleisiger Ring Hauptbahnhof–Seeheim–Fischbach–Auwiesen (je Gleis eine Richtung), die Straßenbahnen wenden an allen vier Endpunkten in Schleifen, die Hauptstrecke verlässt die Karte durch Tunnel
 - Fahrgeräusch mit einer festen Übersetzung: Zahneingriff und Motor steigen vom Anfahren bis zur Höchstgeschwindigkeit stetig mit der Raddrehzahl
