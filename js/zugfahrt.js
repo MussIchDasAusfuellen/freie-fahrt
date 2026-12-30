@@ -12,10 +12,10 @@ export const ARTEN = { t: { n: 'Straßenbahn', sub: 'Stadtbahn Falkenstadt, Lini
 // S: Strecke (0 Hauptbahn, 1 Fischbacher Bahn, 2/3 Straßenbahnlinien), d: Richtung, von/bis: Nummer des Halts entlang der Strecke
 export const AUFTRAEGE = [
   { id: 't1', art: 't', S: 2, d: 1, von: 3, bis: 8, titel: 'Erste Schicht', text: 'Fünf Haltestellen durch die Innenstadt. Zum Kennenlernen, mit großzügigem Fahrplan.', luft: 1.2, stufe: 1, lern: 1, wetter: 'sonne', zeit: 9.5 },
-  { id: 't2', art: 't', S: 2, d: 1, von: 0, bis: 13, titel: 'Linie 1 zum Hauptbahnhof', text: 'Die ganze Linie: vom Dorf Waldhausen über die Autobahn und den Cityring bis vor den Bahnhof.', stufe: 2 },
+  { id: 't2', art: 't', S: 2, d: 1, von: 0, bis: 12, titel: 'Linie 1 zum Hauptbahnhof', text: 'Die ganze Linie: vom Dorf Waldhausen über die Autobahn und den Cityring bis vor den Bahnhof.', stufe: 2 },
   { id: 't3', art: 't', S: 3, d: -1, von: 16, bis: 5, titel: 'Feierabend im Regen', text: 'Linie 2 ab Birkenau. Volle Bahn, nasse Schienen, Berufsverkehr.', stufe: 3, wetter: 'regen', zeit: 17.6, voll: 1.7 },
   { id: 't4', art: 't', S: 3, d: 1, von: 0, bis: 16, titel: 'Linie 2, einmal quer', text: 'Von Auenheim durch die Stadt nach Birkenau, 17 Haltestellen.', stufe: 3 },
-  { id: 't5', art: 't', S: 2, d: 1, folge: [[1, 11], [1, 12], [1, 13], [-1, 13], [-1, 12], [-1, 11], [-1, 10], [-1, 9]], titel: 'Durch die Wendeschleife', text: 'Zum Hauptbahnhof, dort durch die Schleife und auf dem anderen Gleis zurück in die Stadt.', stufe: 2 },
+  { id: 't5', art: 't', S: 2, d: 1, folge: [[1, 10], [1, 11], [1, 12], [-1, 12], [-1, 11], [-1, 10], [-1, 9], [-1, 8]], titel: 'Durch die Wendeschleife', text: 'Zum Hauptbahnhof, dort durch die Schleife und auf dem anderen Gleis zurück in die Stadt.', stufe: 2 },
   { id: 's1', art: 's', S: 0, d: 1, von: 0, bis: 4, titel: 'S1 nach Seedorf', text: 'Talheim, Falkenstadt West, Hauptbahnhof, Motodrom, Seedorf. Signale und Tempotafeln beachten.', luft: 1.12, stufe: 1, lern: 1, wetter: 'sonne', zeit: 10.2 },
   { id: 's2', art: 's', S: 1, d: 1, folge: [[1, 0], [1, 1], [1, 2], [1, 3], [1, 0]], titel: 'S2: einmal um den Ring', text: 'Hauptbahnhof, Seeheim, Fischbach, Auwiesen und zurück zum Hauptbahnhof, immer in derselben Richtung.', stufe: 2 },
   { id: 's4', art: 's', S: 1, d: -1, folge: [[-1, 0], [-1, 3], [-1, 2], [-1, 1], [-1, 0]], titel: 'S2: Gegenring im Nebel', text: 'Der Ring andersherum. Die Signale tauchen erst spät auf.', stufe: 3, wetter: 'nebel', zeit: 7.2 },

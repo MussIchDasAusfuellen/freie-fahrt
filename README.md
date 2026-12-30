@@ -139,7 +139,7 @@ Auf der B 14 liegen die amtlichen Fahrbahnachsen stellenweise nur 7 m auseinande
 
 ## Klang
 
-Die Motorklänge sind berechnet, nicht aufgenommen. [engine-sim](https://github.com/ange-yaghi/engine-sim) rechnet für jeden Motor (Dreizylinder, Reihensechszylinder, V8, V10 sowie Vier- und Sechszylinder-Diesel) die Druck- und Strömungsverläufe bei 8 bis 10 Drehzahlen unter Volllast und im Schub. Daraus entstehen Klangschleifen mit Auspuff, Ansaugung, Verbrennungsschlag und Mechanik. Im Spiel laufen sie phasengleich zum Kurbelwinkel und werden nach Drehzahl und Last überblendet.
+Die Motorklänge stammen aus echten Aufnahmen: Sportwagen-V10, V8 auf dem Prüfstand, Reihensechszylinder mit Turbolader, luftgekühlter Boxer, Dreizylinder, Transporter- und Lkw-Diesel, alter Linienbus und weitere. Die Aufnahmen sind auf feste Drehzahlen gerechnet, getrennt nach Volllast und Schub. Im Spiel laufen sie phasengleich zum Kurbelwinkel und werden nach Drehzahl und Last überblendet. Hupen, Anlasser, Fehlzündungen, das Abblasen des Laders und der Hubschrauber sind ebenfalls aufgenommen. Alle Urheber stehen in [data/ton/QUELLEN.md](data/ton/QUELLEN.md).
 
 Das Reifengeräusch kommt aus einer Rechnung der Haft-Gleit-Schwingung vieler Profilblöcke. Drei Schleifen (Radieren, Quietschen, Blockieren) werden nach Schräglauf, Schlupf, Radlast und Tempo gemischt. Auf nasser Straße wird es deutlich leiser, auf Schnee und losem Boden quietscht nichts.
 
@@ -192,6 +192,6 @@ Welt direkt öffnen: `?welt=schwaikheim` oder `?welt=falkenstadt`
 | Geländewagen | „Free Concept Car 006“, Unity Fan, bearbeitet | vom Urheber als CC0 (public domain) veröffentlicht |
 | Texturen für Boden, Putz, Dächer, Rinde | ambientCG, Poly Haven, Nobiax/yughues, bearbeitet | CC0 |
 | Laub von Buche, Eiche, Ulme | LordSamueliSolo / LadyLionStudios, Sketchfab ([Buche](https://sketchfab.com/3d-models/beech-trees-free-low-poly-f59546058ee44e73920e79fa78614f21), [Eiche](https://sketchfab.com/3d-models/oak-trees-free-low-poly-7a689370f9ec46cea2cbc94641c225e6), [Ulme](https://sketchfab.com/3d-models/elm-trees-free-low-poly-352c29c013434d6585e74332699310e2)), bearbeitet | CC BY 4.0 |
-| Motorsimulation und Auspuff-Impulsantworten | engine-sim, Ange Yaghi | MIT |
+| Motoren, Hupen, Anlasser, Fehlzündungen, Hubschrauber | siehe [data/ton/QUELLEN.md](data/ton/QUELLEN.md) | CC0, CC BY 3.0, CC BY 4.0 |
 | Aufprallgeräusche | Halleck, freesound.org (121621, 121622, 121655, 121664, 121665, 121668, 121669, 121685), Schnitt CryHam, bearbeitet | CC BY 4.0 |
 | Regen | jimsim (238155), lebaston100 (243628), freesound.org, bearbeitet | CC BY 4.0 |

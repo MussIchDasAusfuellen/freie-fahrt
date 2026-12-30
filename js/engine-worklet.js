@@ -1,4 +1,5 @@
-// Motorklang: Schleifen je Drehzahl und Last laufen phasengleich zum Kurbelwinkel und werden ineinander überblendet.
+// Motorklang: Schleifen aus echten Aufnahmen, je Drehzahl unter Last und im Schub, laufen phasengleich zum Kurbelwinkel und werden ineinander überblendet.
+// Links und rechts lesen dieselbe Schleife an verschiedenen Takten: die Zündfolge bleibt gemeinsam, das Rauschen wird räumlich.
 class Motor extends AudioWorkletProcessor {
   static get parameterDescriptors() { return [['rpm', 800], ['load', 0], ['boost', 0], ['vol', 0], ['dmg', 0]].map(([name, defaultValue]) => ({ name, defaultValue, minValue: 0, maxValue: 20000, automationRate: 'k-rate' })); }
   constructor() { super(); this.K = null; this.ph = 0; this.rpm = 800; this.ld = 0; this.vo = 0; this.bo = 0; this.tp = 0; this.tq = 0; this.sd = 1; this.zu = 0; this.lp = 0; this.aus = 0; this.port.onmessage = e => { const m = e.data; if (m.d) { this.neu = m; } }; }
@@ -10,9 +11,11 @@ class Motor extends AudioWorkletProcessor {
     const r0 = this.rpm, l0 = this.ld, v0 = this.vo, b0 = this.bo; this.rpm += (Math.max(60, wr * (1 + this.rnd() * (0.004 + dm * 0.03))) - r0) * kr; this.ld += (wl - l0) * kl; this.vo += (wv - v0) * (1 - Math.exp(-n / S / 0.02)); this.bo += (wb - b0) * (1 - Math.exp(-n / S / 0.12));
     if (dm > 0.15) { this.aus -= n / S; if (this.aus < -0.05 - Math.random() * 0.6 / dm) this.aus = 0.05 + Math.random() * 0.06; } const mis = this.aus > 0 ? 0.35 : 1;
     let i = 0; while (i < R.length - 2 && this.rpm > R[i + 1]) i++; const K = this.K, A = K[i * 2], B = K[i * 2 + 2], a = K[i * 2 + 1], b = K[i * 2 + 3], u = Math.min(1, Math.max(0, (this.rpm - R[i]) / (R[i + 1] - R[i]))), tief = Math.min(1, this.rpm / R[0]);
-    for (let s = 0; s < n; s++) { const t = s / n, r = r0 + (this.rpm - r0) * t, l = l0 + (this.ld - l0) * t, v = (v0 + (this.vo - v0) * t) * tief; this.ph += r / 120 / S; const p = this.ph, wl1 = Math.sqrt(l), wc = Math.sqrt(1 - l); let y = 0; if (l > 0.003) y += wl1 * ((1 - u) * A[5] * this.lies(A, p) + u * B[5] * this.lies(B, p)); if (l < 0.997) y += wc * ((1 - u) * a[5] * this.lies(a, p) + u * b[5] * this.lies(b, p)); y *= mis;
-      let w = 0; if (this.turbo) { const o = b0 + (this.bo - b0) * t; if (o > 0.02) { const f = (2600 + 5200 * o) * this.pfeif * (0.75 + 0.25 * r / R[R.length - 1]); this.tp += f / S; this.tq += f * 1.007 / S; if (this.tp > 1) this.tp -= 1; if (this.tq > 1) this.tq -= 1; const z = this.rnd(); this.lp += (z - this.lp) * 0.35; w = this.turbo * o * o * (Math.sin(this.tp * 6.2832) * 0.6 + Math.sin(this.tq * 6.2832) * 0.35 + (z - this.lp) * 0.55); } }
-      y = (y + w) * v; this.zu += (y - this.zu) * 0.35; L[s] = y; Q[s] = y * 0.86 + this.zu * 0.14; }
+    const gl = 1 / Math.pow((1 - u) * (1 - u) + u * u, 0.25), vA = A[4] >> 1, vB = B[4] >> 1, va = a[4] >> 1, vb = b[4] >> 1;
+    for (let s = 0; s < n; s++) { const t = s / n, r = r0 + (this.rpm - r0) * t, l = l0 + (this.ld - l0) * t, v = (v0 + (this.vo - v0) * t) * tief * mis; this.ph += r / 120 / S; const p = this.ph, wl1 = Math.sqrt(l) * gl, wc = Math.sqrt(1 - l) * gl; let y = 0, z = 0;
+      if (l > 0.003) { const g1 = wl1 * (1 - u) * A[5], g2 = wl1 * u * B[5]; y += g1 * this.lies(A, p) + g2 * this.lies(B, p); z += g1 * this.lies(A, p + vA) + g2 * this.lies(B, p + vB); } if (l < 0.997) { const g1 = wc * (1 - u) * a[5], g2 = wc * u * b[5]; y += g1 * this.lies(a, p) + g2 * this.lies(b, p); z += g1 * this.lies(a, p + va) + g2 * this.lies(b, p + vb); }
+      let w = 0; if (this.turbo) { const o = b0 + (this.bo - b0) * t; if (o > 0.02) { const f = (2600 + 5200 * o) * this.pfeif * (0.75 + 0.25 * r / R[R.length - 1]); this.tp += f / S; if (this.tp > 1) this.tp -= 1; const q = this.rnd(); this.lp += (q - this.lp) * 0.35; w = this.turbo * o * o * (Math.sin(this.tp * 6.2832) * 0.10 + (q - this.lp) * 0.40); } }
+      L[s] = (y * 0.88 + z * 0.12 + w) * v; Q[s] = (z * 0.88 + y * 0.12 + w) * v; }
     return true;
   }
 }

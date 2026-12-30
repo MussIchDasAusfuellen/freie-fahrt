@@ -37,7 +37,7 @@ function schleife(q, rc) {
 
 // Straßenbahn: Weg über Straßen suchen, in der Stadt in der Mitte, außerhalb auf eigenem Rasengleis neben der Landstraße
 const LINIEN = [
-  { nr: 1, von: 'Waldhausen', nach: 'Hauptbahnhof', punkte: [[140, -2470], [20, -1395], [16, -640], [-640, 20], [98, 590], [113, 1420], [112, 1660]], seite: { nord: 1, sued: 1 }, schleife: [18, 0], ende: [[123, 1692], [142, 1712], [190, 1722], [330, 1732], [455, 1762], [540, 1808], [600, 1821], [690, 1822]] },
+  { nr: 1, von: 'Waldhausen', nach: 'Hauptbahnhof', punkte: [[140, -2470], [20, -1395], [-80, -639], [-640, 20], [98, 590], [113, 1420], [112, 1660]], seite: { nord: 1, sued: 1 }, schleife: [18, 0], ende: [[123, 1692], [142, 1712], [190, 1722], [330, 1732], [455, 1762], [540, 1808], [600, 1821], [690, 1822]] },
   { nr: 2, von: 'Auenheim', nach: 'Birkenau', punkte: [[-3190, 62], [-1410, 25], [-640, 20], [16, -640], [480, 20], [1420, -30], [3170, 178]], seite: { west: 1, ost: 1 }, schleife: [18, -18] },
 ];
 export function strassenbahn(w, spline) {
@@ -49,6 +49,8 @@ export function strassenbahn(w, spline) {
     const P = Z.punkte, ks = P.slice(1, -1).map(p => knoten(p[0], p[1])); let L = []; for (let i = 1; i < ks.length; i++) { const g = weg(ks[i - 1], ks[i]); if (!g) { (w.tramFehler = w.tramFehler || []).push(Z.nr + ':' + i); continue; } L.push(...g); }
     const rand = (p, k) => { const far = w.nodes.filter(n => n.e.length && n.e.some(i => /^B \d/.test(w.edges[i].name || ''))); let b = null, bd = 1e9; for (const n of far) { const d = Math.hypot(n.x - p[0], n.z - p[1]) - (n.village ? 400 : 0); if (d < bd) { bd = d; b = n; } } return weg(k, b); };
     const vorn = rand(P[0], ks[0]).reverse().map(q => ({ e: q.e, dir: -q.dir, n: q.n0, n0: q.n })), hint = rand(P[P.length - 1], ks[ks.length - 1]); L = [...vorn, ...L, ...hint];
+    // Auf der Stelle umkehren kann keine Bahn: Hin und sofort zurück über dieselbe Straße fällt weg
+    for (let i = 1; i < L.length; i++) if (L[i].e === L[i - 1].e && L[i].dir === -L[i - 1].dir) { L.splice(i - 1, 2); i = Math.max(0, i - 2); }
     // Punkte mit seitlichem Versatz (0 in der Stadt, neben der Landstraße TS)
     const R = [], halt = []; for (const q of L) { const e = q.e, m = Math.max(1, Math.round(e.len / 5)), o = {}; for (let i = 0; i < m; i++) { const s = e.len * i / m; w.at(e, q.dir > 0 ? s : e.len - s, o); R.push({ x: o.x, z: o.z, dx: o.dx * q.dir, dz: o.dz * q.dir, stadt: e.city ? 1 : 0, e }); } halt.push({ i: R.length, n: q.n, e }); }
     const ab = (p, i0, i1) => { let b = 0, bd = 1e9; for (let i = i0; i < i1; i++) { const d = Math.hypot(R[i].x - p[0], R[i].z - p[1]); if (d < bd) { bd = d; b = i; } } return b; }, n = R.length, c0 = R.findIndex(r => r.stadt), c1 = n - 1 - [...R].reverse().findIndex(r => r.stadt), i0 = ab(P[0], 0, c0), i1 = ab(P[P.length - 1], c1, n);
