@@ -36,18 +36,18 @@ export class Druck {
   tex() { const t = new THREE.CanvasTexture(this.c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 }
 
-export function kabStoff(druck, schirm, hi) {
-  const P = { uDr: { value: druck }, uSch: { value: schirm }, uCamT: { value: null }, uLm: { value: new Float32Array(32) }, uDisp: { value: 1 }, uKab: { value: 0 }, uCamA: { value: 0 } }, m = hi ? new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 }) : new THREE.MeshLambertMaterial();
+export function kabStoff(druck, hi) {
+  const P = { uDr: { value: druck }, uCamT: { value: null }, uLm: { value: new Float32Array(32) }, uDisp: { value: 1 }, uKab: { value: 0 }, uCamA: { value: 0 } }, m = hi ? new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 }) : new THREE.MeshLambertMaterial();
   base(m, { key: 'kb' + (hi ? 1 : 0), id: '.25', vert: 'attribute vec4 col; attribute vec4 par; attribute vec2 auv; varying vec4 vC; flat varying vec4 vQ; varying vec2 vAuv; varying vec3 vWP,vWN,vL;\n', vmain: 'vAuv=auv; vC=col; vQ=par; vL=position; vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=normalize(mat3(modelMatrix)*objectNormal);',
-    frag: 'uniform samplerCube uEnv; uniform float uEnvOn,uEnvMip; uniform sampler2D uDr,uSch,uCamT; uniform float uLm[32]; uniform float uDisp,uKab,uCamA; varying vec4 vC; flat varying vec4 vQ; varying vec2 vAuv; varying vec3 vWP,vWN,vL; float art,kGl; vec3 bc,eT;\n',
+    frag: 'uniform samplerCube uEnv; uniform float uEnvOn,uEnvMip; uniform sampler2D uDr,uCamT; uniform float uLm[32]; uniform float uDisp,uKab,uCamA; varying vec4 vC; flat varying vec4 vQ; varying vec2 vAuv; varying vec3 vWP,vWN,vL; float art,kGl; vec3 bc,eT;\n',
     map: `art=floor(vQ.x+.5); bc=vC.rgb; float rgh=vQ.y; eT=vec3(0.); vec3 vN2=normalize(vWN); { float ds=length(vWP-cameraPosition), nah=clamp(1.4-ds*.55,0.,1.);
       if(art<.5||art>4.5&&art<5.5){ float f=art>1.?420.:760.; vec3 p=vL*f; float a=vns(p.xz+p.y*.7),b=vns(p.xy*1.1+p.z*.6),c=vns(p.yz*1.07+p.x*.3); vN2=normalize(vN2+(vec3(a,b,c)-.5)*(art>1.?.55:.20)*nah); bc*=1.+(a+b-1.)*(art>1.?.30:.10)*nah; }
       if(art>5.5&&art<6.5){ float s=vns(vec2(vL.x*40.+vL.z*40.,vL.y*2600.)); bc*=.94+.12*s*nah; }
-      if(art>.5&&art<1.5){ vec4 t=texture2D(uDr,vAuv); if(t.a<.35) discard; bc=t.rgb; eT=t.rgb*uNight*(.10+uKab*.2); } else if(art>1.5&&art<2.5){ eT=texture2D(uSch,vAuv).rgb; bc=vec3(.012); rgh=.16; } else if(art>3.5&&art<4.5){ vec3 k=texture2D(uCamT,vAuv).rgb; eT=mix(texture2D(uSch,.5*vAuv+vec2(.5,0.)).rgb*uDisp,min(k*1.15,vec3(3.)),uCamA); bc=vec3(.012); rgh=.16; }
+      if(art>.5&&art<1.5){ vec4 t=texture2D(uDr,vAuv); if(t.a<.35) discard; bc=t.rgb; eT=t.rgb*uNight*(.10+uKab*.2); } else if(art>3.5&&art<4.5){ vec3 k=texture2D(uCamT,vAuv).rgb; eT=min(k*1.15,vec3(3.))*uCamA; bc=vec3(.012); rgh=.16; }
       } diffuseColor.rgb=bc; kGl=rgh;`,
     metal: ' metalnessFactor=vQ.z*.75;', normal: 'normal=normalize((viewMatrix*vec4(vN2,0.)).xyz);',
     licht: 'reflectedLight.indirectDiffuse*=vC.a*1.45;' + (hi ? ' reflectedLight.indirectSpecular*=vC.a*.35;' : ''),
-    emi: `if(art>1.5&&art<2.5) totalEmissiveRadiance+=eT*uDisp; else if(art>.5&&art<1.5||art>3.5&&art<4.5) totalEmissiveRadiance+=eT; if(art>2.5&&art<3.5){ float l=uLm[int(vQ.w+.5)]; totalEmissiveRadiance+=vC.rgb*(l*1.5*(uDisp*.7+.3)+uNight*.03); } totalEmissiveRadiance+=diffuseColor.rgb*uKab*(.30+.70*max(vWN.y,0.))*vec3(1.,.93,.80)*vC.a;`,
+    emi: `if(art>.5&&art<1.5||art>3.5&&art<4.5) totalEmissiveRadiance+=eT; if(art>2.5&&art<3.5){ float l=uLm[int(vQ.w+.5)]; totalEmissiveRadiance+=vC.rgb*(l*1.5*(uDisp*.7+.3)+uNight*.03); } totalEmissiveRadiance+=diffuseColor.rgb*uKab*(.30+.70*max(vWN.y,0.))*vec3(1.,.93,.80)*vC.a;`,
     after: `{ vec3 vd=normalize(cameraPosition-vWP),n2=vN2; float fr=.04+.96*pow(1.-clamp(dot(vd,n2),0.,1.),5.); vec3 rr=reflect(-vd,n2); float gl=1.-smoothstep(.05,.6,kGl); if(vQ.z>.3||gl>.02||art>6.5){ vec3 sk=skyEnv(rr,.2+kGl); if(uEnvOn>.5) sk=textureLod(uEnv,vec3(-rr.x,rr.yz),art>6.5?0.:(uEnvMip-1.)*sqrt(kGl)).rgb; if(art>6.5) outgoingLight=sk*.85; else outgoingLight+=sk*(vQ.z>.3?bc*.55:vec3(fr*gl*.55))*vC.a; } }`,
   });
   const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, P); }; m.P = P; return m;
