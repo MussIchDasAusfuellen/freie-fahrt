@@ -37,7 +37,7 @@ Auf dem Startbildschirm wählt man ein Profil oder legt ein neues an, danach die
 
 ## Navigation
 
-Karte öffnen, Stelle oder Markierung antippen, „Navigation starten“ oder „Hinspringen“ wählen. Über dem Tacho stehen dann Abbiegepfeil, Entfernung bis dorthin, Gesamtstrecke und ungefähre Fahrzeit. Gesucht wird der schnellste Weg über das Straßennetz; wer abbiegt, wo er nicht soll, bekommt einen neuen Weg (`js/navi.js`).
+Karte öffnen, Stelle oder Markierung antippen, „Navigation starten“ oder „Hinspringen“ wählen. Links unter der kleinen Karte stehen dann Abbiegepfeil, Entfernung bis dorthin, Gesamtstrecke und ungefähre Fahrzeit. Gesucht wird der schnellste Weg über das Straßennetz; wer abbiegt, wo er nicht soll, bekommt einen neuen Weg (`js/navi.js`).
 
 ## Aufträge (Falkenstadt)
 
