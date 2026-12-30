@@ -14,6 +14,8 @@ import { Rennen } from './rennen.js';
 import { World, HALF, XR, PAD, ORT, WELT } from './world.js';
 import { Schwaikheim } from './schwaikheim.js';
 import { load as datei } from './daten.js';
+import { LEUCHTEN } from './leuchten.js';
+import { strahl } from './scheinwerfer.js';
 import { buildTextures, loadPhotos, detailTexture, DET } from './textures.js';
 import { makeMaterials, reihe, U } from './material.js';
 import { Chunks, farWorld } from './chunks.js';
@@ -34,7 +36,7 @@ import { Traffic, Rules } from './traffic.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Hud, buildMenu, sterne } from './hud.js';
-export const VERSION = '7.6';
+export const VERSION = '7.7';
 const $ = i => document.getElementById(i), coarse = matchMedia('(pointer:coarse)').matches, P = new URLSearchParams(location.search);
 
 const QUAL = {
@@ -179,7 +181,7 @@ function closeMenu() { if (S.gar) { S.gar = 0; gar.gib(); zurueckModell(); } $('
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (sound.ctx) sound.ctx.suspend(); } else { if (sound.ctx && !cfg.menu) sound.ctx.resume(); lastT = performance.now(); } });
 
 // ---- Kamera
-const cp = { x: 0, y: 0, z: 0, yaw: 0, init: false, fov: 62, roll: 0, sh: 0 }, tv = new THREE.Vector3(), tq = new THREE.Quaternion();
+const cp = { x: 0, y: 0, z: 0, yaw: 0, init: false, fov: 62, roll: 0, sh: 0 }, tv = new THREE.Vector3(), tw = new THREE.Vector3(), tq = new THREE.Quaternion();
 function snapCam() { cp.init = false; }
 function camera(dt) {
   const s = veh.spec, u = model.units[0].grp, b = veh.units[0], sp = veh.speed, back = veh.gear < 0 && veh.vx < -0.5; let yaw = b.yaw; cp.sh = Math.max(0, cp.sh - dt * 2.5);
@@ -238,14 +240,22 @@ function frame(dt) {
   // Beleuchtung
   { const p = veh.units[0].p; S.tunnel = ORT && world.surface(p[0], p[2], p[1] + 1, S.tuO || (S.tuO = {})).tu === 1 ? 1 : 0; sky.innen = S.tunnel; }
   const dark = S.tunnel || sky.dark > 0.3 || sky.cur.fog > 0.004 || sky.cur.rain > 0.3 || sky.cur.flakes > 0.3, L = lightMode === 0 ? (dark ? 1 : 0) : lightMode - 1; S.light = L; if (S.blink) { S.bt = (S.bt || 0) + dt; const on = S.bt % 0.68 < 0.36 ? 1 : 0; if (on !== S.bl && go) sound.tick(on); S.bl = on; if (Math.abs(veh.steer) > 0.16) S.bs = 1; if (S.bs && Math.abs(veh.steer) < 0.03 && Math.abs(input.steer) < 0.08) blink(S.blink); } else S.bl = 0;
-  const br = veh.brk > 0.03 || input.hand && !veh.park; model.lights(L ? 1 : 0.22, br ? 1 : L ? 0.35 : 0, S.blink && S.bl ? S.blink : 0, veh.gear < 0 ? 1 : 0); const g0 = model.units[0].grp, bx = veh.spec.units[0].box, cg = model.units[0].cg || veh.spec.units[0].cg, lh = veh.mass > 6000 ? 0.85 : 0.68; tv.set(bx[0] - cg[0] + 0.15, lh - cg[1] + 0.12, 0).applyQuaternion(g0.quaternion).add(g0.position); spot.position.copy(tv); tv.set(bx[0] - cg[0] + 30, L > 1 ? lh - cg[1] : -cg[1] - 1.2, L > 1 ? 0 : 1.2).applyQuaternion(g0.quaternion).add(g0.position); spot.target.position.copy(tv); spot.target.updateMatrixWorld(); spot.intensity = L ? lerp(12, 190, sky.dark) * (L > 1 ? 1.9 : 1) * (1 - veh.dmg.front * 0.55) : 0; spot.distance = L > 1 ? 210 : 115;
+  const br = veh.brk > 0.03 || input.hand && !veh.park; model.lights(L ? 1 : 0.22, br ? 1 : L ? 0.35 : 0, S.blink && S.bl ? S.blink : 0, veh.gear < 0 ? 1 : 0); const g0 = model.units[0].grp, bx = veh.spec.units[0].box, cg = model.units[0].cg || veh.spec.units[0].cg, lt = LEUCHTEN[veh.spec.id] || {}, ls = lt.s || [bx[0] - 0.1, 0.45, 0.32]; tv.set(ls[0] - cg[0] + 0.08, ls[1] - cg[1], 0).applyQuaternion(g0.quaternion).add(g0.position); spot.position.copy(tv); tv.set(ls[0] - cg[0] + 30, ls[1] - cg[1], 0).applyQuaternion(g0.quaternion).add(g0.position); spot.target.position.copy(tv); spot.target.updateMatrixWorld(); strahl(spot, Math.max(0.3, ls[2]), L > 1); spot.intensity = L ? lerp(80, 1500, sky.dark) * (lt.s ? 1 : 0.55) * (1 - veh.dmg.front * 0.55) : 0; spot.distance = L > 1 ? 210 : 115;
   if (S.zug) zf.scheinwerfer(spot, sky, L);
-  if (sky.dark > 0.4) { if (!S.zug) for (const s of [-1, 1]) { const la = model.units[model.units.length - 1], sB = veh.spec.units[veh.spec.units.length - 1]; tv.set(sB.box[1] - la.cg[0] - 0.05, (veh.mass > 6000 ? 1.0 : 0.85) - la.cg[1], s * sB.box[2] * 0.72).applyQuaternion(la.grp.quaternion).add(la.grp.position); if (L) fx.glow(tv.x, tv.y, tv.z, br ? 0.8 : 0.42, 1, 0.08, 0.04, br ? 0.45 : 0.22); } lampGlow(b.p[0], b.p[2]); }
+  if (sky.dark > 0.4) { if (!S.zug && !veh.heli && L) leuchtschein(br, L); lampGlow(b.p[0], b.p[2]); }
   U.uLampK.value = lerp(U.uLampK.value, sky.dark > 0.3 ? chunks.lampAt(b.p[0], b.p[1], b.p[2], 0, 1, 0) / 255 * 1.6 : 0, Math.min(1, dt * 6));
   if (chunks.neuS && !chunks.offen()) { chunks.neuS = false; sky.weitNeu = true; }
   sky.update(dt, cam, world, { x: b.p[0], y: b.p[1], z: b.p[2] }); if (S.tunnel) world.weather.wet = world.weather.snow = world.weather.ice = 0; if (S.flash) { renderer.toneMappingExposure *= 1 + S.flash * 5; S.flash = Math.max(0, S.flash - dt * 7); } fx.amb = clamp((sky.hemi.intensity + sky.sun.intensity * 0.5) * 0.42 * (0.2 + U.uHor.value.g), 0.04, 1); fx.update(dt, world, sky.ih = bild.post ? bild.hh : renderer.domElement.height);
   const la = clamp(veh.speed * 4.5, 0, 150); chunks.auge = [cam.position.x, cam.position.z]; chunks.update(b.p[0] + (veh.speed > 12 ? b.v[0] / veh.speed * la : 0), b.p[2] + (veh.speed > 12 ? b.v[2] / veh.speed * la : 0), chunks.ready < 1 ? 14 : cfg.q === 'niedrig' ? 3 : 4.5); trees.update(chunks, cam); if (S.dop) S.dop.update(cam.position.x + (b.p[0] - cam.position.x) * 0.5, cam.position.z + (b.p[2] - cam.position.z) * 0.5, dt); if (gras) gras.update(b.p[0], b.p[2], cam); model.root.visible = S.zug || camI !== 3 || Q.hi; if (model.nah && Q.autoK) model.nah(camI >= 2); if (S.wolken) S.wolken.update(dt, sky); if (S.zug) zf.kamerabild(dt); bild.uhr(true); bild.umgebung(model, { x: b.p[0], y: b.p[1], z: b.p[2] }); bild.dt = dt; if (bild.post && traffic.weg) bild.mT.uniforms.weg.value = traffic.weg; bild.render(cam, sky, model); if (S.zug && zf.kam === 0) zf.K.zeigeSchirme(renderer, cam); bild.uhr(false); if (S.cnt === undefined) S.cnt = 0; S.cnt++;
   if (started) { S.v = veh; S.cars = traffic.cars; S.rules = rules; S.sky = sky; S.tele = cfg.tele; S.hand = input.hand || veh.park; S.over = rules.eff && veh.speed * 3.6 > rules.eff + 4 && cfg.rules; if (S.zug) { hud.zug(dt, S); zf.anzeige(dt); if (wegpf.R) wegpf.leer(); } else { hud.frame(dt, S); const o = navi.update(dt, veh); hud.navi(navi.stumm ? null : o); wegpf.update(dt, navi, veh, !!navi.ziel && !navi.stumm && !veh.heli && !S.rennen && !(auf && auf.bagAn), sky.dark || 0); if (o && o.da) hud.msg('Ziel erreicht', o.n); } const cv = sky.cv.v, e = cam.matrixWorld.elements; sound.horn(!!input.horn && go && !S.zug); sound.update(dt, veh, world.weather, traffic.cars, cam.position, cv, { rain: S.tunnel ? 0 : sky.cur.rain, rx: e[0], rz: e[2], handOn: (input.hand || veh.park) && !S.ph, innen: S.zug ? zf.kam === 0 : camI === 3, motorAus: !!S.zug || !!veh.heli, heli: veh.heli ? veh : null, zug: zuege.ton, hall: S.tunnel ? 0.75 : ORT ? (world.inOrt(b.p[0], b.p[2]) ? 0.30 : 0.05) : world.inCity(b.p[0], b.p[2]) ? 0.42 : 0.05 }); S.ph = input.hand || veh.park; if (!S.zug) watch(dt); if (veh.absA && 0) {} if (veh.absOn > 0.8) input.rumble(0.35, 0.6, 60); else if (veh.slipMax > 2.2 && veh.speed > 1) input.rumble(0.12, 0.35, 60); else if (veh.speed > 4 && veh.wheels.length && veh.wheels[0].ground && SURF[veh.wheels[0].mat].amp > 0.01) input.rumble(0.2, 0.15, 60); }
+}
+// Lichtschein genau an den Leuchten des Modells: hinten rot, vorn weiß, wenn die Kamera davor steht
+function leuchtschein(br, L) {
+  const lt = LEUCHTEN[veh.spec.id]; if (!lt) return; const la = model.units[model.units.length - 1], g0 = model.units[0], S2 = [-1, 1];
+  const an = (u, q, dx, s) => tv.set(q[0] - u.cg[0] + dx, q[1] - u.cg[1], q[2] * s).applyQuaternion(u.grp.quaternion).add(u.grp.position), kh = 1 - clamp((veh.dmg.rear || 0) * 1.6, 0, 1), kv = 1 - clamp(veh.dmg.front * 1.2, 0, 1), blick = u => tv.set(1, 0, 0).applyQuaternion(u.grp.quaternion).dot(tw.copy(cam.position).sub(u.grp.position).normalize());
+  const hin = clamp(-blick(la) * 3 + 0.4, 0, 1) * kh, vor = clamp(blick(g0) * 1.6 - 0.1, 0, 1) * kv;
+  if (hin > 0) for (const q of lt.h) for (const s of q[2] ? S2 : [1]) { an(la, q, -0.05, s); fx.glow(tv.x, tv.y, tv.z, q[3] * (br ? 2.1 : 1.35), 1, 0.07, 0.03, hin * (br ? 0.42 : 0.2)); }
+  if (vor > 0) for (const q of lt.v) for (const s of S2) { an(g0, q, 0.08, s); fx.glow(tv.x, tv.y, tv.z, q[3] * (0.9 + vor * (L > 1 ? 1.2 : 0.6)), 1, 0.95, 0.84, vor * 0.26); }
 }
 // Blaulicht: vier Leuchten blitzen versetzt, nachts färbt sich die Umgebung
 const BL = [[-0.88, 2.93, -0.72], [-0.88, 2.93, 0.72], [-5.24, 2.93, -0.72], [-5.24, 2.93, 0.72], [1.02, 0.63, -0.52], [1.02, 0.63, 0.52]];

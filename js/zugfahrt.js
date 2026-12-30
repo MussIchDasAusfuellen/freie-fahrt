@@ -4,6 +4,7 @@ import { clamp, lerp, smooth } from './util.js';
 import { Fuehrerstand, KAB, meter, sigBild } from './fuehrerstand.js';
 import { Fahrgaeste, tuerWege } from './fahrgaeste.js';
 import { setzeTafel, haltend } from './signale.js';
+import { strahl } from './scheinwerfer.js';
 
 const $ = i => document.getElementById(i), o = {}, o2 = {}, uhr = s => { s = Math.floor(((s % 86400) + 86400) % 86400); const z = n => String(n).padStart(2, '0'); return `${z(s / 3600 | 0)}:${z((s / 60 | 0) % 60)}:${z(s % 60)}`; };
 // a: Anfahrbeschleunigung, p: Leistung je Tonne (kW/t), b: volle Betriebsbremse, not: Schnellbremse, ruck: Anstieg der Kraft je Sekunde, tol: Spielraum am Bahnsteig
@@ -173,7 +174,7 @@ export class Zugfahrt {
   kamerabild(dt) {
     const P = this.K.m.P, r = this.H.renderer, z = this.z, h = this.L[this.i], an = this.H.q.hi && this.kam === 0 && h && (z.v < 0.3 && (Math.abs(h.p - z.u) < h.hs || z.tr > 0)); if (!an) { P.uCamA.value = 0; return; } if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(384, 288, { type: this.H.bild.hf || THREE.UnsignedByteType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }); this.tc = new THREE.PerspectiveCamera(42, 4 / 3, 0.35, 400); if (this.H.q.envT) this.tc.layers.enable(1); else this.tc.layers.enable(1); P.uCamT.value = this.rt.texture; } P.uCamT.value = this.rt.texture; if ((this.rtT = (this.rtT || 0) - dt) > 0) { P.uCamA.value = 1; return; } this.rtT = 0.22; this.tuerPos(this.tc, this.K.grp.matrix, KAB[z.F]); this.tc.updateMatrixWorld(); const tm = r.toneMapping, sa = r.shadowMap.needsUpdate, sb = r.shadowMap.autoUpdate; r.toneMapping = THREE.NoToneMapping; r.shadowMap.needsUpdate = false; r.shadowMap.autoUpdate = false; const s = []; for (const c of this.K.grp.children) { s.push(c.visible); c.visible = false; } this.Z.kopfZeigen(true); r.setRenderTarget(this.rt); r.render(this.H.scene, this.tc); r.setRenderTarget(null); this.Z.kopfZeigen(false); this.K.grp.children.forEach((c, i) => { c.visible = s[i]; }); r.toneMapping = tm; r.shadowMap.needsUpdate = sa; r.shadowMap.autoUpdate = sb; P.uCamA.value = 1;
   }
-  scheinwerfer(spot, sky, L) { const c = this.z.wagen[0], M = this.K.grp.matrix, x = c.L / 2 + 0.3; this.cv.set(x, 1.6, 0).applyMatrix4(M); spot.position.copy(this.cv); this.cv.set(x + 40, L > 1 ? 1.4 : -0.2, 0).applyMatrix4(M); spot.target.position.copy(this.cv); spot.target.updateMatrixWorld(); spot.intensity = L ? lerp(10, L > 1 ? 420 : 210, sky.dark) : 0; spot.distance = L > 1 ? 260 : 150; }
+  scheinwerfer(spot, sky, L) { const c = this.z.wagen[0], M = this.K.grp.matrix, x = c.L / 2 + 0.3; this.cv.set(x, 1.6, 0).applyMatrix4(M); strahl(spot, 0.78, L > 1); spot.position.copy(this.cv); this.cv.set(x + 40, 1.6, 0).applyMatrix4(M); spot.target.position.copy(this.cv); spot.target.updateMatrixWorld(); spot.intensity = L ? lerp(50, 1500, sky.dark) : 0; spot.distance = L > 1 ? 260 : 150; }
   // ---- Anzeige über dem Bild
   zeigen(an) { document.body.classList.toggle('zug', an); $('zug').hidden = !an; $('zErg').hidden = true; if (an) { document.body.classList.toggle('zt', this.z.F === 't'); $('zHo').lastElementChild.textContent = this.z.F === 't' ? 'Klingel' : 'Pfeife'; this.nA = 0; this.alt = {}; } }
   setz(id, t) { if (this.alt[id] !== t) { this.alt[id] = t; $(id).textContent = t; } }

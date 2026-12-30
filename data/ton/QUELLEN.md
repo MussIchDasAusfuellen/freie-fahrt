@@ -1,6 +1,6 @@
 # Tonaufnahmen
 
-Alle Motoren, Hupen, Anlasser, Fehlzündungen und der Hubschrauber stammen aus echten Aufnahmen unter freier Lizenz. Bearbeitung für alle Dateien: zugeschnitten, Drehzahl- und Pegelschwankungen ausgeglichen, auf feste Drehzahlstufen gerechnet, zu 3 bis 4 Sekunden langen Stücken neu zusammengesetzt, gefiltert (Bass, Höhen, Klangfarbe), im Pegel angeglichen und als Mono-PCM gespeichert. Die genannten Fahrzeuge sind nur die Quelle der Aufnahme; das Spiel bildet keine bestimmten Modelle nach und steht in keiner Verbindung zu Herstellern oder Urhebern.
+Alle Motoren, Hupen, Anlasser, Fehlzündungen und der Hubschrauber stammen aus echten Aufnahmen unter freier Lizenz. Bearbeitung für alle Dateien: zugeschnitten, Drehzahl- und Pegelschwankungen ausgeglichen, auf feste Drehzahlstufen gerechnet, zu 3 bis 4 Sekunden langen Stücken neu zusammengesetzt, gefiltert (Bass, Höhen, Klangfarbe), Klangfarbe und Pegel über alle Stufen vereinheitlicht und als Mono-PCM gespeichert. Die genannten Fahrzeuge sind nur die Quelle der Aufnahme; das Spiel bildet keine bestimmten Modelle nach und steht in keiner Verbindung zu Herstellern oder Urhebern.
 
 Lizenzen: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
 

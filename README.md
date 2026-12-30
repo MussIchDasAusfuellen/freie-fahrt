@@ -139,7 +139,7 @@ Auf der B 14 liegen die amtlichen Fahrbahnachsen stellenweise nur 7 m auseinande
 
 ## Klang
 
-Die Motorklänge stammen aus echten Aufnahmen: Sportwagen-V10, V8 auf dem Prüfstand, Reihensechszylinder mit Turbolader, luftgekühlter Boxer, Dreizylinder, Transporter- und Lkw-Diesel, alter Linienbus und weitere. Die Aufnahmen sind auf feste Drehzahlen gerechnet, getrennt nach Volllast und Schub. Im Spiel laufen sie phasengleich zum Kurbelwinkel und werden nach Drehzahl und Last überblendet. Hupen, Anlasser, Fehlzündungen, das Abblasen des Laders und der Hubschrauber sind ebenfalls aufgenommen. Alle Urheber stehen in [data/ton/QUELLEN.md](data/ton/QUELLEN.md).
+Die Motorklänge stammen aus echten Aufnahmen: Sportwagen-V10, V8 auf dem Prüfstand, Reihensechszylinder mit Turbolader, luftgekühlter Boxer, Dreizylinder, Transporter- und Lkw-Diesel, alter Linienbus und weitere. Die Aufnahmen sind auf feste Drehzahlen gerechnet, getrennt nach Volllast und Schub. Im Spiel laufen sie phasengleich zum Kurbelwinkel und werden nach Drehzahl und Last überblendet. Alle Stufen eines Fahrzeugs teilen sich Zündordnungsmuster, Resonanzen, Phasenlage und das Verhältnis von Ton zu Rauschen, damit der Motor über den ganzen Bereich wie derselbe klingt. Hupen, Anlasser, Fehlzündungen, das Abblasen des Laders und der Hubschrauber sind ebenfalls aufgenommen. Alle Urheber stehen in [data/ton/QUELLEN.md](data/ton/QUELLEN.md).
 
 Das Reifengeräusch kommt aus einer Rechnung der Haft-Gleit-Schwingung vieler Profilblöcke. Drei Schleifen (Radieren, Quietschen, Blockieren) werden nach Schräglauf, Schlupf, Radlast und Tempo gemischt. Auf nasser Straße wird es deutlich leiser, auf Schnee und losem Boden quietscht nichts.
 
@@ -166,6 +166,7 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/textures.js`, `js/material.js`, `js/bild.js` | Oberflächen, Shader, Spiegelungen, Bildnachbearbeitung |
 | `js/auto.js` | Fahrzeugmodelle aus Dateien, Lack, Verformung |
 | `js/carmesh.js`, `js/karosserie.js`, `js/flotte.js` | gezeichnete Fahrzeuge (Busse, Lkw), Räder, Ersatz ohne Netz |
+| `js/scheinwerfer.js`, `js/leuchten.js` | Zwei Lichtkegel je Fahrzeug, Lage der Leuchten |
 | `js/traffic.js` | Verkehr, Ampeln, Regelprüfung |
 | `js/sky.js`, `js/wolken.js`, `js/fx.js` | Himmel, Wolken, Wetter, Partikel |
 | `js/fassade.js` | Fenster und Räume der Häuser |
