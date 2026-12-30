@@ -3,6 +3,7 @@ import { clamp, lerp, smooth, noise, fbm, rng, hash2, TAU } from './util.js';
 import { S as M } from './vehicles.js';
 
 import { bauStadt, bauDorf, flaechenBau, umriss, viertel, PARKS, KAI, MAUER } from './stadt.js';
+import { platzHaeuser, plaetzeBau, platzAn, platzHoehe, kahl, steinAbstand } from './plaetze.js';
 import { gleisBau, strassenbahn, uebergaenge, bueHoehe, PLATZ, achse, breit } from './gleise.js';
 export const WELT = (() => { try { const q = new URLSearchParams(globalThis.location.search).get('welt'); if (q) return q; return JSON.parse(localStorage.getItem('freie-fahrt') || '{}').welt || 'falkenstadt'; } catch (e) { return globalThis.WELT0 || 'falkenstadt'; } })();
 export const ORT = WELT === 'schwaikheim'; // zweite Welt aus amtlichen Geodaten
@@ -196,7 +197,7 @@ export class World {
     // Zufahrt Testgelände
     { const A = this.splitAt(1500, 1330), B = this.node(PAD.x - 60, PAD.z + PAD.hz - 2, { end: 1, pad: 1 }); this.edge(A, B, 'zone', spline([[A.x, A.z], [B.x, B.z]], 9), { name: 'Testgelände', rural: 1 }); }
     { const A = this.splitAt(620, 1630), B = this.node(622, 1772, { end: 1, platz: 1 }); this.edge(A, B, 'stadt', spline([[A.x, A.z], [628, 1700], [B.x, B.z]], 9), { name: 'Bahnhofsallee', rural: 1 }); }
-    gleisBau(this, spline); this.autobahn();
+    plaetzeBau(this, spline); gleisBau(this, spline); this.autobahn();
   }
   // Straße an der Stelle nahe (x,z) teilen und Knoten einsetzen
   splitAt(x, z) {
@@ -323,6 +324,7 @@ export class World {
   forest(x, z) { // 0..1 Walddichte
     const mN = smooth(-2500, -3300, z), e = smooth(1700, 3000, x) * smooth(-300, -900, z); let f = fbm(x / 620 + 40, z / 620, 3) * 1.5 + mN * 0.75 + e * 0.35 - 0.12 - smooth(3400, 3900, z);
     { const u = umriss(x, z); if (u < 120) f -= 1; } for (const p of this.vill) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 90) f -= 1; }
+    if (this.pZell) { if (platzAn(this, x, z, 14) || steinAbstand(this, x, z) < 78) f -= 2; const b = this.band.nah(x, z); if (b && Math.abs(b[1]) < 22) f -= 2; }
     f -= smooth(760, 420, Math.hypot(x - 2880, z - 1300)); f -= 2 * smooth(330, 230, Math.hypot(x - PAD.x, z - PAD.z)); f -= smooth(620, 380, Math.hypot(x - 1650, z + 1200));
     return clamp(f * 3.2, 0, 1);
   }
@@ -342,7 +344,7 @@ export class World {
     const rd = this.riverDist(x, z); if (rd < 300) { const w = 34 + 8 * noise(x / 90, z / 90), h0 = h; h = Math.min(h, lerp(-4.2, h, smooth(w - 16, w + 34, rd))); if (rd < 120 && this.netz) { const u = smooth(34, 4, umriss(x, z)); if (u > 0) h = lerp(h, rd < MAUER + 9 ? -4.2 : Math.min(h0, s - 0.32), u); } }
     if (z < -1500 && x < -900) { const l = this.lakeDist(x, z); if (l < 90) h = Math.min(h, lerp(-9, h, smooth(-60, 60, l))); }
     const px = Math.abs(x - PAD.x) - PAD.hx, pz = Math.abs(z - PAD.z) - PAD.hz, pd = Math.max(px, pz); if (pd < 40) h = lerp(s - 0.3, h, smooth(8, 40, pd)); if (!ORT) for (const p of PLATZ) { const d = Math.max(Math.abs(x - p.x) - p.hx, Math.abs(z - p.z) - p.hz); if (d < 60) h = lerp(s - 0.3, h, smooth(12, 60, d)); }
-    if (h < s - 1 && rd > MAUER + 9 && this.inCity(x, z)) h = s - 0.32;
+    if (h < s - 1 && rd > MAUER + 9 && this.inCity(x, z)) h = s - 0.32; if (this.pZell) h = platzHoehe(this, x, z, h, s);
     return h;
   }
   // Höhenraster eines Kartenstücks (wird von Physik und Grafik gemeinsam benutzt)
@@ -375,7 +377,7 @@ export class World {
   }
   // Fahrbahnoberfläche unter Punkt (x, z), höchstens in Höhe y
   surface(x, z, y, o) {
-    o.soft = 1; o.tu = 0; const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); let best = -1e9, mat = -1, ed = 0, bg = null, bs = 0, dk = null;
+    o.soft = 1; o.tu = 0; if (this.band && this.band.flaeche(x, z, y, o)) return o; const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); let best = -1e9, mat = -1, ed = 0, bg = null, bs = 0, dk = null;
     if (c) {
       const s = this.S(x, z);
       for (const g of c.s) {
@@ -396,18 +398,21 @@ export class World {
     }
     if (Math.abs(x - PAD.x) < PAD.hx && Math.abs(z - PAD.z) < PAD.hz) { o.h = this.S(x, z, o); o.mat = M.asphalt; return o; }
     if (!ORT) for (const p of PLATZ) if (Math.abs(x - p.x) < p.hx && Math.abs(z - p.z) < p.hz) { o.h = this.S(x, z, o) + 0.03; o.mat = M.pave; return o; }
+    if (this.pZell) { const p = platzAn(this, x, z); if (p) { o.h = this.S(x, z, o) + 0.03; o.mat = p.art === 'bau' || p.kies ? M.gravel : M.asphalt; return o; } }
     if (!ORT && this.inCity(x, z) && y > 5.5) { // Gehweg und Hof, Bordstein 12 cm mit kurzer Schräge
       o.h = this.S(x, z, o) + 0.12; o.mat = M.pave; return o;
     }
     const h = this.ground(x, z, o);
     if (mat >= 0 && best > h) { this.S(x, z, o); o.h = best; o.mat = mat; return o; }
-    o.h = h; o.mat = h < this.waterLevel - 0.15 ? M.water : o.ny < 0.80 ? M.rock : M.grass; if (ORT && this.cls(x, z) === 4) o.mat = M.asphalt; else if (ORT && this.nass && this.nass(x, z)) o.mat = M.water; else if (this.isField(x, z)) o.mat = !ORT && h < 0 ? o.mat : M.dirt; return o;
+    o.h = h; o.mat = h < this.waterLevel - 0.15 ? M.water : o.ny < 0.80 ? M.rock : M.grass; if (ORT && this.cls(x, z) === 4) o.mat = M.asphalt; else if (ORT && this.nass && this.nass(x, z)) o.mat = M.water; else if (this.pZell && kahl(this, x, z) > 0.4) o.mat = o.ny < 0.8 ? M.rock : M.gravel; else if (this.isField(x, z)) o.mat = !ORT && h < 0 ? o.mat : M.dirt; return o;
   }
   underSpan(x, z) { return !!this.unter(x, z, 0); }
   // Unterführung an dieser Stelle: Abstand zur Achse der unteren Straße kleiner als die halbe lichte Weite
   unter(x, z, rand) { for (const c of this.crossings) if (Math.abs(x - c.x) + Math.abs(z - c.z) < 90 && this.achsAbstand(c, x, z) < c.w + rand) return c; return null; }
   achsAbstand(c, x, z) { let b = 1e9; const p = c.pl; for (let i = 1; i < p.length; i++) { const a = p[i - 1], dx = p[i][0] - a[0], dz = p[i][1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); b = Math.min(b, Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z)); } return b; }
-  isField(x, z) { if (this.roadDist(x, z) < 6 || this.inCity(x, z)) return false; const f = this.field(x, z); return f.k === 1 && this.forest(x, z) < 0.2; }
+  platzAn(x, z, rand) { return this.pZell ? platzAn(this, x, z, rand) : null; }
+  kahl(x, z) { return this.pZell ? kahl(this, x, z) : 0; }
+  isField(x, z) { if (this.roadDist(x, z) < 6 || this.inCity(x, z)) return false; if (this.pZell && (platzAn(this, x, z, 12) || kahl(this, x, z) > 0)) return false; const f = this.field(x, z); return f.k === 1 && this.forest(x, z) < 0.2; }
   field(x, z) { // Flurstücke: verzerrtes Raster, k: 0 Wiese, 1 Acker, 2 Getreide, 3 Raps
     const u = x + 40 * noise(x / 300, z / 300), v = z + 40 * noise(x / 300 + 9, z / 300), a = 0.35, ca = Math.cos(a), sa = Math.sin(a), p = Math.floor((u * ca - v * sa) / 210), q = Math.floor((u * sa + v * ca) / 130), h = hash2(p, q); return { k: h < 0.50 ? 0 : h < 0.70 ? 1 : h < 0.91 ? 2 : 3, h: hash2(p + 91, q) };
   }
@@ -461,7 +466,7 @@ export class World {
     const L = this.lotCh = new Map(), occ = new Map(), put = b => { const k = Math.floor((b.z + HALF) / CH) * 64 + Math.floor((b.x + HALF) / CH); let a = L.get(k); if (!a) L.set(k, a = []); a.push(b); this.nLots = (this.nLots || 0) + 1; };
     const corners = b => { const c = Math.cos(b.a), s = Math.sin(b.a), w = b.w / 2, d = b.d / 2; return [[-w, -d], [w, -d], [w, d], [-w, d], [0, -d], [0, d], [-w, 0], [w, 0]].map(([u, v]) => [b.x + c * u - s * v, b.z + s * u + c * v]); };
     const free = (b, gap) => {
-      const cs = corners(b); for (const [x, z] of cs) { const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); if (c) for (const g of c.s) { const t = clamp(((x - g.ax) * g.dx + (z - g.az) * g.dz) / g.L2, 0, 1); if (Math.hypot(x - g.ax - g.dx * t, z - g.az - g.dz * t) < g.e.T.hw + gap) return false; } if (this.riverDist(x, z) < 62) return false; if (this.tramS) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) for (const g of this.tramS.get((Math.floor(z / 8) + b) * 8192 + Math.floor(x / 8) + a) || []) if (Math.hypot(g.mx - x, g.mz - z) < 5.5) return false; for (const p of PLATZ) if (!ORT && Math.abs(x - p.x) < p.hx + 3 && z > p.z - p.hz - 3 && z < p.z + p.hz + 70) return false; }
+      const cs = corners(b); for (const [x, z] of cs) { const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); if (c) for (const g of c.s) { const t = clamp(((x - g.ax) * g.dx + (z - g.az) * g.dz) / g.L2, 0, 1); if (Math.hypot(x - g.ax - g.dx * t, z - g.az - g.dz * t) < g.e.T.hw + gap) return false; } if (this.riverDist(x, z) < 62) return false; if (this.tramS) for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) for (const g of this.tramS.get((Math.floor(z / 8) + b) * 8192 + Math.floor(x / 8) + a) || []) if (Math.hypot(g.mx - x, g.mz - z) < 5.5) return false; if (this.pZell && !b.hof && platzAn(this, x, z, 5)) return false; for (const p of PLATZ) if (!ORT && Math.abs(x - p.x) < p.hx + 3 && z > p.z - p.hz - 3 && z < p.z + p.hz + 70) return false; }
       const R = Math.hypot(b.w, b.d) / 2, k0 = Math.floor((b.x - 50) / 50), k1 = Math.floor((b.x + 50) / 50), m0 = Math.floor((b.z - 50) / 50), m1 = Math.floor((b.z + 50) / 50);
       for (let m = m0; m <= m1; m++) for (let k = k0; k <= k1; k++) for (const o of occ.get(m * 4096 + k) || []) { if (Math.hypot(o.x - b.x, o.z - b.z) > R + o.R) continue; const A = { x: b.x, z: b.z, fx: Math.cos(b.a), fz: Math.sin(b.a), hx: b.w / 2 - 0.15, hz: b.d / 2 - 0.15 }, B = { x: o.x, z: o.z, fx: Math.cos(o.a), fz: Math.sin(o.a), hx: o.w / 2 - 0.15, hz: o.d / 2 - 0.15 }; if (obb(A, B)) return false; }
       return true;
@@ -473,6 +478,7 @@ export class World {
     for (const p of this.vill) { const n = this.nodes.find(n => n.village === p), a0 = n.arms[0].a; for (let i = 0; i < 40; i++) { const a = a0 + i * 0.6, R = 32 + i * 1.6; if (place({ x: p.x + Math.cos(a) * R, z: p.z + Math.sin(a) * R, a: a, w: 24, d: 10, h: 8, st: 'dkirche', roof: 'sattel', seed: p.x }, 4)) break; } }
     place({ x: 1500, z: -2350 + 60, a: 0, w: 14, d: 14, h: 6, st: 'funk', roof: 'flach', seed: 5 }, 8);
     const walk = (e, side, f) => { const gap = e.T.side || 0; let s = e.ta + 2 + r() * 2; const end = e.len - e.tb - 2; while (s < end) { const w = f(s, side, e); if (!w) break; const q = this.at(e, Math.min(e.len, s + w.w / 2)); if (!w.skip && s + w.w <= end + 1.5) { const off = e.T.hw + gap + w.back + w.d / 2, nx = -q.dz * side, nz = q.dx * side; const b = { x: q.x + nx * off, z: q.z + nz * off, a: Math.atan2(q.dz, q.dx) + (side > 0 ? Math.PI : 0), w: w.w, d: w.d, h: w.h, st: w.st, roof: w.roof, seed: (r() * 1e6) | 0, base: w.base || 0 }; place(b, gap - 0.4); } s += w.w + (w.gap || 0); } };
+    if (this.plaetze) for (const p of this.plaetze) for (const b of platzHaeuser(p)) place(b, 0.5);
     // Stadt: Bauweise nach Viertel des angrenzenden Blocks
     for (const e of this.edges) if (e.city && !e.br) for (const side of [1, -1]) walk(e, side, s => {
       const q = this.at(e, s), X = q.x - q.dz * side * (e.T.hw + 12), Z = q.z + q.dx * side * (e.T.hw + 12), f = this.block(X, Z), v = r(); if (!f && e.kai) return { w: 30, d: 1, h: 1, skip: 1, back: 0 }; const bz = f ? f.bz : 'rand', haupt = e.type === 'haupt';
@@ -488,7 +494,7 @@ export class World {
     });
     // Vorstadt, Dörfer, Gewerbe
     for (const e of this.edges) if (!e.city && ['land', 'kreis', 'stadt', 'zone', 'alt'].includes(e.type)) for (const side of [1, -1]) walk(e, side, s => {
-      const q = this.at(e, s), p = this.placeAt(q.x, q.z);
+      const q = this.at(e, s), p = this.placeAt(q.x, q.z); if (e.hof) return { w: 40, d: 1, h: 1, skip: 1, back: 0 };
       if (e.ind) return { w: 34 + r() * 34, d: 26 + r() * 20, h: 7 + r() * 5, st: 'halle', roof: 'flach', back: 9, gap: 16 + r() * 18 };
       if (p && !p.city) { const v = r(); return v < 0.12 ? { w: 18, d: 11, h: 6, st: 'scheune', roof: 'sattel', back: 5, gap: 6 } : { w: 10 + r() * 4, d: 9 + r() * 2, h: v < 0.6 ? 5.8 : 3.2, st: v < 0.3 ? 'fach' : 'haus', roof: 'sattel', back: 3 + r() * 4, gap: 5 + r() * 9 }; }
       if (umriss(q.x, q.z) < 90 && !e.dorf || e.rural && !e.ind && e.name !== 'Testgelände' && !e.name.startsWith('Einfahrt')) { const v = r(); return { w: 10 + r() * 4, d: 9.5, h: v < 0.55 ? 5.8 : 3.1, st: 'haus', roof: v < 0.12 ? 'flach' : 'sattel', back: 5 + r() * 3, gap: 6 + r() * 8 }; }

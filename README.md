@@ -1,6 +1,6 @@
 # Freie Fahrt
 
-Open-World-Fahrsimulation im Browser. Zwölf Fahrzeuge, zwei Welten, Verkehr, Fußgänger, Tageszeit und Wetter. Läuft auf Smartphone, Tablet und Computer ohne Installation.
+Open-World-Fahrsimulation im Browser. 17 Fahrzeuge vom Go-Kart bis zum Hubschrauber, drei steuerbare Zugarten, 44 Aufträge, Autorennen, Navigation, zwei Welten, Verkehr, Fußgänger, Tageszeit und Wetter. Läuft auf Smartphone, Tablet und Computer ohne Installation.
 
 - **Falkenstadt:** erfundene deutsche Großstadt (Stadtkern 2,8 km Durchmesser, rund 1.000 Kreuzungen und 7.800 Gebäude) mit Altstadt, Bankenviertel, Gründerzeitvierteln, Siedlungen und Gewerbe, durchzogen von einem S-förmigen Fluss mit elf Brücken; dazu acht gewachsene Dörfer, Autobahn, Berge, Seen und eine abgesperrte Rennstrecke (9,2 × 9,2 km). Fernzüge, S-Bahnen und Straßenbahnen verbinden die Orte mit der Hauptstadt
 - **Schwaikheim und Winnenden:** Nachbildung aus amtlichen Geodaten des Landes Baden-Württemberg (6,4 × 4,1 km) mit Schwaikheim, der Kernstadt Winnenden samt Schelmenholz und dem dazwischen liegenden Leutenbach, ohne die Winnender Teilorte: 17.774 Gebäude mit echten Dachformen und Höhen, Dachfarben aus dem Luftbild, 2.329 gemessenen Gauben und 3.420 Schornsteinen, Straßen mit Fahrbahn- und Gehwegbreiten aus dem Liegenschaftskataster, Kreisverkehre, B 14 mit Rampen, Talbrücke und dem 1,1 km langen, durchfahrbaren Tunnel Leutenbach, Bahnstrecke mit Tunnel und S-Bahn-Betrieb (S3 Backnang–Stuttgart), Bäche, Teiche, Fußwege, Sportplätze, Weinberge, Stromleitungen und rund 124.000 Bäume und Büsche mit gemessener Höhe
@@ -23,6 +23,36 @@ Open-World-Fahrsimulation im Browser. Zwölf Fahrzeuge, zwei Welten, Verkehr, Fu
 | Nutzfahrzeug | Sattelzug 40 t | 449 PS, Diesel | Heck |
 | Bus | Gelenkbus 18 m | 360 PS, Diesel | Heck |
 | Bus | Reisebus 13 m | 476 PS, Diesel | Heck |
+| Nutzfahrzeug | Laster 12 t | 250 PS, Diesel | Heck |
+| Einsatz | Rettungswagen | 190 PS, Diesel | Heck, Blaulicht und Martinshorn |
+| Rennen | Go-Kart | 34 PS, Zweitakt | Heck |
+| Rennen | Formel 3 | 380 PS, V6 | Heck, Abtrieb |
+| Luft | Hubschrauber | 2 Turbinen, 1.200 PS | Rotor |
+
+Auswahl im Menü „Fahrzeug“: oben nach Art sortiert, in der Mitte das Fahrzeug auf der Drehbühne (ziehen dreht es), links die Assistenzsysteme, rechts die technischen Daten.
+
+## Profile und Konto
+
+Auf dem Startbildschirm wählt man ein Profil oder legt ein neues an, danach die Welt. Kontostand, Buchungen, beste Wertungen und Rennzeiten gehören zum Profil. Sie liegen nur im Browser des Geräts, es gibt keine Übertragung.
+
+## Navigation
+
+Karte öffnen, Stelle oder Markierung antippen, „Navigation starten“ oder „Hinspringen“ wählen. Über dem Tacho stehen dann Abbiegepfeil, Entfernung bis dorthin, Gesamtstrecke und ungefähre Fahrzeit. Gesucht wird der schnellste Weg über das Straßennetz; wer abbiegt, wo er nicht soll, bekommt einen neuen Weg (`js/navi.js`).
+
+## Aufträge (Falkenstadt)
+
+Start im Menü „Aufträge“ oder an einer Markierung auf der Karte. Jeder Auftrag bringt je nach Wertung Geld aufs Konto, auch jede Zugfahrt.
+
+- **Kipper (7):** Im neuen Steinbruch bei Steinach mit dem Portalbagger beladen (selbst steuern oder „Automatik“) und den Schutt auf die Baustelle einer Gemeinde kippen. Masse und Schwerpunkt ändern sich mit der Ladung
+- **Lieferungen (8):** mit Laster oder Sattelzug zwischen sechs Gewerbegebieten. Termin und Zustand der Ware zählen
+- **Buslinien (5):** höchstens zehn Haltestellen, Türen öffnen, Fahrgäste aus- und einsteigen lassen, pünktlich weiter
+- **Rettungsdienst (6):** mit Blaulicht zum Unfall und den Patienten in die nächste von drei Kliniken. Autos fahren rechts ran und halten an Kreuzungen, Bußgelder entfallen bei Blaulicht
+- **Hubschrauber (6):** zehn Landeplätze: Heliport, Hochhausdach, drei Kliniken, Motodrom, Bergstation, Stausee, Seeheim, Fischbach
+- **Bahn (12):** siehe „Zug fahren“
+
+## Autorennen (Falkenstadt)
+
+An der Zufahrt zum Fahrerlager öffnet sich die Auswahl, ebenso im Menü „Rennen“: Kartrennen, Formel-3-Rennen, Geländerennen auf der neuen, 2,2 km langen Crossstrecke mit Schanzen, Wellen und Steilkurven sowie freies Fahren auf beiden Strecken. Bis zu sieben Gegner in drei Stärken, Bestenliste je Profil (`js/rennen.js`).
 
 ## Steuerung
 
@@ -37,6 +67,11 @@ Open-World-Fahrsimulation im Browser. Zwölf Fahrzeuge, zwei Welten, Verkehr, Fu
 | Fahrzeug / Kamera | oben rechts | Ansicht / Y | V / C |
 | Sperren und Untersetzung (Geländewagen) | Sperren | X | X |
 | Messwerte | Menü | Steuerkreuz ↓ | T |
+| Auftrag annehmen | Schaltfläche | X | Enter |
+| Blaulicht | Blaulicht | X | X |
+| Hubschrauber: Nase und Kurve / steigen, sinken | rundes Feld / Pedale | Linker Stick / RT, LT | W S A D / E, Q |
+| Bagger: drehen, Ausleger / heben, senken / greifen | rundes Feld / Pedale / Greifen | Linker Stick / RT, LT / X | A D W S / E, Q / Enter |
+| Bus: Türen | Türen öffnen, schließen | RB / LB | E / F |
 
 ## Fahrphysik
 
@@ -64,13 +99,13 @@ Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Kla
 
 ## Zug fahren (Falkenstadt)
 
-Auf der Startseite unter den Autos eine Zugart antippen oder im Menü „Zug fahren“ öffnen. Es gibt zwölf Aufträge für Straßenbahn (Linien 1 und 2), S-Bahn (S1, S2) und Fernzug.
+Im Menü „Aufträge“ den Bereich „Bahn“ öffnen oder im Menü „Fahrzeug“ die Art „Bahn“ wählen. Es gibt zwölf Aufträge für Straßenbahn (Linien 1 und 2), S-Bahn (S1, S2) und Fernzug.
 
 - **Ablauf:** Türen rechts öffnen, Fahrgäste aus- und einsteigen lassen, Türen schließen, auf das Signal warten, abfahren und mit der Zugspitze an der H-Tafel halten. Der Fahrplan wird aus Tempotafeln, Haltezeiten und Ampeln der Strecke berechnet
 - **Führerstand:** je Zugart ein eigener Entwurf mit Tacho samt Bremskurve, Fahrplan, Tür- und Fahrgastanzeige, Türkamera (ab „Mittel“), beweglichem Fahrbremshebel, Leuchttastern, Manometern, Wischer und Regentropfen auf der Scheibe. Weitere Blicke: außen, Vorbeifahrt, Türblick
 - **Strecke:** Hauptsignale mit Blockabschnitten, Balkensignale der Straßenbahn, Geschwindigkeitstafeln, Schranken. Ein überfahrenes Haltsignal oder deutliche Überschreitung löst eine Zwangsbremsung aus, offene Türen sperren die Fahrt
 - **Fahrdynamik:** Anfahrgrenze, Leistungsgrenze, Kraftanstieg, Fahrwiderstand, Neigung und Haftung bei Nässe, Schnee und Eis. Werte sind typisch für die Zugart, nicht die eines bestimmten Fahrzeugs
-- **Wertung:** Pünktlichkeit, Haltegenauigkeit, sanftes Bremsen, Türbedienung; Abzüge für Regelverstöße. Bestwerte bleiben im Browser gespeichert
+- **Wertung:** Pünktlichkeit, Haltegenauigkeit, sanftes Bremsen, Türbedienung; Abzüge für Regelverstöße. Bestwerte und Lohn gehören zum Profil
 
 | Zug | Controller | Tastatur |
 |---|---|---|
@@ -117,6 +152,10 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/chunks.js`, `js/buildings.js` | Aufbau der Kartenstücke und Häuser |
 | `js/pflanzen.js` | Bäume, Fernbilder, Gras |
 | `js/leben.js` | Fußgänger |
+| `js/plaetze.js`, `js/platzbau.js` | Gewerbehöfe, Baustellen, Kliniken, Landeplätze, Steinbruch, Crossstrecke |
+| `js/auftrag.js`, `js/bagger.js`, `js/rennen.js` | Aufträge, Portalbagger, Rennen |
+| `js/navi.js`, `js/karte.js`, `js/spieler.js`, `js/garage.js` | Navigation, Karte, Profile, Fahrzeugmenü |
+| `js/flug.js`, `js/heli.js` | Flugphysik, Rotor |
 | `js/gleise.js`, `js/bahnbau.js` | Trassen, Bahnhöfe, Bahnübergänge, Straßenbahngleise |
 | `js/tunnel.js` | Straßentunnel der B 14 |
 | `js/zugmodell.js`, `js/zuege.js` | Züge und Fahrbetrieb |

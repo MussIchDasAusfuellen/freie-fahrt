@@ -45,6 +45,13 @@
     </div>
     <div id="zHebel" role="slider" aria-label="Fahrbremshebel"><s></s><u></u><div id="zGriff"><b id="zHw">0</b></div><em>Fahren</em><em>Bremsen</em></div>
   </div>
+  <div id="navi" hidden aria-live="off"><svg viewBox="0 0 48 48" id="nPf"><path/></svg><div id="nT"><b id="nD"></b><span id="nS"></span></div><svg viewBox="0 0 48 48" id="nP2" hidden><path/></svg><div id="nG"><span id="nR"></span><span id="nZ"></span></div><button id="nX" aria-label="Navigation beenden">×</button></div>
+  <div id="auf" hidden><b id="aT"></b><span id="aS"></span><div id="aB"><i></i></div><span id="aZ"></span></div>
+  <div id="aTast" hidden></div>
+  <button id="aAn" hidden></button>
+  <div id="hTab" hidden><div><b id="hH">0</b><i>m über Grund</i></div><div><b id="hV">0</b><i>km/h</i></div><div><b id="hS">0</b><i>m/s</i></div><div><b id="hK">N</b><i>Kurs</i></div></div>
+  <div id="rTab" hidden><b id="rP"></b><span id="rR"></span><span id="rZ"></span><span id="rB"></span></div>
+  <div id="ampel" hidden><i></i><i></i><i></i><i></i><i></i></div>
   <p id="zugLad" hidden>Strecke wird geladen …</p>
   <canvas id="tele" width="460" height="240" hidden></canvas>
   <div id="dash" aria-hidden="true"><canvas id="dashS" width="600" height="300"></canvas><i id="dZ"></i><b id="dG"></b><b id="dK"></b><b class="dL" style="left:176px;top:27px;font-size:15px">◀</b><b class="dL" style="left:258px;top:27px;font-size:15px">▶</b><b class="dL" style="left:177px">ABS</b><b class="dL" style="left:201px">ESP</b><b class="dL" style="left:223px">(P)</b><b class="dL" style="left:242px">⚠</b><svg id="dS" viewBox="0 0 36 24"><path d="M14 3a9 9 0 000 18zM20 6h12M20 12h12M20 18h12"/></svg><b id="dT"></b></div>
@@ -53,7 +60,7 @@
     <div id="stL" class="stb" hidden>◀</div><div id="stR" class="stb" hidden>▶</div>
     <div id="side">
       <button id="bIL" aria-label="Blinker links">◀</button><button id="bIR" aria-label="Blinker rechts">▶</button>
-      <button id="bHorn">Hupe</button><button id="bLock" hidden>Sperren</button>
+      <button id="bHorn">Hupe</button><button id="bBlau" hidden>Blaulicht</button><button id="bLock" hidden>Sperren</button>
     </div>
     <div id="gears" hidden><button id="bUp">+</button><button id="bDn">−</button></div>
     <button id="bHand">Hand&shy;bremse</button>
@@ -64,21 +71,21 @@
 <div id="turn"><p>Dreh dein Gerät ins Querformat.</p></div>
 
 <section id="start">
-  <div class="sign"><h1>Freie Fahrt</h1><p>Falkenstadt und Umgebung</p></div>
-  <div id="welten" role="radiogroup" aria-label="Welt"><button role="radio" data-w="falkenstadt">Falkenstadt<small>Erfundene Stadt, Autobahn, Berge</small></button><button role="radio" data-w="schwaikheim">Schwaikheim<small>Mit Winnenden, nach amtlichen Karten</small></button></div>
-  <div id="wahl"><div id="cars" role="radiogroup" aria-label="Fahrzeug"></div><div id="zuege" role="radiogroup" aria-label="Züge" hidden></div><p id="carN" aria-live="polite"></p></div>
-  <button id="go" disabled><span id="goT">Welt wird gebaut …</span><em id="bar"></em></button>
-  <p id="hint">Touch, Bluetooth-Controller oder Tastatur. Mit Kopfhörern klingt der Motor besser.</p>
+  <div class="sign"><h1>Freie Fahrt</h1></div>
+  <div id="prof"><p id="profT">Wer fährt?</p><div id="profL" role="radiogroup" aria-label="Fahrerprofil"></div><form id="profN" hidden><input id="profI" maxlength="18" autocomplete="off" spellcheck="false" placeholder="Name" aria-label="Name des neuen Profils"><button type="submit">Anlegen</button><button type="button" id="profX">Abbrechen</button></form></div>
+  <div id="welten" aria-label="Welt"><button data-w="falkenstadt">Falkenstadt<small>Erfundene Stadt, Berge, Aufträge, Rennen</small><em></em></button><button data-w="schwaikheim">Schwaikheim<small>Mit Winnenden, nach amtlichen Karten</small><em></em></button></div>
+  <p id="goT" aria-live="polite">Welt wird gebaut …</p><div id="go"><em id="bar"></em></div>
+  <p id="hint"></p>
 </section>
 
 <section id="zErg" hidden aria-live="polite"></section>
 
 <section id="menu" hidden>
-  <header><nav id="tabs"><button data-t="tCar">Fahrzeug</button><button data-t="tZug">Zug fahren</button><button data-t="tMap">Karte</button><button data-t="tSky">Wetter und Zeit</button><button data-t="tCtl">Steuerung</button><button data-t="tGfx">Grafik und Ton</button><button data-t="tRule">Verkehrsregeln</button></nav><button id="close" aria-label="Menü schließen">Weiterfahren</button></header>
+  <header><nav id="tabs"><button data-t="tCar">Fahrzeug</button><button data-t="tAuf">Aufträge</button><button data-t="tRen">Rennen</button><button data-t="tMap">Karte</button><button data-t="tKto">Konto</button><button data-t="tSky">Wetter und Zeit</button><button data-t="tCtl">Steuerung</button><button data-t="tGfx">Grafik und Ton</button><button data-t="tRule">Verkehrsregeln</button></nav><button id="close" aria-label="Menü schließen">Weiterfahren</button></header>
   <div id="body">
-    <div id="tCar"></div>
-    <div id="tZug"></div>
-    <div id="tMap"><div id="kBox"><canvas id="big" width="1100" height="1100" aria-label="Karte"></canvas><div id="kTast"><button id="kPlus" aria-label="Vergrößern">+</button><button id="kMinus" aria-label="Verkleinern">−</button><button id="kAuto" aria-label="Zum Fahrzeug">◎</button><button id="kGanz" aria-label="Ganze Karte">⛶</button></div><button id="kHin" hidden></button><p class="t">Ziehen verschiebt, Mausrad oder zwei Finger zoomen, Antippen setzt ein Ziel.</p></div><div id="places"></div></div>
+    <div id="tCar"><div id="gKat" role="tablist" aria-label="Fahrzeugart"></div><div id="gLeiste" role="radiogroup" aria-label="Fahrzeug"></div><div id="gL"></div><div id="gM" aria-label="Fahrzeug drehen: ziehen"><b id="gN"></b><div id="gF"></div></div><div id="gR"></div></div>
+    <div id="tAuf"></div><div id="tRen"></div><div id="tKto"></div>
+    <div id="tMap"><div id="kBox"><canvas id="big" width="1100" height="1100" aria-label="Karte"></canvas><div id="kTast"><button id="kPlus" aria-label="Vergrößern">+</button><button id="kMinus" aria-label="Verkleinern">−</button><button id="kAuto" aria-label="Zum Fahrzeug">◎</button><button id="kGanz" aria-label="Ganze Karte">⛶</button></div><div id="kHin" hidden><b id="kZn"></b><button id="kNav">Navigation starten</button><button id="kSpr">Hinspringen</button><button id="kAuf" hidden>Aufträge ansehen</button><button id="kAus" hidden>Navigation beenden</button></div><p class="t">Ziehen verschiebt, Mausrad oder zwei Finger zoomen, Antippen setzt ein Ziel.</p></div><div id="places"></div></div>
     <div id="tSky"></div><div id="tCtl"></div><div id="tGfx"></div><div id="tRule"></div>
   </div>
 </section>

@@ -318,7 +318,7 @@ export class Vehicle {
     let escCut = 1; this.escOn = Math.max(0, this.escOn - dt * 4); this.tcsOn = Math.max(0, this.tcsOn - dt * 5); this.absOn = Math.max(0, this.absOn - dt * 6);
     const beta = Math.atan2(b0.v[0] * b0.R[2] + b0.v[1] * b0.R[5] + b0.v[2] * b0.R[8] + yr * (this.L * 0.5), Math.max(v, 3)); this.beta = beta; // Schwimmwinkel an der Hinterachse
     if (opt.esc && v > 6 && this.nGround > 1) {
-      const sport = opt.esc === 1 && this.units.length < 2 && this.mass < 6000;
+      const sport = opt.esc === 1 && !spec.voll && this.units.length < 2 && this.mass < 6000;
       const ref0 = v * Math.tan(this.steer) / (this.L + (spec.ku ?? 0.0026) * v * v), mx = 0.92 * this.muAvg * G / v, ref = clamp(ref0, -mx, mx);
       const err = yr - ref, th = 0.075 + 0.02 * (spec.units.length - 1) + (sport ? 0.16 + 5 * Math.max(0, 0.30 - Math.abs(beta)) : 0); // sportlich: erst ab etwa 17° Schwimmwinkel eingreifen
       if (Math.abs(err) > th) {
@@ -530,6 +530,7 @@ export class Vehicle {
     if (dv > 1.1) { this.damageAt(b, rx, ry, rz, nx, ny, nz, dv); this.events.push({ t: 'crash', dv, kind }); if (m) m.crash(dv * b.m * m.im, this); }
   }
   damageAt(b, rx, ry, rz, nx, ny, nz, dv) {
+    if (ny > 0.6 && (this.spec.id === 'buggy' || this.spec.id === 'gelaende')) dv -= this.spec.id === 'buggy' ? 5 : 2.5; // Unterfahrschutz: harte Landungen kosten nichts
     const l = b.inv([0, 0, 0], rx, ry, rz), n = b.inv([0, 0, 0], nx, ny, nz), s = b.spec.box;
     const heavy = b.m > 6000 ? 0.7 : 1, sev = clamp((dv - 0.8) / 17, 0, 1) * heavy;
     if (sev <= 0) return;

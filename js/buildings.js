@@ -1,6 +1,7 @@
 // Gebäude: Fassaden, Dächer, Kirche, Hochhäuser. Vorderseite = +v-Seite (zur Straße).
 import { rng, hash2 } from './util.js';
 import { LI } from './textures.js';
+import { dachWahl } from './plaetze.js';
 
 const PLASTER = [0xf2ead8, 0xe9d9b8, 0xe8c9a0, 0xdcb48c, 0xf0e2c2, 0xcfd6d2, 0xd9c2b4, 0xc9d2c0, 0xe6e2da, 0xd8a890, 0xf3efe6, 0xb9c7cf];
 const ROOF = [0xb5563a, 0xa84c34, 0x9c4a38, 0x8d4234, 0x7c4a40, 0x6b5a56, 0x5c5f66];
@@ -35,6 +36,7 @@ export function building(G, b, y0, world, cols) {
   if (b.roof === 'flach') {
     const pt = b.st === 'halle' ? 0x9a9fa3 : 0xa8a6a0; G.quad(P(-W, D, y1 - 0.1), P(W, D, y1 - 0.1), P(W, -D, y1 - 0.1), P(-W, -D, y1 - 0.1), [0, 1, 0], [0, 0, b.w / 6, 0, b.w / 6, b.d / 6, 0, b.d / 6], LI.bitumen, 0xffffff);
     for (const [u, v, w, d] of [[0, D, b.w + 0.3, 0.3], [0, -D, b.w + 0.3, 0.3], [W, 0, 0.3, b.d], [-W, 0, 0.3, b.d]]) { const p = P(u, v, 0); G.box(p[0], y1 - 0.35, p[2], w, 0.75, d, b.a, LI.plain, pt); }
+    if (b.h > 24 && world && world.plaetze && dachWahl(world) === b) return;
     if (b.h > 14) { const p = P((r() - 0.5) * W, (r() - 0.5) * D * 0.5, 0); G.box(p[0], y1, p[2], b.w * 0.3, high ? 4.5 : 2.6, b.d * 0.35, b.a, LI.metall, 0xb0b4b6, { us: 0.2, vs: 0.2 }); }
     if (b.h > 90) { G.cyl(b.x, y1 + 4, b.z, 0.35, 0.08, 16, 5, LI.metall, 0xd0d0d0); const p = b; G.box(p.x, y1 + 20, p.z, 0.8, 0.8, 0.8, 0, LI.plain, 0xff2010, { flag: 2 }); }
     return;
@@ -93,5 +95,5 @@ export function anbau(E, b, y0, world) {
   if (b.roof !== 'flach' && b.roof !== 'giebel' && b.st !== 'scheune') for (const sg of [1, -1]) { at(0, sg * (D + 0.5), y1 - 0.5, b.w + 0.6, 0.13, 0.14, LI.metall, sd % 2 ? 0x9c6a4c : 0xb2b8bc); at(-W + 0.2, sg * (D + 0.08), y0, 0.1, b.h - 0.4, 0.1, LI.metall, sd % 2 ? 0x9c6a4c : 0xb2b8bc); }
   if ((b.st === 'altbau' || b.st === 'gruender' || b.st === 'fach') && nF > 2 && b.d > 9) for (let i = 0; i < Math.round(b.w / 4.2); i++) if (r() < 0.5) { const u = -W + (i + 0.5) * b.w / Math.round(b.w / 4.2), t = [0xa83228, 0x2f6a4a, 0xd8b040, 0x3a5a8a, 0xe8e4d8][(sd + i) % 5]; const p = (a, v, y) => [b.x + c * (u + a) - s * (D + v), y, b.z + s * (u + a) + c * (D + v)]; const y = y0 + fh * 0.86; E.quad(p(-1.7, 1.5, y - 0.55), p(1.7, 1.5, y - 0.55), p(1.7, 0.02, y), p(-1.7, 0.02, y), [-s * 0.35, 0.93, c * 0.35], [0, 1, 4, 1, 4, 0, 0, 0], LI.plain, t); E.quad(p(1.7, 1.5, y - 0.57), p(-1.7, 1.5, y - 0.57), p(-1.7, 0.02, y - 0.02), p(1.7, 0.02, y - 0.02), [0, -1, 0], [0, 1, 4, 1, 4, 0, 0, 0], LI.plain, t); }
   if (b.st === 'balkon' || b.st === 'platte') { const k = b.st === 'balkon' ? 1 : 2; for (let f = 1; f < nF; f++) for (let i = 0; i < nW; i += k) { const bw = b.w / nW, u = -W + (i + 0.5) * bw, y = y0 + 0.35 + (b.h - 0.35) / nF * f; at(u, D + 0.7, y, bw * 0.92, 0.16, 1.4, LI.beton, 0xe2e0da); at(u, D + 1.38, y + 0.16, bw * 0.92, 0.9, 0.05, LI.metall, [0xc4d0d6, 0xd8a070, 0xe0e0dc][sd % 3]); } }
-  if (b.roof === 'flach' && b.h > 12) for (let i = 0; i < 5; i++) at((r() - 0.5) * b.w * 0.7, (r() - 0.5) * b.d * 0.6, y1, 1 + r() * 2.4, 0.8 + r() * 1.3, 1 + r() * 1.6, LI.metall, 0xb8bec2, { us: 0.4, vs: 0.4 });
+  if (b.roof === 'flach' && b.h > 12 && !(b.h > 24 && world && world.plaetze && dachWahl(world) === b)) for (let i = 0; i < 5; i++) at((r() - 0.5) * b.w * 0.7, (r() - 0.5) * b.d * 0.6, y1, 1 + r() * 2.4, 0.8 + r() * 1.3, 1 + r() * 1.6, LI.metall, 0xb8bec2, { us: 0.4, vs: 0.4 });
 }
