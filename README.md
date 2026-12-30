@@ -70,6 +70,7 @@ An der Zufahrt zum Fahrerlager öffnet sich die Auswahl, ebenso im Menü „Renn
 | Auftrag annehmen | Schaltfläche | X | Enter |
 | Blaulicht | Blaulicht | X | X |
 | Hubschrauber: Nase und Kurve / steigen, sinken | rundes Feld / Pedale | Linker Stick / RT, LT | W S A D / E, Q |
+| Hubschrauber: seitlich fliegen, ohne zu drehen | Pfeile über „Seitwärts“ | LB / RB | Y / X oder , / . |
 | Bagger: drehen, Ausleger / heben, senken / greifen | rundes Feld / Pedale / Greifen | Linker Stick / RT, LT / X | A D W S / E, Q / Enter |
 | Bus: Türen | Türen öffnen, schließen | RB / LB | E / F |
 
