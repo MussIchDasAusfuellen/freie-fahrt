@@ -34,8 +34,10 @@ export const HALDEN = [[-17, -15.5, 8.5, 5.2], [-3, -16.5, 9.2, 5.9], [12, -15.5
 // Crossstrecke: geschlossene Mittellinie; Hindernisse bei Anteil der Runde: [Anteil, Art]
 export const CROSS = { hw: 6.2, pts: [[2640, 1960], [2660, 2090], [2690, 2230], [2760, 2300], [2850, 2275], [2870, 2180], [2800, 2090], [2850, 1995], [2950, 2030], [2965, 2150], [2960, 2265], [3040, 2325], [3130, 2260], [3140, 2120], [3120, 1985], [3040, 1915], [2900, 1905], [2740, 1895]],
   teile: [[0.045, 'schanze'], [0.105, 'wellen'], [0.225, 'kuppe'], [0.335, 'schanze'], [0.405, 'tisch'], [0.545, 'wellen'], [0.640, 'tisch'], [0.735, 'kuppe'], [0.845, 'schanze'], [0.925, 'tisch']] };
-const HOCH = { schanze: [34, t => t < 15 ? 2.5 * Math.pow(t / 15, 1.75) : t < 17 ? 2.5 - (t - 15) * 0.95 : t < 21 ? 0.6 * (1 - (t - 17) / 4) : 0], tisch: [46, t => t < 13 ? 2.3 * Math.pow(t / 13, 1.55) : t < 27 ? 2.3 : t < 44 ? 2.3 * (0.5 + 0.5 * Math.cos((t - 27) / 17 * Math.PI)) : 0], kuppe: [30, t => 1.9 * (0.5 - 0.5 * Math.cos(t / 30 * TAU))], wellen: [48, t => 0.62 * (0.5 - 0.5 * Math.cos(t / 8 * TAU)) * smooth(0, 6, t) * smooth(48, 42, t)] };
+const HOCH = { schanze: [34, t => t < 15 ? 1.75 * Math.pow(t / 15, 1.75) : t < 17 ? 1.75 - (t - 15) * 0.65 : t < 21 ? 0.45 * (1 - (t - 17) / 4) : 0], tisch: [46, t => t < 13 ? 1.7 * Math.pow(t / 13, 1.55) : t < 27 ? 1.7 : t < 44 ? 1.7 * (0.5 + 0.5 * Math.cos((t - 27) / 17 * Math.PI)) : 0], kuppe: [30, t => 1.55 * (0.5 - 0.5 * Math.cos(t / 30 * TAU))], wellen: [48, t => 0.62 * (0.5 - 0.5 * Math.cos(t / 8 * TAU)) * smooth(0, 6, t) * smooth(48, 42, t)] };
 
+// Die Strecke liegt eingelassen im Gelände: Böschung ab SCHULTER bis zur Oberkante, dahinter ein gemähter Streifen. Das 8-m-Geländeraster wird darunter um GRABEN abgesenkt
+export const SCHULTER = 1.0, SAUM = 26; const GRABEN = 5, TIEF = 1.95, EIN = [2634, 1935];
 // Geländestrecke als eigenes Höhenband: Schanzen und überhöhte Kurven in Meterauflösung (das Geländeraster hat nur 8 m)
 export class Band {
   constructor(w, D, spline) {
@@ -43,10 +45,13 @@ export class Band {
     const m = i => (i % n + n) % n; for (let i = 0; i < n; i++) { X[i] = P[i][0]; Z[i] = P[i][1]; } for (let i = 0; i < n; i++) { const a = m(i - 1), b = m(i + 1), l = Math.hypot(X[b] - X[a], Z[b] - Z[a]) || 1; DX[i] = (X[b] - X[a]) / l; DZ[i] = (Z[b] - Z[a]) / l; }
     for (let i = 0; i < n; i++) { const a = m(i - 5), b = m(i + 5); K[i] = Math.asin(clamp(DX[a] * DZ[b] - DZ[a] * DX[b], -1, 1)) / 10; } // Krümmung, + nach rechts
     const glatt = (A, r) => { const B = new Float64Array(n); let s = 0; for (let j = -r; j <= r; j++) s += A[m(j)]; for (let i = 0; i < n; i++) { B[i] = s / (2 * r + 1); s += A[m(i + r + 1)] - A[m(i - r)]; } return B; };
-    let q = K.map(k => Math.abs(k) < 0.012 ? 0 : Math.sign(k) * clamp((Math.abs(k) - 0.010) * 22, 0, 0.55)); q = glatt(glatt(q, 7), 5); Q.set(q);
-    const g = glatt(glatt(X.map((x, i) => w.S(x, Z[i])), 12), 12); Y.set(g.map(v => v + 0.5)); this.teile = [];
+    let q = K.map(k => Math.abs(k) < 0.012 ? 0 : Math.sign(k) * clamp((Math.abs(k) - 0.010) * 9, 0, 0.17)); q = glatt(glatt(q, 7), 5); Q.set(q);
+    const g = glatt(glatt(X.map((x, i) => w.S(x, Z[i])), 12), 12); // Oberkante der Böschung links und rechts, an der Zufahrt eine flache Rampe
+    this.s0 = 0; { let b = 1e9; for (let i = 0; i < n; i++) { const d = Math.hypot(X[i] - EIN[0], Z[i] - EIN[1]); if (d < b) { b = d; this.s0 = i; } } } const s0 = this.s0, sE = this.sE = -(EIN[0] - X[s0]) * DZ[s0] + (EIN[1] - Z[s0]) * DX[s0] > 0 ? 1 : -1, vom = i => { const d = Math.abs(i - s0); return Math.min(d, n - d); };
+    const rand = sd => ({ r: Float64Array.from({ length: n }, (_, i) => sd === sE ? lerp(10.4, 4.4, smooth(9, 24, vom(i))) : 4.4), y: glatt(Float64Array.from({ length: n }, (_, i) => w.S(X[i] - DZ[i] * sd * (D.hw + 11), Z[i] + DX[i] * sd * (D.hw + 11)) + (sd === sE ? lerp(-0.05, 0.09, smooth(9, 24, vom(i))) : 0.09)), 4) }); this.rand = { [-1]: rand(-1), 1: rand(1) };
+    const T = glatt(glatt(Float64Array.from({ length: n }, (_, i) => Math.max(lerp(1.3, TIEF, smooth(22, 60, vom(i))), Math.abs(Q[i]) * 2 * D.hw + 0.4)), 10), 8); Y.set(g.map((v, i) => v - T[i])); this.teile = [];
     for (const [t, art] of D.teile) { const i0 = Math.round(t * n), [L, f] = HOCH[art]; this.teile.push([i0, L, art]); for (let j = 0; j <= L; j++) { const i = m(i0 + j), k = 1 - smooth(0.02, 0.2, Math.abs(Q[i])); Y[i] += f(j) * k; } }
-    this.zu = new Map(); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < n; i++) { x0 = Math.min(x0, X[i]); x1 = Math.max(x1, X[i]); z0 = Math.min(z0, Z[i]); z1 = Math.max(z1, Z[i]); const a = Math.floor(X[i] / 16), b = Math.floor(Z[i] / 16); for (let v = b - 1; v <= b + 1; v++) for (let u = a - 1; u <= a + 1; u++) { const k = v * 4096 + u; let L = this.zu.get(k); if (!L) this.zu.set(k, L = []); L.push(i); } } this.b = [x0 - 60, x1 + 60, z0 - 60, z1 + 60];
+    this.zu = new Map(); let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < n; i++) { x0 = Math.min(x0, X[i]); x1 = Math.max(x1, X[i]); z0 = Math.min(z0, Z[i]); z1 = Math.max(z1, Z[i]); const a = Math.floor(X[i] / 16), b = Math.floor(Z[i] / 16); for (let v = b - 2; v <= b + 2; v++) for (let u = a - 2; u <= a + 2; u++) { const k = v * 4096 + u; let L = this.zu.get(k); if (!L) this.zu.set(k, L = []); L.push(i); } } this.b = [x0 - 60, x1 + 60, z0 - 60, z1 + 60];
   }
   // nächste Stelle: [Weg, Abstand quer (+ rechts)]
   nah(x, z, weit) {
@@ -55,12 +60,13 @@ export class Band {
     const n = this.n, px = x - this.x[bi], pz = z - this.z[bi], l = px * this.dx[bi] + pz * this.dz[bi]; return [((bi + l) % n + n) % n, -px * this.dz[bi] + pz * this.dx[bi]];
   }
   hoehe(s, o) { // Höhe bei Weg s, Querlage o; außerhalb der Fahrbahn Böschung
-    const n = this.n, i = Math.floor(s) % n, j = (i + 1) % n, t = s - Math.floor(s), y = lerp(this.y[i], this.y[j], t), q = lerp(this.q[i], this.q[j], t), hw = this.hw, a = clamp(o, -hw, hw), u = (hw - Math.sign(q) * a) / (2 * hw); let h = y + Math.abs(q) * 2 * hw * Math.pow(u, 1.7); const r = Math.abs(o) - hw; if (r > 0.6) h -= (r - 0.6) * 0.75; return h;
+    const n = this.n, i = Math.floor(s) % n, j = (i + 1) % n, t = s - Math.floor(s), y = lerp(this.y[i], this.y[j], t), q = lerp(this.q[i], this.q[j], t), hw = this.hw, a = clamp(o, -hw, hw), u = (hw - Math.sign(q) * a) / (2 * hw); let h = y + Math.abs(q) * 2 * hw * Math.pow(u, 1.7); const r = Math.abs(o) - hw; if (r <= SCHULTER) return h;
+    const R = this.rand[o > 0 ? 1 : -1], ro = lerp(R.r[i], R.r[j], t), yo = lerp(R.y[i], R.y[j], t); if (r < ro) { const e = (r - SCHULTER) / (ro - SCHULTER); return lerp(h, yo, lerp(e, e * e * (3 - 2 * e), 0.5)); } return yo - (r < 12 ? 0 : r < 20 ? 0.38 * ((r - 12) / 8) ** 1.5 : 0.38 + (r - 20) * 0.22);
   }
   flaeche(x, z, y, o) { // trägt die Strecke diesen Punkt? setzt o wie World.surface
-    const q = this.nah(x, z); if (!q) return false; const r = Math.abs(q[1]) - this.hw; if (r > 8) return false; const h = this.hoehe(q[0], q[1]); if (h > y || h < this.w.S(x, z) - 0.55) return false;
+    const q = this.nah(x, z); if (!q) return false; const r = Math.abs(q[1]) - this.hw; if (r > SAUM) return false; const h = this.hoehe(q[0], q[1]); if (h > y || r > 6 && h < this.w.ground(x, z)) return false;
     const e = 0.45, hs = (this.hoehe((q[0] + e) % this.n, q[1]) - this.hoehe((q[0] - e + this.n) % this.n, q[1])) / (2 * e), ho = (this.hoehe(q[0], q[1] + e) - this.hoehe(q[0], q[1] - e)) / (2 * e), i = Math.round(q[0]) % this.n, dx = this.dx[i], dz = this.dz[i], gx = hs * dx - ho * dz, gz = hs * dz + ho * dx, l = 1 / Math.sqrt(1 + gx * gx + gz * gz);
-    o.h = h; o.nx = -gx * l; o.ny = l; o.nz = -gz * l; o.mat = r < 0.4 ? M.dirt : M.grass; return true;
+    o.h = h; o.nx = -gx * l; o.ny = l; o.nz = -gz * l; o.mat = r < SCHULTER ? M.dirt : M.grass; return true;
   }
 }
 
@@ -88,10 +94,10 @@ export function platzHoehe(w, x, z, h, s) {
   const L = w.pZell.get(Math.floor(z / 128) * 4096 + Math.floor(x / 128)); if (L) for (const p of L) { const [u, v] = lokal(p, x, z), d = Math.max(Math.abs(u) - p.hx, Math.abs(v) - p.hz); if (d < 56) h = lerp(s - 0.35, h, smooth(9, 56, d)); }
   const d = steinAbstand(w, x, z); if (d < 210) { const q = w.stein, a = Math.atan2(z - STEIN.z, x - STEIN.x), f = Math.abs(Math.atan2(Math.sin(a - q.ga), Math.cos(a - q.ga))), wand = smooth(0.30, 0.75, f), gd = Math.hypot(x - q.tor[0], z - q.tor[1]), boden = lerp(s - 0.12, q.y0, smooth(6, 70, gd)) + 0.10 * noise(x / 23, z / 23);
     if (d < 0) h = boden + 0.5 * smooth(-10, 0, d) * wand; else { let t = 0; for (let k = 0; k < 3; k++) t += 10.5 * smooth(k * 21, k * 21 + 7.5, d); t += 0.9 * noise(x / 17, z / 17) * smooth(8, 14, d); const lip = lerp(q.y0 + t * wand, h, smooth(56, 200, d)); h = wand > 0 ? lerp(lerp(boden, h, smooth(4, 60, d)), lip, wand) : lerp(boden, h, smooth(4, 60, d)); } }
-  const b = w.band.nah(x, z, true); if (b) { const r = Math.hypot(Math.max(0, Math.abs(b[1]) - w.band.hw), 0); h = lerp(s - 0.55, h, smooth(10, 58, r)); } return h;
+  const b = w.band.nah(x, z, true); if (b) { const r = Math.max(0, Math.abs(b[1]) - w.band.hw); h = lerp(s, h, smooth(23, 62, r)) - GRABEN * clamp(1 - r / 13, 0, 1); } return h;
 }
 // 0..1: blanker Boden (Steinbruch, Umfeld der Crossstrecke)
-export function kahl(w, x, z) { const d = steinAbstand(w, x, z); if (d < 70) return smooth(66, 52, d); if (w.band) { const b = w.band.nah(x, z); if (b && Math.abs(b[1]) < w.band.hw + 7) return 0.75 * smooth(w.band.hw + 7, w.band.hw + 3, Math.abs(b[1])); } return 0; }
+export function kahl(w, x, z) { const d = steinAbstand(w, x, z); if (d < 70) return smooth(66, 52, d); if (w.band) { const b = w.band.nah(x, z); if (b && Math.abs(b[1]) < w.band.hw + 21) return Math.max(0.01, 0.75 * smooth(w.band.hw + 1, w.band.hw - 1, Math.abs(b[1]))); } return 0; }
 // Gebäude auf den Plätzen; stehen als normale Grundstücke in der Welt (Kollision, Karte, Fernsicht)
 export function platzHaeuser(p) {
   const L = [], h = (u, v, w, d, hh, st, o = {}) => { const [x, z] = punkt(p, u, v); L.push({ x, z, a: p.a + Math.PI, w, d, h: hh, st, roof: 'flach', seed: 777 + L.length * 31, base: 0, hof: 1, ...o }); };

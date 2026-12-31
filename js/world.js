@@ -324,7 +324,7 @@ export class World {
   forest(x, z) { // 0..1 Walddichte
     const mN = smooth(-2500, -3300, z), e = smooth(1700, 3000, x) * smooth(-300, -900, z); let f = fbm(x / 620 + 40, z / 620, 3) * 1.5 + mN * 0.75 + e * 0.35 - 0.12 - smooth(3400, 3900, z);
     { const u = umriss(x, z); if (u < 120) f -= 1; } for (const p of this.vill) { const d = Math.hypot(x - p.x, z - p.z); if (d < p.r + 90) f -= 1; }
-    if (this.pZell) { if (platzAn(this, x, z, 14) || steinAbstand(this, x, z) < 78) f -= 2; const b = this.band.nah(x, z); if (b && Math.abs(b[1]) < 22) f -= 2; }
+    if (this.pZell) { if (platzAn(this, x, z, 14) || steinAbstand(this, x, z) < 78) f -= 2; const b = this.band.nah(x, z); if (b && Math.abs(b[1]) < 31) f -= 2; }
     f -= smooth(760, 420, Math.hypot(x - 2880, z - 1300)); f -= 2 * smooth(330, 230, Math.hypot(x - PAD.x, z - PAD.z)); f -= smooth(620, 380, Math.hypot(x - 1650, z + 1200));
     return clamp(f * 3.2, 0, 1);
   }
