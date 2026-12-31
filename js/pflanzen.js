@@ -95,7 +95,8 @@ export class Gras {
     a[k * 4 + 3] = h; const f = v => Math.round(Math.sqrt(v) * 63); c[k] = Math.round(Math.min(h, 0.75) / 0.75 * 63) * 262144 + f(R) * 4096 + f(G) * 64 + f(B); // Höhe und Farbe in einer Zahl
   }
   unter(b, d, cg) { // Unter dem eigenen Fahrzeug liegt das Gras platt
-    const q = b.q, fx = 1 - 2 * (q[1] * q[1] + q[2] * q[2]), fz = 2 * (q[0] * q[2] - q[3] * q[1]), l = Math.hypot(fx, fz) || 1; this.au.value.set(b.p[0], b.p[2], fx / l, fz / l); this.ab.value.set(d.front - d.l - cg[0], d.front - cg[0], d.w / 2 + 0.06, 0);
+    const q = b.q; if (!q || !d || !cg) { this.ab.value.set(0, 0, 0, 0); return; } // Züge fahren auf dem Gleis
+    const fx = 1 - 2 * (q[1] * q[1] + q[2] * q[2]), fz = 2 * (q[0] * q[2] - q[3] * q[1]), l = Math.hypot(fx, fz) || 1; this.au.value.set(b.p[0], b.p[2], fx / l, fz / l); this.ab.value.set(d.front - d.l - cg[0], d.front - cg[0], d.w / 2 + 0.06, 0);
   }
   update(x, z, cam) {
     const n = this.n, h = n >> 1, i = Math.round(x / this.d), j = Math.round(z / this.d); this.cx.value.set(x, z, this.R * 0.97, 0); this.o.visible = cam.position.y - (this.w.S(cam.position.x, cam.position.z)) < 40; const Q = this.offen;
