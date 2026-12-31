@@ -4,7 +4,7 @@ import { S as M } from './vehicles.js';
 
 import { bauStadt, bauDorf, flaechenBau, umriss, viertel, PARKS, KAI, MAUER } from './stadt.js';
 import { platzHaeuser, plaetzeBau, platzAn, platzHoehe, kahl, steinAbstand } from './plaetze.js';
-import { gleisBau, strassenbahn, uebergaenge, bueHoehe, PLATZ, achse, breit } from './gleise.js';
+import { gleisBau, strassenbahn, uebergaenge, bueHoehe, PLATZ, achse, breit, TG } from './gleise.js';
 export const WELT = (() => { try { const q = new URLSearchParams(globalThis.location.search).get('welt'); if (q) return q; return JSON.parse(localStorage.getItem('freie-fahrt') || '{}').welt || 'falkenstadt'; } catch (e) { return globalThis.WELT0 || 'falkenstadt'; } })();
 export const ORT = WELT === 'schwaikheim'; // zweite Welt aus amtlichen Geodaten
 export const HALF = ORT ? 2048 : 4608, XR = ORT ? 4352 : 4608, WB = HALF + XR, CH = 256, NC = 2 * HALF / CH, NX = WB / CH, CELL = ORT ? 4 : 8, GN = CH / CELL; // Gelände: 8-m-Raster, Schwaikheim 4 m
@@ -440,6 +440,12 @@ export class World {
     return b;
   }
   // liegt (x, z) in Höhe y auf der Fahrbahn einer anderen Straße als e?
+  // Liegt der Punkt im Lichtraum der Straßenbahn (beide Gleise mit Wagenbreite, dazu r)?
+  imGleis(x, z, r = 0, nurSchleife = 0) {
+    if (!this.tramS || !this.tramS.size) return false; const I = Math.floor(x / 8), J = Math.floor(z / 8);
+    for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) for (const g of this.tramS.get((J + j) * 8192 + I + i) || []) { if (nurSchleife && !g.ein) continue; const a = g.a, b = g.b, dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < (g.ein ? 0 : TG) + 1.55 + r) return true; }
+    return false;
+  }
   andereBahn(x, z, y, e, rand = 0) {
     const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); if (!c) return 0;
     for (const g of c.s) { if (g.e === e || g.e.type === 'bahn' || g.tun || e && e.type === 'auto' && g.e.type === 'feld') continue; const px = x - g.ax, pz = z - g.az, t = clamp((px * g.dx + pz * g.dz) / g.L2, 0, 1), d = Math.hypot(px - g.dx * t, pz - g.dz * t); if (d > g.e.T.hw + rand) continue; const h = g.k0 !== undefined ? g.k0 + (g.k1 - g.k0) * t : this.S(g.ax + g.dx * t, g.az + g.dz * t) + g.y0 + (g.y1 - g.y0) * t; if (Math.abs(h - y) < 1.7) return 1; }

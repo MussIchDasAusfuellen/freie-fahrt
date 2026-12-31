@@ -22,12 +22,14 @@
   <div id="msgs" aria-live="polite"></div>
   <div id="top">
     <button id="bCar" aria-label="Fahrzeug wechseln"><svg viewBox="0 0 24 24"><path d="M3 15v-3l2-5q.4-1 1.500-1h8q1 0 1.700 1L19 11l2 1.200V15h-2.200M8.800 15h6.400M7 17a2 2 0 100-4 2 2 0 000 4zm10 0a2 2 0 100-4 2 2 0 000 4zM5 11h13"/></svg><i>Fahrzeug</i></button>
+    <button id="bMus" aria-label="Musik" aria-expanded="false" aria-controls="radio"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12M9 18a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zm10-2a2.500 2.500 0 11-5 0 2.500 2.500 0 015 0zM9 9.500l10-2"/></svg><i>Musik</i></button>
     <button id="bCam" aria-label="Kamera wechseln"><svg viewBox="0 0 24 24"><path d="M3 7h11v10H3zM14 11l7-4v10l-7-4"/></svg><i>Kamera</i></button>
     <button id="bLight" aria-label="Licht"><svg viewBox="0 0 24 24"><path d="M13 5q-7 0-7 7t7 7zM16 7l5-1M16 12h5M16 17l5 1"/></svg><i id="lightT">Auto</i></button>
     <button id="bReset" aria-label="Zurücksetzen und reparieren"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 112 5M5 20v-5h5"/></svg><i id="resetT">Zurück</i></button>
     <button id="zAus" aria-label="Aussteigen, zurück ins Auto"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M9 12h11m-4-4l4 4-4 4"/></svg><i>Aussteigen</i></button>
     <button id="bMenu" aria-label="Menü"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg><i>Menü</i></button>
   </div>
+  <div id="radio" role="dialog" aria-label="Musik" hidden></div>
   <div id="zug" hidden>
     <div id="zPlan"><b id="zHalt"></b><span id="zDist"></span><span id="zZeit"></span></div>
     <canvas id="zSig" width="528" height="208" aria-hidden="true"></canvas>

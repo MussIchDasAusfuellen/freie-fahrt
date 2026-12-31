@@ -46,3 +46,5 @@ Lizenzen: [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · [CC B
 | [Small Helicopter Takes Off](https://freesound.org/people/senorstudy/sounds/172649/), [Helicopter – inside – Takeoff](https://freesound.org/people/senorstudy/sounds/177957/) | senorstudy |
 
 Einen Teil der Aufnahmen haben andere offene Projekte schon zugeschnitten und mit Herkunft veröffentlicht: [350Chev](https://github.com/Jxstrr0/350Chev), [drivelikeg](https://github.com/martinekzeo/drivelikeg), [gta-v2](https://github.com/silasedel/gta-v2), [supercar-engine-sound](https://github.com/justinagaudelli-eng/supercar-engine-sound), [Alpine-Drive-Rally](https://github.com/deepanshu-786/Alpine-Drive-Rally), [ESC-50](https://github.com/karolpiczak/ESC-50).
+
+Das Martinshorn ist aus zwei der CC0-Hupen zusammengesetzt (kyles 451697 und goose278 174819): vier Becher mit 435, 450, 580 und 600 Hz.

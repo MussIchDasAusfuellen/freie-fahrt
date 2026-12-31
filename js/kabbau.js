@@ -40,7 +40,8 @@ export function kabStoff(druck, hi) {
   const P = { uDr: { value: druck }, uCamT: { value: null }, uLm: { value: new Float32Array(32) }, uDisp: { value: 1 }, uKab: { value: 0 }, uCamA: { value: 0 } }, m = hi ? new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0 }) : new THREE.MeshLambertMaterial();
   base(m, { key: 'kb' + (hi ? 1 : 0), id: '.25', vert: 'attribute vec4 col; attribute vec4 par; attribute vec2 auv; varying vec4 vC; flat varying vec4 vQ; varying vec2 vAuv; varying vec3 vWP,vWN,vL;\n', vmain: 'vAuv=auv; vC=col; vQ=par; vL=position; vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=normalize(mat3(modelMatrix)*objectNormal);',
     frag: 'uniform samplerCube uEnv; uniform float uEnvOn,uEnvMip; uniform sampler2D uDr,uCamT; uniform float uLm[32]; uniform float uDisp,uKab,uCamA; varying vec4 vC; flat varying vec4 vQ; varying vec2 vAuv; varying vec3 vWP,vWN,vL; float art,kGl; vec3 bc,eT;\n',
-    map: `art=floor(vQ.x+.5); bc=vC.rgb; float rgh=vQ.y; eT=vec3(0.); vec3 vN2=normalize(vWN); { float ds=length(vWP-cameraPosition), nah=clamp(1.4-ds*.55,0.,1.);
+    map: `art=floor(vQ.x+.5); if(art>3.5&&art<4.5&&vQ.w>.5&&uCamA<.5) art=7.; bc=vC.rgb; float rgh=vQ.y; eT=vec3(0.); vec3 vN2=normalize(vWN); { float ds=length(vWP-cameraPosition), nah=clamp(1.4-ds*.55,0.,1.);
+      if(art>7.5){ vec3 p=vL*1150.; float a=vns(p.xz+p.y*.7),b=vns(p.xy*1.1+p.z*.6),c=vns(p.yz*1.07+p.x*.3); float g=vns(vL.xz*190.+vL.y*170.); vN2=normalize(vN2+((vec3(a,b,c)-.5)*.26+(g-.5)*.05)*nah*nah); bc*=1.+((a+b-1.)*.10+(g-.5)*.07)*nah; }
       if(art<.5||art>4.5&&art<5.5){ float f=art>1.?420.:760.; vec3 p=vL*f; float a=vns(p.xz+p.y*.7),b=vns(p.xy*1.1+p.z*.6),c=vns(p.yz*1.07+p.x*.3); vN2=normalize(vN2+(vec3(a,b,c)-.5)*(art>1.?.55:.20)*nah); bc*=1.+(a+b-1.)*(art>1.?.30:.10)*nah; }
       if(art>5.5&&art<6.5){ float s=vns(vec2(vL.x*40.+vL.z*40.,vL.y*2600.)); bc*=.94+.12*s*nah; }
       if(art>.5&&art<1.5){ vec4 t=texture2D(uDr,vAuv); if(t.a<.35) discard; bc=t.rgb; eT=t.rgb*uNight*(.10+uKab*.2); } else if(art>3.5&&art<4.5){ vec3 k=texture2D(uCamT,vAuv).rgb; eT=min(k*1.15,vec3(3.))*uCamA; bc=vec3(.012); rgh=.16; }
@@ -48,17 +49,17 @@ export function kabStoff(druck, hi) {
     metal: ' metalnessFactor=vQ.z*.75;', normal: 'normal=normalize((viewMatrix*vec4(vN2,0.)).xyz);',
     licht: 'reflectedLight.indirectDiffuse*=vC.a*1.45;' + (hi ? ' reflectedLight.indirectSpecular*=vC.a*.35;' : ''),
     emi: `if(art>.5&&art<1.5||art>3.5&&art<4.5) totalEmissiveRadiance+=eT; if(art>2.5&&art<3.5){ float l=uLm[int(vQ.w+.5)]; totalEmissiveRadiance+=vC.rgb*(l*1.5*(uDisp*.7+.3)+uNight*.03); } totalEmissiveRadiance+=diffuseColor.rgb*uKab*(.30+.70*max(vWN.y,0.))*vec3(1.,.93,.80)*vC.a;`,
-    after: `{ vec3 vd=normalize(cameraPosition-vWP),n2=vN2; float fr=.04+.96*pow(1.-clamp(dot(vd,n2),0.,1.),5.); vec3 rr=reflect(-vd,n2); float gl=1.-smoothstep(.05,.6,kGl); if(vQ.z>.3||gl>.02||art>6.5){ vec3 sk=skyEnv(rr,.2+kGl); if(uEnvOn>.5) sk=textureLod(uEnv,vec3(-rr.x,rr.yz),art>6.5?0.:(uEnvMip-1.)*sqrt(kGl)).rgb; if(art>6.5) outgoingLight=sk*.85; else outgoingLight+=sk*(vQ.z>.3?bc*.55:vec3(fr*gl*.55))*vC.a; } }`,
+    after: `{ vec3 vd=normalize(cameraPosition-vWP),n2=vN2; float fr=.04+.96*pow(1.-clamp(dot(vd,n2),0.,1.),5.); vec3 rr=reflect(-vd,n2); float gl=1.-smoothstep(.05,.6,kGl); if(vQ.z>.3||gl>.02||art>6.5&&art<7.5){ vec3 sk=skyEnv(rr,.2+kGl); if(uEnvOn>.5) sk=textureLod(uEnv,vec3(-rr.x,rr.yz),art>6.5&&art<7.5?0.:(uEnvMip-1.)*sqrt(kGl)).rgb; if(art>6.5&&art<7.5) outgoingLight=sk*.85; else outgoingLight+=sk*(vQ.z>.3?bc*.55:vec3(fr*gl*.55))*vC.a; } }`,
   });
   const f = m.onBeforeCompile; m.onBeforeCompile = s => { f(s); Object.assign(s.uniforms, P); }; m.P = P; return m;
 }
 
 // Frontscheibe: schwarzer Siebdruckrand mit runden Ecken, Farbkeil oben, Regentropfen und die vom Wischer geputzte Fläche
 export function glasStoff(U) {
-  const P = { uMass: { value: new THREE.Vector4(2, 1.3, 0.09, 0.16) }, uNass: { value: 0 }, uFl: { value: 0 }, uWi: { value: new THREE.Vector4(0, -0.2, 1.1, 0) }, uWz: { value: new THREE.Vector4(0, 0, 1, 0) }, uSeit: { value: 0 } };
+  const P = { uMass: { value: new THREE.Vector4(2, 1.3, 0.09, 0.16) }, uNass: { value: 0 }, uFl: { value: 0 }, uWi: { value: new THREE.Vector4(0, -0.2, 1.1, 0) }, uWz: { value: new THREE.Vector4(0, 0, 1, 0) }, uWi2: { value: new THREE.Vector4(0, 0, 0, 0) }, uWo: { value: new THREE.Vector2(0, 1) }, uSeit: { value: 0 } };
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { ...U, ...P },
     vertexShader: 'attribute vec2 auv; varying vec2 v; varying vec3 vWP,vWN; void main(){ v=auv; vec4 w=modelMatrix*vec4(position,1.); vWP=w.xyz; vWN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }',
-    fragmentShader: `varying vec2 v; varying vec3 vWP,vWN; uniform vec4 uMass,uWi,uWz; uniform float uNass,uFl,uSeit; uniform float uTime,uNight,uCloud,uWolkF,uWolkAn,uCity; uniform vec3 uZen,uHor,uGndC,uSunDir,uSunCol; uniform sampler2D uWolk,uWolk2;
+    fragmentShader: `varying vec2 v; varying vec3 vWP,vWN; uniform vec4 uMass,uWi,uWz,uWi2; uniform vec2 uWo; uniform float uNass,uFl,uSeit; uniform float uTime,uNight,uCloud,uWolkF,uWolkAn,uCity; uniform vec3 uZen,uHor,uGndC,uSunDir,uSunCol; uniform sampler2D uWolk,uWolk2;
       float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
       void main(){ vec2 p=(v-.5)*uMass.xy, h=uMass.xy*.5-uMass.z; vec2 d=abs(p)-h+uMass.w; float sd=length(max(d,0.))+min(max(d.x,d.y),0.)-uMass.w, aa=fwidth(sd)+1e-5;
         vec3 c=vec3(0.); float a=0.; vec3 vd=normalize(cameraPosition-vWP),n=normalize(vWN); if(dot(n,vd)<0.) n=-n;
@@ -66,7 +67,7 @@ export function glasStoff(U) {
         float so=pow(max(dot(-vd,uSunDir),0.),24.); a=.02+.10*so*(1.-uNight); c=mix(uHor*.5,uSunCol*.6,so);
         float top=uSeit>.5?0.:smoothstep(uMass.y*.5-.30,uMass.y*.5-.02,p.y); a=max(a,top*.42); c=mix(c,vec3(.015,.045,.055),top*.9);
         if(uNass>.01){ // Tropfen in drei Größen; nach dem Wischen entstehen sie neu
-          vec2 w=p-uWi.xy; float r=length(w),phi=atan(w.x,w.y); float seit=99.; if(uSeit<.5&&uWi.w>.5&&r<uWi.z&&r>.16&&abs(phi)<uWz.z){ float k=(phi/uWz.z+1.)*.5; float t=uWz.x; float hin=k*uWz.y,ruck=(2.-k)*uWz.y; seit=t>=ruck?t-ruck:t>=hin?t-hin:t+uWz.w-ruck; }
+          float seit=99.; if(uSeit<.5&&uWi.w>.5) for(int j=0;j<2;j++){ vec4 W=j==0?uWi:uWi2; if(j==1&&uWi2.w<.5) break; vec2 w=p-W.xy; float r=length(w),phi=(atan(w.x,w.y)-uWo.x)*uWo.y; if(r<W.z&&r>W.z*.16&&abs(phi)<uWz.z){ float k=(phi/uWz.z+1.)*.5; float t=uWz.x; float hin=k*uWz.y,ruck=(2.-k)*uWz.y; seit=min(seit,t>=ruck?t-ruck:t>=hin?t-hin:t+uWz.w-ruck); } }
           for(int i=0;i<3;i++){ float g=i==0?26.:i==1?48.:90.; vec2 q=p*g; q.y+=uTime*(i==0?.10:.0)*g*.06; vec2 id=floor(q),f=fract(q)-.5; float z=h21(id+float(i)*17.3),z2=h21(id*1.7+5.1); float alt=fract(z2+uTime*.03*(1.+z)); float da=step(1.-uNass*(i==2?.75:.42),z)*smoothstep(0.,1.4+z*3.5,seit)*(uSeit>.5||uWi.w<.5?1.:1.); float rad=(.16+.26*z2)*sqrt(alt)*(1.-smoothstep(.93,1.,alt)); vec2 o=(vec2(z2,fract(z*91.7))-.5)*.4; vec2 e=f-o; e.x*=1.+.25*z; float l=length(e); float m=smoothstep(rad,rad*.72,l)*da; if(m>.01){ vec2 nn=e/max(rad,.01); vec3 rt=normalize(-vd+vec3(0.,1.,0.)*(-nn.y)*1.1+cross(vd,vec3(0.,1.,0.))*nn.x*1.1); float hh=clamp(rt.y*1.6+.45,0.,1.); vec3 li=mix(uGndC*.55,mix(uHor,uZen,.35),smoothstep(.25,.75,hh)); li*=.72+.5*smoothstep(.2,-.7,nn.y); float ran=smoothstep(.55,1.,l/max(rad,.01)); c=mix(c,li*(1.-ran*.55),m); a=max(a,m*(.42+.38*ran)); } }
           float film=uNass*.10*smoothstep(0.,2.5,seit); a=max(a,film); }
         float rand=smoothstep(-aa,aa,sd); rand=max(rand,smoothstep(-.03,0.,sd)*.55); c=mix(c,vec3(.006),rand); a=max(a,rand);

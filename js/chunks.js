@@ -55,11 +55,13 @@ export class Chunks {
     this.steigR = []; for (const h of w.halte || []) for (const g of [h]) this.steigR.push([h.r, h.s - h.h - 4, h.s + h.h + 4]);
     this.faces(put); if (ORT) wasserVorbereiten(this, put); const P = (t, x, z, o) => {
       if (t === 'post' || t === 'board' || t === 'sign') { const y = w.S(x, z) + (o.dy || 0); if (o.blau) for (let k = 0; k < 8 && w.andereBahn(x, z, y, null, 0.6); k++) { x += Math.sin(o.a) * 1.4; z -= Math.cos(o.a) * 1.4; } if (w.andereBahn(x, z, y, null, -0.1)) return; } // nichts auf der Fahrbahn; blaue Wegweiser rücken nach rechts
+      // Ampeln, Laternen, Schilder und Masten halten Abstand zum Straßenbahngleis: erst nach außen, dann vor die Haltlinie rücken
+      if (w.imGleis(x, z, 0.35)) { const f = t === 'lamp' ? [-Math.cos(o.a), -Math.sin(o.a)] : [Math.sin(o.a), -Math.cos(o.a)], v = t === 'lamp' ? [0, 0] : [Math.cos(o.a), Math.sin(o.a)]; let gut = 0; for (const zu of [0, 3, 6, 10]) { for (let k = 0; k <= 12 && !gut; k++) { const X = x + f[0] * k * 0.4 + v[0] * zu, Z = z + f[1] * k * 0.4 + v[1] * zu; if (!w.imGleis(X, Z, 0.4) && !w.roadAt(X, Z, undefined, 0.1) && !(w.imHaus && w.imHaus(X, Z))) { x = X; z = Z; gut = 1; } } if (gut) break; } if (!gut) return; }
       put(this.cProp, key(x, z), { t, x, z, ...o });
     };
     // Schutzplanke setzen; wo sie auf einer anderen Fahrbahn stünde (Ein- und Ausfahrten, Kreuzungen), bleibt sie weg
     const planke = (e, o) => {
-      const y0 = o.yA !== undefined ? o.yA : w.S(o.x0, o.z0) + o.d0, y1 = o.yB !== undefined ? o.yB : w.S(o.x1, o.z1) + o.d1, L = Math.hypot(o.x1 - o.x0, o.z1 - o.z0), n = Math.max(1, Math.ceil(L / 2.5)), T = []; let zu = 0; for (let i = 0; i <= n; i++) { const t = i / n; T.push(w.andereBahn(lerp(o.x0, o.x1, t), lerp(o.z0, o.z1, t), lerp(y0, y1, t), e, e.type === 'auto' && o.sd > 0 ? 0.8 : 0)); zu += T[i]; }
+      const y0 = o.yA !== undefined ? o.yA : w.S(o.x0, o.z0) + o.d0, y1 = o.yB !== undefined ? o.yB : w.S(o.x1, o.z1) + o.d1, L = Math.hypot(o.x1 - o.x0, o.z1 - o.z0), n = Math.max(1, Math.ceil(L / 2.5)), T = []; let zu = 0; for (let i = 0; i <= n; i++) { const t = i / n; T.push(w.andereBahn(lerp(o.x0, o.x1, t), lerp(o.z0, o.z1, t), lerp(y0, y1, t), e, e.type === 'auto' && o.sd > 0 ? 0.8 : 0) || w.imGleis(lerp(o.x0, o.x1, t), lerp(o.z0, o.z1, t), 0.15)); zu += T[i]; }
       const teil = (a, b) => { const q = { ...o, x0: lerp(o.x0, o.x1, a), z0: lerp(o.z0, o.z1, a), x1: lerp(o.x0, o.x1, b), z1: lerp(o.z0, o.z1, b) }; if (o.yA !== undefined) { q.yA = lerp(o.yA, o.yB, a); q.yB = lerp(o.yA, o.yB, b); } else { q.d0 = lerp(o.d0, o.d1, a); q.d1 = lerp(o.d0, o.d1, b); } P('rail', (q.x0 + q.x1) / 2, (q.z0 + q.z1) / 2, q); };
       if (!zu) return teil(0, 1); for (let i = 0; i < n; i++) if (!T[i] && !T[i + 1]) teil(i / n, (i + 1) / n);
     };
@@ -409,7 +411,7 @@ export class Chunks {
     for (const s of this.cSeg.get(c.k) || []) { const e = s.e, city = e.city && !e.br && (e.type === 'haupt' || e.type === 'stadt' && (e.zug || e.aussen)), al = e.type === 'land' && !e.serp && hash2(e.id, 77) < 0.5 || e.type === 'kreis' && hash2(e.id, 78) < 0.6; if (!(city && s.i % 2 === 0 || al && s.i % 2 === 0)) continue; const S0 = e.s[s.i]; if (S0 < e.ta + 14 || S0 > e.len - e.tb - 14) continue; w.at(e, S0 + 4, q); for (const sd of [1, -1]) { const o = e.T.hw + (city ? 1.5 : 3.6), X = q.x - q.dz * o * sd, Z = q.z + q.dx * o * sd; if (!city && (w.riverDist(X, Z) < 60 || q.dy > 0.1)) continue; if (city && hash2(X | 0, Z | 0) < 0.3) continue; if (city) c.trees.push(X, 7.1, Z, 0.52 + hash2(Z | 0, 3) * 0.16, 0, r()); else this.tryTree(c, X, Z, w.ground(X, Z) - 0.1, 0.75 + r() * 0.3, 0, r()); } }
     this.baumRaster(c);
   }
-  baumRaster(c) {
+  baumRaster(c) { if (!ORT && this.w.tramS && this.w.tramS.size) { const T = c.trees, N = []; for (let i = 0; i < T.length; i += 6) if (!this.w.imGleis(T[i], T[i + 2], T[i + 4] === 2 ? 0.7 : 0.9 + T[i + 3] * 1.6)) for (let k = 0; k < 6; k++) N.push(T[i + k]); if (N.length < T.length) c.trees = N; }
     const b = new Map(); for (let i = 0; i < c.trees.length; i += 6) { if (c.trees[i + 3] < 0.47 && c.trees[i + 4] === 2) continue; const k = Math.floor(c.trees[i + 2] / 32) * 4096 + Math.floor(c.trees[i] / 32); let a = b.get(k); if (!a) b.set(k, a = this.treeB.get(k) || []); a.push(c.trees[i], c.trees[i + 2], c.trees[i + 1], 0.2 + c.trees[i + 3] * 0.14); } c.tk = [...b.keys()]; for (const [k, a] of b) this.treeB.set(k, a);
   }
 }
