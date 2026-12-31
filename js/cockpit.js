@@ -96,7 +96,7 @@ export class Cockpit {
   stock(M, s, l = 0.150, sym) { const b = this.B; b.mit(M, () => { b.stoff(0x24282b, { r: 0.5, ao: 0.8 }); b.rohr([[0, -0.030, s * 0.03], [0.004, -0.026, s * l * 0.55], [0.012, -0.014, s * l]], 0.0072); b.rk(0.015, -0.011, s * (l + 0.016), 0.020, 0.015, 0.044, 0.007); if (sym) this.sinn(b, 0.015, -0.0032, s * (l + 0.016), sym, 0.013); b.stoff(0xaeb4b7, { k: 6, r: 0.3, m: 1 }); b.an(0.008, -0.019, s * l * 0.78, Math.PI / 2, 0, 0, () => b.dreh(0, -0.002, 0, [[0.0086, 0], [0.0086, 0.004]])); }); }
   // ---- Raumschale
   schale(B) {
-    const K = this.K, s = K.s, f = K.f, { X, W, Z, aus } = this, [ex, , ez] = K.auge, n = this.hi ? 16 : 8, rei = (a, b, k) => Array.from({ length: k + 1 }, (_, i) => a + (b - a) * i / k), kf = 0.955, yk = Math.max(s.y0, s.yb), lk = this.lkw, xB = ex - (lk ? 0.42 : 0.30), xh = this.xh = lk ? ex - (K.schlaf || 1.0) : ex - 1.25, boden = this.bd = K.auge[1] - (lk ? 1.32 : 0.98); void ez; void aus;
+    const K = this.K, s = K.s, f = K.f, { X, W, Z, aus } = this, [ex, , ez] = K.auge, n = this.hi ? 16 : 8, rei = (a, b, k) => Array.from({ length: k + 1 }, (_, i) => a + (b - a) * i / k), kf = 0.955, yk = Math.max(s.y0, s.yb), lk = this.lkw, xB = ex - (lk ? 0.42 : 0.30), xh = this.xh = lk ? ex - (K.schlaf || 1.0) : ex - 1.25, boden = this.bd = Math.max(K.auge[1] - (lk ? 1.32 : 0.98), 0.20); // Boden immer über der Fahrbahn
     const vf = y => X(Math.max(y, s.y0), 1) - (K.saeule || (lk ? 0.11 : 0.12)); this.vf = vf; const oben = s.yt;
     for (const e of [1, -1]) {
       // A-Säule mit Verkleidung, Blende am Spiegeldreieck
@@ -121,7 +121,7 @@ export class Cockpit {
     // Dachhimmel und Scheibenrahmen oben
     const zt = y => Z(oben) - 0.10; B.stoff(f.himmel, { k: 0, r: 0.92, ao: 0.62 }); { const R = [0, 0.05, 0.12, 0.28, 0.55, 1]; this.git(B, R.map((t, i) => rei(-1, 1, n).map(k => { const xv = X(s.y1, k * 0.97) - 0.012, x = lerp(xv, xh, t), z = k * lerp(W(s.y1) * 0.985, zt(), Math.min(1, t * 6)), y = lerp(s.y1 - 0.012, s.dach + 0.02 * (1 - k * k), Math.min(1, [0, 0.35, 0.7, 0.95, 1, 1][i])); return [x, y, z]; })), true); }
     // Boden, Rückwand
-    B.stoff(0x232628, { k: 8, r: 0.95, ao: 0.3 }); B.q([xh - 0.3, boden, Z(0) + 0.08], [X(s.y0, 0), boden, Z(0) + 0.08], [X(s.y0, 0), boden, -Z(0) - 0.08], [xh - 0.3, boden, -Z(0) - 0.08]);
+    this.wanne(B, xh - 0.32, boden, rei);
     if (lk || K.wand) { B.stoff(f.himmel, { k: 0, r: 0.9, ao: 0.5 }); B.q([xh, boden, Z(0)], [xh, boden, -Z(0)], [xh, s.dach + 0.03, -Z(oben)], [xh, s.dach + 0.03, Z(oben)]); if (K.wand) { B.stoff(0x14181b, { r: 0.12, ao: 0.5 }); B.rk(xh + 0.01, s.yb + 0.25, 0, 0.02, 0.32, 0.55, 0.01); } }
     else { const y1 = oben - 0.02, y0 = s.yb + 0.03; B.stoff(f.tuer, { k: 0, r: 0.88, ao: 0.5 }); B.q([xh, boden, Z(0)], [xh, boden, -Z(0)], [xh, y0, -Z(y0)], [xh, y0, Z(y0)]); B.q([xh - 0.25, y0, Z(y0)], [xh, y0, Z(y0)], [xh, y0, -Z(y0)], [xh - 0.25, y0, -Z(y0)]); B.stoff(f.himmel, { k: 0, r: 0.9, ao: 0.5 }); B.q([xh, y1, Z(y1)], [xh, y1, -Z(y1)], [xh, s.dach + 0.03, -Z(oben)], [xh, s.dach + 0.03, Z(oben)]); // Rückbank
       for (const z of [-0.36, 0.36]) this.sitz(B, xh + 0.52, boden + 0.36, z * (Z(0) / 0.72), 0.94, 1); }
@@ -131,9 +131,21 @@ export class Cockpit {
     if (!lk) for (const e of K.mitte ? [0] : [1, -1]) { const zv = e * Math.abs(ez), xv = X(s.y1, zv / W(s.y1)) - 0.10; B.stoff(f.himmel, { k: 0, r: 0.85, ao: 0.78 }); B.an(xv, s.y1 + 0.012, zv, 0, 0, -0.18, () => { B.rk(0, 0, 0, 0.145, 0.016, 0.38, 0.007); B.stoff(0x9a9d9c, { r: 0.6, ao: 0.8 }); B.rk(-0.02, -0.0085, 0.07, 0.06, 0.002, 0.11, 0.0008, 1); }); }
     { const xl = X(s.y1, 0) - (lk ? 0.55 : 0.24), y = s.dach + 0.012; B.stoff(f.himmel, { r: 0.6, ao: 0.8 }); B.rk(xl, y, 0, 0.14, 0.03, 0.20, 0.010); B.stoff(0xfff0d6, { k: 3, i: LC.kab, r: 0.5 }); for (const z of [-0.055, 0.055]) B.rk(xl, y - 0.0155, z, 0.045, 0.003, 0.05, 0.001, 1); B.stoff(0x2a2e31, { r: 0.5 }); for (const z of [-0.012, 0.012]) B.rk(xl, y - 0.0155, z, 0.02, 0.005, 0.016, 0.0015, 1); }
   }
+  // Geschlossene Wanne unter dem Innenraum: Teppich, Seiten, Fußraum, Spritzwand. Nichts von Straße oder Rädern scheint durch
+  wanne(B, x0, y0, rei) {
+    const K = this.K, s = K.s, f = K.f, { X, Z } = this, [ex, , ez] = K.auge, zw = Z(s.yb) + 0.032, offen = K.linie ? ez + 0.80 : zw, xF = ex + (this.lkw ? 0.78 : K.mitte ? 0.58 : 0.66), zs = rei(-zw, zw, 14), xv = z => X(s.y0, clamp(z / s.w0, -1, 1)) - 0.012, yo = Math.min(s.y0, s.yb) - 0.02, xT = xF + 0.13, xw = this.xw = xT + 0.24, dT = 0.34, tep = new THREE.Color(f.unten).lerp(new THREE.Color(0x24272a), 0.62).getHex();
+    this.zw = zw; void xw; B.stoff(tep, { k: 8, r: 0.96, ao: 0.62 }); this.git(B, rei(0, 1, 6).map(t => zs.map(z => [lerp(x0, Math.max(xv(z), xT + 0.23), t), y0, z])));
+    for (const e of [1, -1]) this.git(B, [y0 - 0.01, lerp(y0, yo, 0.5), yo].map(y => rei(0, 1, 8).map(t => [lerp(x0, Math.max(xv(zw), xT + 0.23), t), y, e * zw])));
+    this.git(B, [y0 - 0.01, yo].map(y => zs.map(z => [Math.max(xv(z), xT + 0.23), y, z]))); this.git(B, [y0 - 0.01, yo].map(y => [-zw, 0, zw].map(z => [x0, y, z])));
+    const zq = rei(-zw, offen, 10), hF = Math.max(y0 + dT + 0.02, yo - 0.12); B.stoff(tep, { k: 8, r: 0.96, ao: 0.55 }); this.git(B, [[xT, y0 - 0.004], [xT + 0.04, y0 + 0.02], [xT + 0.20, y0 + dT], [xT + 0.215, hF]].map(([x, y]) => zq.map(z => [x, y, z]))); if (offen < zw) this.git(B, [y0 - 0.01, hF].map(y => [xT, xT + 0.215, Math.max(xv(offen), xT + 0.23)].map(x => [x, y, offen])));
+    const matte = (z, b) => { const l = xT - 0.03 - (ex + 0.16), xm = ex + 0.16 + l / 2; B.stoff(0x17191b, { k: 0, r: 0.9, ao: 0.7 }); B.rk(xm, y0 + 0.006, z, l, 0.012, b, 0.005); B.stoff(0x2b2f32, { k: 0, r: 0.85, ao: 0.8 }); const n = this.hi ? 9 : 5; for (let i = 0; i < n; i++) B.rk(xm + (i / (n - 1) - 0.5) * (l - 0.09), y0 + 0.013, z, 0.012, 0.005, b - 0.07, 0.002, 1); };
+    matte(ez, 0.36); if (!K.mitte && !K.linie) matte(-ez, 0.36);
+    B.stoff(0x2a2e31, { k: 6, r: 0.6, ao: 0.7 }); B.mit(this.fr(xT + 0.08, y0 + 0.13, ez - 0.17, 0.75), () => B.rk(0, 0, 0, 0.24, 0.014, 0.07, 0.005)); // Fußstütze
+  }
   sitz(B, x, y, z, k = 1, bank = 0, eigen = 0) { // Polster mit Seitenwangen, Nähten und Kopfstütze
     const f = this.K.f, w = 0.25 * k, n = this.hi ? 12 : 6, rei = (a, b, m) => Array.from({ length: m + 1 }, (_, i) => a + (b - a) * i / m), wulst = u => 0.055 * smooth(0.55, 0.92, Math.abs(u)) - 0.03 * smooth(0.93, 1.0, Math.abs(u)); B.stoff(f.sitz, { k: 8, r: 0.85, ao: 0.62 });
-    if (!eigen) this.git(B, rei(0, 1, 8).map(t => rei(-1, 1, n).map(u => [x + lerp(0.30, -0.24, t) * k, y + 0.02 + wulst(u) * 0.8 + 0.035 * Math.sin(t * 2.2) - 0.10 * smooth(0.12, 0, t), z + u * w])), false);
+    this.git(B, rei(0, 1, 8).map(t => rei(-1, 1, n).map(u => [x + lerp(0.30, -0.24, t) * k, y + 0.02 + wulst(u) * 0.8 + 0.035 * Math.sin(t * 2.2) - 0.10 * smooth(0.12, 0, t), z + u * w])), false);
+    if (this.bd && y - this.bd > 0.12) { B.stoff(0x2a2d30, { k: 8, r: 0.8, ao: 0.5 }); B.rk(x + 0.02 * k, (y - 0.03 + this.bd) / 2, z, 0.46 * k, y - this.bd - 0.03, w * 1.7, 0.03); } // Sitzkasten
     if (!eigen) this.git(B, rei(0, 1, 10).map(t => rei(-1, 1, n).map(u => [x + (-0.20 - 0.19 * t + wulst(u) * 1.1 * (1 - 0.6 * t) + 0.02 * Math.sin(t * 5)) * k, y + (0.05 + 0.60 * t) * k, z + u * w * (1 - 0.18 * smooth(0.55, 1, t))])), false); if (!eigen) { B.stoff(f.sitz, { k: 8, r: 0.85, ao: 0.6 }); B.rk(x - 0.44 * k, y + 0.36 * k, z, 0.075, 0.60 * k, w * 1.72, 0.03); }
     B.stoff(f.naht, { r: 0.7, ao: 0.7 }); if (this.hi && !eigen) for (const e of [1, -1]) B.rohr(rei(0.04, 0.96, 6).map(t => [x + (-0.198 - 0.19 * t + 0.02 * Math.sin(t * 5) + 0.004) * k, y + (0.05 + 0.60 * t) * k, z + e * w * 0.60 * (1 - 0.18 * smooth(0.55, 1, t))]), 0.0016, 5, 2);
     if (!eigen) { B.stoff(0x9aa0a3, { k: 6, r: 0.3, m: 1, ao: 0.7 }); for (const e of [1, -1]) B.rohr([[x - 0.42 * k, y + 0.62 * k, z + e * 0.055], [x - 0.43 * k, y + 0.74 * k, z + e * 0.055]], 0.006); B.stoff(f.sitz, { k: 8, r: 0.85, ao: 0.65 }); B.rk(x - 0.425 * k, y + 0.79 * k, z, 0.085, 0.155, 0.235, 0.036, this.hi ? 4 : 2); } void bank;
@@ -311,4 +323,5 @@ export class Cockpit {
 }
 const EINS = new V3(1, 1, 1), HV = new M4(), E0 = new THREE.Euler();
 // Fahrzeugmodell hinter der Frontscheibe ausblenden (K: Cockpit oder null); Haube und Kotflügel bleiben stehen
-export function schneiden(model, K) { for (const m of model.mat || []) if (m.P && m.P.uIn) { const a = m.P.uIn.value, b = m.P.uIn2.value; if (!K) a.w = 0; else if (K.offen) { const w = K.K.weg; a.set(w[0], w[1], w[2], 2); b.set(w[3], w[4], w[5], w[6]); } else { const s = K.K.s; a.set(s.y0, s.y1, s.w0, 1); b.set(s.m0, s.r0, s.m1, s.r1); } } for (const m of model.glas || []) m.visible = !K || K.offen; }
+export function schneiden(model, K) { for (const m of model.mat || []) if (m.P && m.P.uIn) { const a = m.P.uIn.value, b = m.P.uIn2.value; if (!K) a.w = 0; else if (K.offen) { const w = K.K.weg; a.set(w[0], w[1], w[2], K.K.heli ? 3 : 2); b.set(w[3], w[4], w[5], w[6]); } else { const s = K.K.s; a.set(s.y0, s.y1, s.w0, 1); b.set(s.m0, s.r0, s.m1, s.r1); m.P.uIn3.value.set(K.xw, K.zw); } } for (const m of model.glas || []) m.visible = !K || K.offen;
+  if (model.wheels && model.units[0]) for (const w of model.wheels) if (w.p.parent === model.units[0].grp) w.p.visible = !K || K.offen || w.p.position.x + model.units[0].cg[0] < K.xh - 0.9; } // Räder unter der Kabine
