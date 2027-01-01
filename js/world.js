@@ -5,6 +5,7 @@ import { S as M } from './vehicles.js';
 import { bauStadt, bauDorf, flaechenBau, umriss, viertel, PARKS, KAI, MAUER } from './stadt.js';
 import { platzHaeuser, plaetzeBau, platzAn, saumHoehe, platzHoehe, kahl, steinAbstand } from './plaetze.js';
 import { spline } from './kurve.js';
+import { vorplatz } from './tunnel.js';
 import { strandHoehe, skiHoehe, skiWald, tunnelBau, tunnelBerg, steg, sandAn, schneeAn, piste, STRAND, INSEL, imStrand, PROMENADE } from './gebiete.js';
 import { gleisBau, strassenbahn, uebergaenge, bueHoehe, PLATZ, achse, breit, TG } from './gleise.js';
 export const WELT = (() => { try { const q = new URLSearchParams(globalThis.location.search).get('welt'); if (q) return q; return JSON.parse(localStorage.getItem('freie-fahrt') || '{}').welt || 'falkenstadt'; } catch (e) { return globalThis.WELT0 || 'falkenstadt'; } })();
@@ -389,14 +390,14 @@ export class World {
   }
   // Fahrbahnoberfläche unter Punkt (x, z), höchstens in Höhe y
   surface(x, z, y, o) {
-    o.soft = 1; o.tu = 0; if (!ORT && z > 3780 && x > 690 - 30 && x < 1500) { const h = steg(this, x, z); if (h !== null && h <= y - 0.75) { const g = this.ground(x, z); if (h > g) { const a = steg(this, x, z - 0.5) ?? h, b = steg(this, x, z + 0.5) ?? h, k = b - a, l = 1 / Math.sqrt(1 + k * k); o.h = h; o.nx = 0; o.ny = l; o.nz = -k * l; o.mat = M.pave; return o; } } } if (!ORT && z > 3800.6 && z < STRAND.pz - 0.4 && x > 640 && x < 1524) { o.h = this.S(x, z, o) + 0.06; o.mat = M.pave; return o; } if (this.band && this.band.flaeche(x, z, y, o)) return o; const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); let best = -1e9, mat = -1, ed = 0, bg = null, bs = 0, dk = null;
+    o.soft = 1; o.tu = 0; if (!ORT && z > 3780 && x > 690 - 30 && x < 1500) { const h = steg(this, x, z); if (h !== null && h <= y - 0.75) { const g = this.ground(x, z); if (h > g) { const a = steg(this, x, z - 0.5) ?? h, b = steg(this, x, z + 0.5) ?? h, k = b - a, l = 1 / Math.sqrt(1 + k * k); o.h = h; o.nx = 0; o.ny = l; o.nz = -k * l; o.mat = M.pave; return o; } } } if (!ORT && z > 3800.6 && z < STRAND.pz - 0.4 && x > 640 && x < 1524) { o.h = this.S(x, z, o) + 0.06; o.mat = M.pave; return o; } if (this.band && this.band.flaeche(x, z, y, o)) return o; const c = this.cells.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); let best = -1e9, mat = -1, ed = 0, bg = null, bs = 0, dk = null, ex = null, exD = 99, exH = 0;
     if (c) {
       const s = this.S(x, z);
       for (const g of c.s) {
         const px = x - g.ax, pz = z - g.az; const tr = (px * g.dx + pz * g.dz) / g.L2; if (tr < -0.35 || tr > 1.35) continue; const t = clamp(tr, 0, 1);
         const d = Math.hypot(px - g.dx * t, pz - g.dz * t), T = g.e.T, over = d - T.hw; let h, m, dy = 0, sl = 0; if (g.tun || g.tu && y > g.k0 + (g.k1 - g.k0) * t + 7) continue; // im Tunnel zählt die Röhre, auf dem Berg das Gelände
         const wk = T.gl === undefined ? T.walk : -px * g.dz + pz * g.dx > 0 ? T.gr : T.gl;
-        if (g.k0 !== undefined) { if (over > (wk || 0) + 0.7) continue; h = g.k0 + (g.k1 - g.k0) * tr + (over > 0 ? 0.1 : 0); if (h <= y && (h > best && !(over > 0 && dk && ed <= 0 && h < best + 0.25) || over <= 0 && ed > 0 && h > best - 0.25)) { best = h; mat = over > 0 ? M.pave : T.mat; ed = over; bg = null; dk = g; } continue; }
+        if (g.k0 !== undefined) { if (over > (wk || 0) + 0.7) { if (g.tu !== 1 || d > 9 || (d > 6.9 || tr < -0.12 || tr > 1.12) && this.ground(x, z) < g.k0 + 7) continue; if (d < exD) { exD = d; ex = g; exH = g.k0 + (g.k1 - g.k0) * tr + 0.1; } continue; /* hinter der Tunnelwand gilt der Boden der Röhre, nicht der Berg darüber */ } h = g.k0 + (g.k1 - g.k0) * tr + (over > 0 ? 0.1 : 0); if (h <= y && (h > best && !(over > 0 && dk && ed <= 0 && h < best + 0.25) || over <= 0 && ed > 0 && h > best - 0.25)) { best = h; mat = over > 0 ? M.pave : T.mat; ed = over; bg = null; dk = g; } continue; }
         if (0) { /* */ } if (g.m0 || g.m1 || g.y0 || g.y1) { const t2 = t * t, t3 = t2 * t; dy = (2 * t3 - 3 * t2 + 1) * g.y0 + (t3 - 2 * t2 + t) * g.m0 + (3 * t2 - 2 * t3) * g.y1 + (t3 - t2) * g.m1; sl = (6 * t2 - 6 * t) * (g.y0 - g.y1) + (3 * t2 - 4 * t + 1) * g.m0 + (3 * t2 - 2 * t) * g.m1; dy += (tr - t) * sl; }
         if (over <= 0) { h = s + dy; m = T.mat; if (T.mat === M.dirt && Math.abs(d - 0.8) > 0.45) m = M.grass; }
         else if (wk && dy < 0.05 && over < wk + 0.5) { h = s + (over < wk ? 0.10 : 0.10 - (over - wk) * 0.4); m = M.pave; }
@@ -404,6 +405,7 @@ export class World {
         else if (over < 1.5 && !g.e.city) { h = s + dy - 0.32 * over / 1.5; m = M.gravel; } else continue;
         if (h <= y && (h > best && !(over > 0 && mat >= 0 && ed <= 0 && h < best + 0.25) || over <= 0 && ed > 0 && h > best - 0.25)) { best = h; mat = m; ed = over; bg = sl ? g : null; bs = sl; dk = null; }
       }
+      if (ex && !dk && exH <= y) { dk = ex; best = exH; mat = M.pave; ed = 1; }
       if (dk) { const l0 = Math.sqrt(dk.L2), k = (dk.k1 - dk.k0) / l0, l = 1 / Math.sqrt(1 + k * k); o.nx = -k * dk.dx / l0 * l; o.ny = l; o.nz = -k * dk.dz / l0 * l; if (best > s - 0.5 || dk.tu) { o.tu = dk.tu; o.h = best; o.mat = mat; return o; } mat = -1; best = -1e9; ed = 0; }
       if (mat < 0 || ed > 0) for (const n of c.j) if (Math.hypot(x - n.x, z - n.z) < n.R && this.inPoly(n.poly, x, z)) { if (s <= y && s >= best - 0.2) { best = s; mat = n.mat; ed = -1; } }
       if (!ORT && (mat < 0 || ed > 0)) for (const n of c.j) if (Math.hypot(x - n.x, z - n.z) < n.R + 1.8) { // Böschung um die Ecken der Kreuzung
@@ -417,7 +419,8 @@ export class World {
     if (!ORT && this.inCity(x, z) && y > 5.5) { // Gehweg und Hof, Bordstein 12 cm mit kurzer Schräge
       o.h = this.S(x, z, o) + 0.12; o.mat = M.pave; return o;
     }
-    const h = this.ground(x, z, o);
+    let h = this.ground(x, z, o);
+    if (!ORT && z < -1500 && this.zufahrt) { const v = vorplatz(this, x, z); if (v !== null && (v > h || this.vorT > -9)) { h = v; const e = 0.4, gx = ((vorplatz(this, x + e, z) ?? v) - (vorplatz(this, x - e, z) ?? v)) / (2 * e), gz = ((vorplatz(this, x, z + e) ?? v) - (vorplatz(this, x, z - e) ?? v)) / (2 * e), l = 1 / Math.sqrt(1 + gx * gx + gz * gz); o.nx = -gx * l; o.ny = l; o.nz = -gz * l; } }
     { const q = this.saum(x, z); if (q !== null && s0(this, x, z) + q > Math.max(h, mat >= 0 ? best : -1e9) && h > this.waterLevel) { best = s0(this, x, z) + q; mat = M.gravel; } }
     if (mat >= 0 && best > h) { this.S(x, z, o); o.h = best; o.mat = mat; return o; }
     o.h = h; o.mat = h < this.waterLevel - 0.15 ? M.water : o.ny < 0.80 ? M.rock : M.grass; if (ORT && this.cls(x, z) === 4) o.mat = M.asphalt; else if (ORT && this.nass && this.nass(x, z)) o.mat = M.water; else if (this.pZell && kahl(this, x, z) > 0.4) o.mat = o.ny < 0.8 ? M.rock : M.gravel; else if (!ORT && z > 3700 && h > -0.15 && sandAn(x, z, h)) o.mat = M.sand; else if (!ORT && z < -2700 && schneeAn(x, z, h) > 0.5 && o.ny > 0.66) o.mat = M.schnee; else if (this.isField(x, z)) o.mat = !ORT && h < 0 ? o.mat : M.dirt; return o;

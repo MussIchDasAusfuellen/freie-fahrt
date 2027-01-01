@@ -218,7 +218,7 @@ export class Vehicle {
         const un = R[1] * O1.nx + R[4] * O1.ny + R[7] * O1.nz; // oben · Normale
         // Rad als eigene Masse zwischen Reifenfeder (unten) und Aufbaufeder (oben), beides entlang der Hochachse des Aufbaus
         const ct = un > 0.25 ? (h - Y) * O1.ny / un + w.r0 - w.a.r : 0, vb = (v[0] + om[1] * rz - om[2] * ry) * R[1] + (v[1] + om[2] * rx - om[0] * rz) * R[4] + (v[2] + om[0] * ry - om[1] * rx) * R[7];
-        const pen = ct - w.c, vn = w.hv, vg = -(v[0] * O1.nx + v[2] * O1.nz) / Math.max(O1.ny, 0.3); let Ft = 0; if (pen > 0) { const auf = pen > w.r * 0.22 ? (pen - w.r * 0.22) * w.kt * 5 : 0; Ft = Math.max(0, w.kt * pen + auf - w.ct * (vn - vg * un)); }
+        const pen = Math.min(ct - w.c, w.r * 0.55), vn = w.hv, vg = -(v[0] * O1.nx + v[2] * O1.nz) / Math.max(O1.ny, 0.3); let Ft = 0; if (pen > 0) { const auf = pen > w.r * 0.22 ? (pen - w.r * 0.22) * w.kt * 5 : 0; Ft = Math.max(0, w.kt * pen + auf - w.ct * (vn - vg * un)); }
         const cd0 = w.hv - vb, tr = w.a.travel + w.cs0 * 0.45, zug = cd0 < 0, kn = zug ? 0.18 : 0.22, cdm = (zug ? w.cr : w.cb) * (Math.abs(cd0) < kn ? 1.25 : (1.25 * kn + 0.62 * (Math.abs(cd0) - kn)) / Math.abs(cd0)) * (1 - w.dmg * 0.6); // Dämpfer: straff bei langsamer, nachgiebig bei schneller Bewegung
         let Fk = w.k * w.c, kst = w.k; const weich = tr * 0.72; if (w.c > weich) { const q = (w.c - weich) / (tr - weich); Fk += w.k * (w.c - weich) * q * 1.6; } if (w.c > tr) { Fk += (w.c - tr) * w.k * 34; kst += w.k * 34; } // Zusatzfeder, dann Anschlag
         const al = dt * (cdm + kst * dt) / w.mr, hv = (w.hv + dt / w.mr * (Ft * Math.max(un, 0) - Fk - w.mr * G * R[4]) + al * vb) / (1 + al);
@@ -478,8 +478,8 @@ export class Vehicle {
       if (R[4] > 0.3) {
         if (this.colT & 1 || this.speed > 20) wo.colliders(cx, cz, hl + 2.5, c => {
           if (c.dead || c.y1 + (c.rail && s[3] > 0.6 ? s[3] : 0) < y0 + 0.05 || c.y0 > y1) return; // Auflieger: Räder und Unterfahrschutz reichen bis zur Planke hinab
-          const h = c.r !== undefined ? circle(A, c) : c.rail ? rail(A, c, b.ps && this.colT - b.pt < 140 ? b.ps : null) : boxbox(A, c);
-          if (h) { if (c.rail) { b.ps = [h.nx, h.nz]; b.pt = this.colT; } this.hit(b, h, c, dt); }
+          const h = c.r !== undefined ? circle(A, c) : c.rail ? rail(A, c, c.n || (b.ps && this.colT - b.pt < 140 && Math.abs((c.x - b.pc.x) * b.ps[0] + (c.z - b.pc.z) * b.ps[1]) < 1.5 ? b.ps : null)) : boxbox(A, c);
+          if (h) { if (c.rail) { b.ps = [h.nx, h.nz]; b.pc = c; b.pt = this.colT; } this.hit(b, h, c, dt); }
         });
         for (const m of wo.movers || []) {
           if (Math.abs(m.x - cx) + Math.abs(m.z - cz) > hl + m.hx + 6 || Math.abs(m.y - y0) > 5) continue;
@@ -492,7 +492,7 @@ export class Vehicle {
         for (let i = 0; i < 12; i++) {
           const xx = (i % 3 === 0 ? s[0] - 0.05 : i % 3 === 1 ? s[1] + 0.05 : (s[0] + s[1]) / 2) - b.cg[0], zz = (i % 6 < 3 ? -1 : 1) * s[2] * (i < 6 ? 0.92 : 0.8), yy = (i < 6 ? s[3] + (i % 3 === 0 ? 0.04 : 0) : s[4]) - b.cg[1];
           const r = b.vec(T3, xx, yy, zz), X = b.p[0] + r[0], Y = b.p[1] + r[1], Z = b.p[2] + r[2];
-          wo.surface(X, Z, Y + 2, O1); const d = O1.h - Y; if (d <= 0) continue;
+          wo.surface(X, Z, Y + 2, O1); const d = O1.h - Y; if (d <= 0 || d > 2.2) continue; // höher liegt nur der Berg über einem Tunnel
           b.grd = true; this.contact(b, r[0], r[1], r[2], O1.nx, O1.ny, O1.nz, d, null, 0.05, 0.45, dt, 'ground');
         }
       }
@@ -568,7 +568,8 @@ function circle(A, c) {
 // Schutzplanke: Normale immer quer zur Planke, damit man an Stößen nicht hängen bleibt. seite: Richtung, in die sie eben noch geschoben hat;
 // so drückt sie auch dann zurück, wenn die Wagenmitte bei hartem Aufprall schon darüber ist
 function rail(A, c, seite) {
-  const nx = -c.fz, nz = c.fx, dx = A.x - c.x, dz = A.z - c.z, lz = dx * nx + dz * nz, k = seite ? seite[0] * nx + seite[1] * nz : 0, s = Math.abs(k) > 0.8 ? Math.sign(k) : lz < 0 ? -1 : 1, tief = Math.abs(k) > 0.8 ? 2.6 : 1.6; let best = null, m = 0;
+  // seite: bekannte Innenseite (c.n) oder Seite der letzten Berührung mit derselben Planke
+  const nx = -c.fz, nz = c.fx, dx = A.x - c.x, dz = A.z - c.z, lz = dx * nx + dz * nz, k = seite ? seite[0] * nx + seite[1] * nz : 0, s = Math.abs(k) > 0.8 ? Math.sign(k) : lz < 0 ? -1 : 1, tief = c.n ? 4 : Math.abs(k) > 0.8 ? 2.6 : 1.6; if (c.n && lz * s < -c.tol) return null; /* Wand einer Nachbarröhre */ let best = null, m = 0;
   for (let i = 0; i < 4; i++) { const a = i & 1 ? 1 : -1, b = i & 2 ? 1 : -1, x = A.x + a * A.hx * A.fx - b * A.hz * A.fz, z = A.z + a * A.hx * A.fz + b * A.hz * A.fx, u = (x - c.x) * c.fx + (z - c.z) * c.fz, v = ((x - c.x) * nx + (z - c.z) * nz) * s, d = c.hz - v; if (Math.abs(u) <= c.hx && d > m && d < tief) { m = d; best = [x, z]; } }
   return best && { x: best[0], z: best[1], nx: nx * s, nz: nz * s, d: m };
 }
