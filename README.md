@@ -168,7 +168,8 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/schwaikheim.js`, `js/ortshaus.js`, `js/ortbau.js` | Welt aus Geodaten, Häuser aus dem 3D-Gebäudemodell, Bäche, Sportplätze, Tunnel, Leitungen |
 | `js/chunks.js`, `js/buildings.js` | Aufbau der Kartenstücke und Häuser |
 | `js/pflanzen.js` | Bäume, Fernbilder, Gras |
-| `js/leben.js` | Fußgänger |
+| `js/leben.js` | Fußgänger: Wege, Gespräche, Überqueren, Reaktionen auf den Spieler, Sprechblasen |
+| `js/menschen.js` | Menschenmodell mit 15 Knochen, Gesicht, Kleidung; Gang, Gesten, Sitzen, Liegen |
 | `js/plaetze.js`, `js/platzbau.js` | Gewerbehöfe, Baustellen, Kliniken, Landeplätze, Steinbruch, Crossstrecke |
 | `js/auftrag.js`, `js/bagger.js`, `js/rennen.js` | Aufträge, Portalbagger, Rennen |
 | `js/navi.js`, `js/wegpfeil.js`, `js/karte.js`, `js/spieler.js`, `js/abgleich.js`, `js/garage.js` | Navigation, Pfeile auf der Straße, Karte, Profile und ihr Abgleich zwischen Geräten, Fahrzeugmenü |

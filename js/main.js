@@ -27,6 +27,7 @@ import { Bild } from './bild.js';
 import { Wolken } from './wolken.js';
 import { Luftbild } from './luftbild.js';
 import { Leben } from './leben.js';
+import { kam } from './menschen.js';
 import { Zuege } from './zuege.js';
 import { Zugfahrt, AUFTRAEGE, ARTEN } from './zugfahrt.js';
 import { Sky, WEATHER } from './sky.js';
@@ -39,7 +40,7 @@ import { Traffic, Rules } from './traffic.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Hud, buildMenu, sterne } from './hud.js';
-export const VERSION = '7.15';
+export const VERSION = '7.16';
 const $ = i => document.getElementById(i), coarse = matchMedia('(pointer:coarse)').matches, P = new URLSearchParams(location.search);
 
 const QUAL = {
@@ -244,7 +245,7 @@ function frame(dt) {
   acc += dt; let n = 0; while (acc >= H && n < 26) { veh.step(H); acc -= H; n++; } if (n === 26) acc = 0; const b = veh.units[0]; let bad = false; for (const u of veh.units) for (let i = 0; i < 3; i++) if (!isFinite(u.p[i]) || !isFinite(u.v[i])) bad = true; if (bad) { makeCar(); travel({ x: S.sx || 560, z: S.sz || 0 }); } else { S.sx = b.p[0]; S.sz = b.p[2]; }
   model.sync(veh, acc); if (model.lose) model.lose.update(dt);
   for (const e of veh.events) { if (e.t === 'crash') { sound.crash(e.dv, e.kind); cp.sh = Math.min(1.6, cp.sh + e.dv * 0.09); input.rumble(clamp(e.dv / 9, 0.25, 1), 0.7, 90 + e.dv * 22); if (e.dv > 3.2 && e.kind !== 'ground') { const f = veh.spec.units[0].box[0]; fx.debris(b.p[0] + b.R[0] * f * 0.8, b.p[1] - 0.2, b.p[2] + b.R[6] * f * 0.8, b.v[0], b.v[2], Math.min(14, 2 + e.dv)); } } else if (e.t === 'dent') model.dent(e); else if (e.t === 'shift' && veh.spec.gear.type === 'clutch') sound.burst(700, 1.5, 0.05, 0.10); } veh.events.length = 0;
-  { const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; traffic.blick = Math.abs(e[9]) > 0.75 ? null : [-e[8] / l, -e[10] / l]; } traffic.update(dt, veh, chunks, sky, fx, cam.position); if (S.rennen) for (const g of ren.geg) traffic.near.push(g); if (S.zug) { if (zf.wart) { S.wartT += dt; const fertig = chunks.offen() < 3 || S.wartT > 9 || P.has('test'); $('zugLad').hidden = fertig; if (fertig) zf.wart = 0; } zf.eingabe(dt, input, go && !zf.wart && !zf.fertig); } zuege.update(dt, veh, sky, fx, cam.position, traffic, started ? sound : null); leben.update(dt, veh, sky); if (go && ren) ren.update(dt); if (auf && started) auf.update(dt, go); if (S.blau) blaulicht(dt); if (go && !S.zug && !veh.heli) { rules.update(dt, veh); if (rules.on) zuege.regel(veh, rules); } if (!S.zug) wheelFx(dt); if (S.zug) zf.bild(dt, sky, cam, S.light); else if (auf && auf.bagAn) auf.bagger.kamera(cam, dt, input); else camera(dt); if (S.frei) { cam.position.set(...S.frei[0]); cam.up.set(0, 1, 0); cam.lookAt(...S.frei[1]); cam.updateMatrixWorld(); }
+  { const e = cam.matrixWorld.elements, l = Math.hypot(e[8], e[10]) || 1; traffic.blick = Math.abs(e[9]) > 0.75 ? null : [-e[8] / l, -e[10] / l]; } traffic.update(dt, veh, chunks, sky, fx, cam.position); if (S.rennen) for (const g of ren.geg) traffic.near.push(g); if (S.zug) { if (zf.wart) { S.wartT += dt; const fertig = chunks.offen() < 3 || S.wartT > 9 || P.has('test'); $('zugLad').hidden = fertig; if (fertig) zf.wart = 0; } zf.eingabe(dt, input, go && !zf.wart && !zf.fertig); } zuege.update(dt, veh, sky, fx, cam.position, traffic, started ? sound : null); { const e = cam.matrixWorld.elements; kam.x = cam.position.x; kam.y = cam.position.y; kam.z = cam.position.z; leben.bx = -e[8]; leben.bz = -e[10]; leben.cam = cam; leben.tr = traffic; leben.horn = input.horn && go; } leben.update(dt, veh, sky, go && started); if (go && ren) ren.update(dt); if (auf && started) auf.update(dt, go); if (S.blau) blaulicht(dt); if (go && !S.zug && !veh.heli) { rules.update(dt, veh); if (rules.on) zuege.regel(veh, rules); } if (!S.zug) wheelFx(dt); if (S.zug) zf.bild(dt, sky, cam, S.light); else if (auf && auf.bagAn) auf.bagger.kamera(cam, dt, input); else camera(dt); if (S.frei) { cam.position.set(...S.frei[0]); cam.up.set(0, 1, 0); cam.lookAt(...S.frei[1]); cam.updateMatrixWorld(); }
   // Beleuchtung
   { const p = veh.units[0].p; S.tunnel = ORT && world.surface(p[0], p[2], p[1] + 1, S.tuO || (S.tuO = {})).tu === 1 ? 1 : 0; sky.innen = S.tunnel; }
   const dark = S.tunnel || sky.dark > 0.3 || sky.cur.fog > 0.004 || sky.cur.rain > 0.3 || sky.cur.flakes > 0.3, L = lightMode === 0 ? (dark ? 1 : 0) : lightMode - 1; S.light = L; if (S.blink) { S.bt = (S.bt || 0) + dt; const on = S.bt % 0.68 < 0.36 ? 1 : 0; if (on !== S.bl && go) sound.tick(on); S.bl = on; if (Math.abs(veh.steer) > 0.16) S.bs = 1; if (S.bs && Math.abs(veh.steer) < 0.03 && Math.abs(input.steer) < 0.08) blink(S.blink); } else S.bl = 0;
