@@ -64,10 +64,10 @@ export const VEHICLES = [
     id: 'gelaende', name: 'Geländewagen', sub: '4,0 V8 Biturbo · 422 PS · Allrad, 3 Sperren',
     ref: { a100: '5,9 s', vmax: '210 km/h' },
     colors: [0x6f7860, 0xc9c4b6, 0x25292b, 0x7e1518, 0x35506b],
-    dim: { l: 4.61, w: 1.98, h: 1.675, front: 0.96, clear: 0.24 },
+    dim: { l: 4.72, w: 1.98, h: 1.95, front: 0.97, clear: 0.27 },
     units: [{
       m: 2520, cg: [-1.36, 0.76], k: [0.82, 1.45, 1.42],
-      box: [0.95, -3.63, 0.96, 0.36, 1.66], cd: 1.60, cl: 0.05, aeroY: 0.95,
+      box: [0.96, -3.74, 0.97, 0.40, 1.94], cd: 1.60, cl: 0.05, aeroY: 0.95,
       axles: [
         { x: 0, track: 1.70, r: 0.432, w: 0.275, I: 2.2, f: 1.22, zc: 0.27, zr: 0.50, arb: 17700, travel: 0.24, rc: 0, steer: 1, drive: 1, brake: 0.62 },
         { x: -2.862, track: 1.70, r: 0.432, w: 0.275, I: 2.2, f: 1.32, zc: 0.27, zr: 0.50, arb: 3500, travel: 0.27, rc: 0, steer: 0, mu: 0.99, kin: 0.02, drive: 1, brake: 0.38 }],
@@ -80,7 +80,7 @@ export const VEHICLES = [
     gear: { type: 'converter', ratios: [5.35, 3.24, 2.25, 1.64, 1.21, 1.00, 0.86, 0.72, 0.60], rev: 4.80, final: 3.90, low: 2.93, eff: 0.80, time: 0.14, cap: 1000, stall: 2200, tr: 1.65, launch: 1900, up: [1700, 5650], dn: [1050, 2900] },
     diff: { split: 0.40, front: 0, rear: 0, centre: 60, k: 0, lockable: 1 },
     sound: { cyl: 8, type: 'petrol', cross: 1, pipe: 1.7, bright: 0.6, vol: 1, turbo: 0.25 },
-    horn: [370, 466], cam: [6.9, 2.6], hood: [-0.28, 1.60], topspeed: 210,
+    horn: [370, 466], cam: [6.9, 2.6], hood: [-0.20, 1.52], topspeed: 210,
   },
   {
     id: 'buggy', typ: 'gelaende', name: 'Strandbuggy', sub: '2,3 Boxer Turbo · 210 PS · Heckantrieb, 60 cm Federweg', body: ['gelaendeD'], rim: 0.55, rad: { n: 8, dop: 0, b: [0.03, 0.03], z: [0.4, 0.8], t: 0.04, c: 'gun' }, eye: [-1.60, 1.40, -0.28], lenker: 1,

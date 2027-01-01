@@ -89,7 +89,7 @@ Jeder Fahrzeugteil ist ein starrer Körper mit sechs Freiheitsgraden, gerechnet 
 - **Gelenke:** Königszapfen und Drehkranz mit Wank- und Knickkopplung
 - **Unfälle:** Impulsrechnung mit Reibung. Die Karosserie hängt an einem Gitter aus Knoten und Stäben mit Knautschzonen und steifer Fahrgastzelle (`js/schaden.js`): Blech faltet sich, Scheiben reißen, Leuchten erlöschen, Stoßfänger und Anbauteile reißen ab. Dazu verbogene Spur, Reifenpanne, Kühler- und Motorschaden
 
-Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Klasse. Trägheitsmomente, Feder- und Dämpferraten, Reifenbeiwerte und einzelne Übersetzungen sind geschätzt oder so berechnet, dass die Fahrleistungen passen. Die Karosserien der Pkw, des Geländewagens und des Pick-ups sind freie 3D-Modelle ohne Marken (siehe Quellen), Busse, Lkw und Strandbuggy eigene Entwürfe. Kein Fahrzeug bildet ein bestimmtes Serienmodell nach.
+Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Klasse. Trägheitsmomente, Feder- und Dämpferraten, Reifenbeiwerte und einzelne Übersetzungen sind geschätzt oder so berechnet, dass die Fahrleistungen passen. Die Karosserien der Pkw und des Pick-ups sind freie 3D-Modelle ohne Marken (siehe Quellen), Geländewagen, Busse, Lkw und Strandbuggy eigene Entwürfe. Kein Fahrzeug bildet ein bestimmtes Serienmodell nach.
 
 ## Bahn
 
@@ -193,7 +193,7 @@ Welt direkt öffnen: `?welt=schwaikheim` oder `?welt=falkenstadt`
 | Limousine | [Generic Sedan Car](https://sketchfab.com/3d-models/58c33766470d46e7b2aed542650494e5), Márcio Meireles, bearbeitet | CC BY 4.0 |
 | Kleinwagen, Pick-up, Van, Verkehr, geparkte Autos | [Generic passenger car pack](https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5), Comrade1280, bearbeitet | CC BY 4.0 |
 | Sportwagen | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, nach „Free Concept Car 004“ von Unity Fan, bearbeitet, Logos entfernt | CC BY 4.0 |
-| Geländewagen | „Free Concept Car 006“, Unity Fan, bearbeitet | vom Urheber als CC0 (public domain) veröffentlicht |
+| Geländewagen | eigener Entwurf | eigene Arbeit |
 | Texturen für Boden, Putz, Dächer, Rinde | ambientCG, Poly Haven, Nobiax/yughues, bearbeitet | CC0 |
 | Laub von Buche, Eiche, Ulme | LordSamueliSolo / LadyLionStudios, Sketchfab ([Buche](https://sketchfab.com/3d-models/beech-trees-free-low-poly-f59546058ee44e73920e79fa78614f21), [Eiche](https://sketchfab.com/3d-models/oak-trees-free-low-poly-7a689370f9ec46cea2cbc94641c225e6), [Ulme](https://sketchfab.com/3d-models/elm-trees-free-low-poly-352c29c013434d6585e74332699310e2)), bearbeitet | CC BY 4.0 |
 | Motoren, Hupen, Anlasser, Fehlzündungen, Hubschrauber | siehe [data/ton/QUELLEN.md](data/ton/QUELLEN.md) | CC0, CC BY 3.0, CC BY 4.0 |
