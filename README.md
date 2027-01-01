@@ -1,6 +1,6 @@
 # Freie Fahrt
 
-Open-World-Fahrsimulation im Browser. 17 Fahrzeuge vom Go-Kart bis zum Hubschrauber, drei steuerbare Zugarten, 44 Aufträge, Autorennen, Navigation, zwei Welten, Verkehr, Fußgänger, Tageszeit und Wetter. Läuft auf Smartphone, Tablet und Computer ohne Installation.
+Open-World-Fahrsimulation im Browser. 27 Fahrzeuge vom Tourenwagen von 1908 bis zum Hubschrauber, drei steuerbare Zugarten, 44 Aufträge, Autorennen, Navigation, zwei Welten, Verkehr, Fußgänger, Tageszeit und Wetter. Läuft auf Smartphone, Tablet und Computer ohne Installation.
 
 - **Falkenstadt:** erfundene deutsche Großstadt (Stadtkern 2,8 km Durchmesser, rund 1.000 Kreuzungen und 7.800 Gebäude) mit Altstadt, Bankenviertel, Gründerzeitvierteln, Siedlungen und Gewerbe, durchzogen von einem S-förmigen Fluss mit elf Brücken; dazu acht gewachsene Dörfer, Autobahn, Berge, Seen und eine abgesperrte Rennstrecke (9,2 × 9,2 km). Fernzüge, S-Bahnen und Straßenbahnen verbinden die Orte mit der Hauptstadt
 - **Schwaikheim und Winnenden:** Nachbildung aus amtlichen Geodaten des Landes Baden-Württemberg (6,4 × 4,1 km) mit Schwaikheim, der Kernstadt Winnenden samt Schelmenholz und dem dazwischen liegenden Leutenbach, ohne die Winnender Teilorte: 17.774 Gebäude mit echten Dachformen und Höhen, Dachfarben aus dem Luftbild, 2.329 gemessenen Gauben und 3.420 Schornsteinen, Straßen mit Fahrbahn- und Gehwegbreiten aus dem Liegenschaftskataster, Kreisverkehre, B 14 mit Rampen, Talbrücke und dem 1,1 km langen, durchfahrbaren Tunnel Leutenbach, Bahnstrecke mit Tunnel und S-Bahn-Betrieb (S3 Backnang–Stuttgart), Bäche, Teiche, Fußwege, Sportplätze, Weinberge, Stromleitungen und rund 124.000 Bäume und Büsche mit gemessener Höhe
@@ -28,6 +28,18 @@ Open-World-Fahrsimulation im Browser. 17 Fahrzeuge vom Go-Kart bis zum Hubschrau
 | Rennen | Go-Kart | 34 PS, Zweitakt | Heck |
 | Rennen | Formel 3 | 380 PS, V6 | Heck, Abtrieb |
 | Luft | Hubschrauber | 2 Turbinen, 1.200 PS | Rotor |
+| Oldtimer | Tourenwagen 1908 | 20 PS, Vierzylinder, 2 Gänge | Heck |
+| Oldtimer | Rekordwagen 1909 | 200 PS, 21,5 Liter Vierzylinder | Heck über Ketten |
+| Oldtimer | Grand-Prix-Wagen 1937 | 592 PS, Achtzylinder mit Kompressor | Heck |
+| Oldtimer | Kleinwagen 50er 1955 | 30 PS, Boxer, luftgekühlt | Heckmotor, Heckantrieb |
+| Oldtimer | Kabinenroller 1955 | 13 PS, Einzylinder | Heck |
+| Oldtimer | Straßenkreuzer 1959 | 345 PS, V8 | Heck |
+| Oldtimer | Roadster 60er 1961 | 230 PS, Reihensechszylinder | Heck |
+| Oldtimer | V8-Coupé 1969 | 380 PS, V8 | Heck |
+| Oldtimer | Keil-Sportwagen 1974 | 375 PS, V12 | Mittelmotor, Heckantrieb |
+| Oldtimer | Rallyewagen 1985 | 306 PS, Fünfzylinder mit Turbolader | Allrad |
+
+Die Oldtimer haben eigene Cockpits mit Zeigeruhren, die echte Werte zeigen. ABS und die übrigen Assistenzsysteme lassen sich für ein Fahrgefühl wie damals im selben Menü abschalten.
 
 Auswahl im Menü „Fahrzeug“: oben nach Art sortiert, in der Mitte das Fahrzeug auf der Drehbühne (ziehen dreht es), links die Assistenzsysteme, rechts die technischen Daten.
 
@@ -168,7 +180,7 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/auto.js` | Fahrzeugmodelle aus Dateien, Lack, Verformung |
 | `js/carmesh.js`, `js/karosserie.js`, `js/flotte.js` | gezeichnete Fahrzeuge (Busse, Lkw), Räder, Ersatz ohne Netz |
 | `js/scheinwerfer.js`, `js/leuchten.js` | Zwei Lichtkegel je Fahrzeug, Lage der Leuchten |
-| `js/cockpit.js`, `js/cockpitbild.js` | Cockpits aller Fahrzeuge mit Bildschirmen, Spiegeln, Regen und Wischern |
+| `js/cockpit.js`, `js/cockpitbild.js`, `js/cockpitalt.js` | Cockpits aller Fahrzeuge mit Bildschirmen, Spiegeln, Regen und Wischern |
 | `js/dekor.js` | Feinheiten der Karosserien: LED-Leuchten, Lufteinlässe, Griffe, Tankklappe, Rückstrahler |
 | `js/radio.js` | Internetradio mit Suche über radio-browser.info |
 | `js/traffic.js` | Verkehr, Ampeln, Regelprüfung |
