@@ -7,6 +7,7 @@ import { ortExtra, wasserVorbereiten } from './ortbau.js';
 import { S as SM } from './vehicles.js';
 import { umriss } from './stadt.js';
 import { vorPortal } from './gebiete.js';
+import { saumBau } from './plaetze.js';
 import { gebietTeile } from './gebietsbau.js';
 import { tunnelVorbereiten, tunnelTeile, tunnelLoch, ueberTunnel } from './tunnel.js';
 import { bahnVorbereiten, bahnTeile } from './bahnbau.js';
@@ -340,7 +341,7 @@ export class Chunks {
       else for (let i = 0; i < 3; i++) this.tryTree(c, f.cx + (r() - 0.5) * 20, f.cz + (r() - 0.5) * 20, Y, 0.4 + r() * 0.3, 0, r()); }
   }
   pad(G, D, x0, z0) { // Testgelände mit Bremsstrecke und Slalom
-    const w = this.w, L = LI.asphalt, st = 20; for (let z = PAD.z - PAD.hz; z < PAD.z + PAD.hz; z += st) for (let x = PAD.x - PAD.hx; x < PAD.x + PAD.hx; x += st) { if (this.key(x + 10, z + 10) !== this.key(x0 + 9, z0 + 9)) continue; const p = (a, b) => [a, w.S(a, b) + 0.02, b]; G.quad(p(x, z + st), p(x + st, z + st), p(x + st, z), p(x, z), [0, 1, 0], [x / 6.4, (z + st) / 6.4, (x + st) / 6.4, (z + st) / 6.4, (x + st) / 6.4, z / 6.4, x / 6.4, z / 6.4], L, 0xffffff, 0, 0, 1); }
+    const w = this.w, L = LI.asphalt, st = 20; saumBau(w, G, { ...PAD, c: 1, s: 0 }, LI.schotter, 0xa39c88, (x, z) => this.key(x, z) === this.key(x0 + 9, z0 + 9)); for (let z = PAD.z - PAD.hz; z < PAD.z + PAD.hz; z += st) for (let x = PAD.x - PAD.hx; x < PAD.x + PAD.hx; x += st) { if (this.key(x + 10, z + 10) !== this.key(x0 + 9, z0 + 9)) continue; const p = (a, b) => [a, w.S(a, b) + 0.02, b]; G.quad(p(x, z + st), p(x + st, z + st), p(x + st, z), p(x, z), [0, 1, 0], [x / 6.4, (z + st) / 6.4, (x + st) / 6.4, (z + st) / 6.4, (x + st) / 6.4, z / 6.4, x / 6.4, z / 6.4], L, 0xffffff, 0, 0, 1); }
     if (this.key(PAD.x, PAD.z) === this.key(x0 + 9, z0 + 9)) { const b = (x, z, a, d) => D.quad([x, w.S(x, z) + 0.05, z + d], [x + a, w.S(x, z) + 0.05, z + d], [x + a, w.S(x, z) + 0.05, z], [x, w.S(x, z) + 0.05, z], [0, 1, 0], [0, 0, 1, 0, 1, 1, 0, 1], LI.plain, 0xf0f0ea, 0, 0, 1); for (let i = 0; i <= 12; i++) b(PAD.x - 60 + i * 10, PAD.z - 40, 0.25, i % 5 ? 4 : 8); for (let a = 0; a < 60; a++) b(PAD.x + 90 + Math.cos(a / 60 * TAU) * 34, PAD.z + 20 + Math.sin(a / 60 * TAU) * 34, 0.6, 0.6); }
   }
 

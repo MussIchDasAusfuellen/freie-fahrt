@@ -90,6 +90,18 @@ export const lokal = (p, x, z) => { const dx = x - p.x, dz = z - p.z; return [dx
 export const punkt = (p, u, v) => [p.x + p.c * u - p.s * v, p.z + p.s * u + p.c * v];
 // Platz an dieser Stelle (rand: Zuschlag)
 export function platzAn(w, x, z, rand = 0) { const L = w.pZell && w.pZell.get(Math.floor(z / 128) * 4096 + Math.floor(x / 128)); if (!L) return null; for (const p of L) { const [u, v] = lokal(p, x, z); if (Math.abs(u) < p.hx + rand && Math.abs(v) < p.hz + rand) return p; } return null; }
+// Rampe rund um befestigte Flächen: Höhe über w.S am Punkt außerhalb der Fläche, null ohne Rampe
+export const SAUMB = 3;
+const saumD = (u, v, hx, hz) => { const a = Math.max(0, Math.abs(u) - hx), b = Math.max(0, Math.abs(v) - hz); return a > SAUMB || b > SAUMB ? 99 : Math.hypot(a, b); };
+export function saumHoehe(w, x, z, fest) {
+  let d = 99; for (const p of fest) d = Math.min(d, saumD(x - p.x, z - p.z, p.hx, p.hz)); const L = w.pZell && w.pZell.get(Math.floor(z / 128) * 4096 + Math.floor(x / 128)); if (L) for (const p of L) { const [u, v] = lokal(p, x, z); d = Math.min(d, saumD(u, v, p.hx, p.hz)); }
+  return d < SAUMB ? -0.01 - 0.34 * d / SAUMB : null;
+}
+// Rampe zeichnen: Rechteck mit Mitte x,z, Richtung c,s; hier(x,z) entscheidet über das Kartenstück
+export function saumBau(w, G, p, L, tint, hier, N = [0, 1, 0]) {
+  const P = (u, v, y) => { const X = p.x + p.c * u - p.s * v, Z = p.z + p.s * u + p.c * v; return [X, w.S(X, Z) + y, Z]; }, k = 1 / 4.2, Q = (a, b, c, d) => { const m = [(a[0] + c[0]) / 2, (a[2] + c[2]) / 2]; if (!hier(m[0], m[1])) return; const uv = q => [q[0] * k, q[2] * k], f = (b[0] - a[0]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[0] - a[0]) < 0; f ? G.quad(a, b, c, d, N, [...uv(a), ...uv(b), ...uv(c), ...uv(d)], L, tint) : G.quad(d, c, b, a, N, [...uv(d), ...uv(c), ...uv(b), ...uv(a)], L, tint); }, o = -0.012, t = -0.37, B = SAUMB;
+  for (const s of [-1, 1]) { const nu = Math.max(1, Math.round(2 * p.hx / 8)), nv = Math.max(1, Math.round(2 * p.hz / 8)); for (let i = 0; i < nu; i++) { const a = -p.hx + 2 * p.hx * i / nu, b = -p.hx + 2 * p.hx * (i + 1) / nu; if (!p.ohne || !p.ohne(0, s)) Q(P(a, s * p.hz, o), P(b, s * p.hz, o), P(b, s * (p.hz + B), t), P(a, s * (p.hz + B), t)); } for (let i = 0; i < nv; i++) { const a = -p.hz + 2 * p.hz * i / nv, b = -p.hz + 2 * p.hz * (i + 1) / nv; Q(P(s * p.hx, a, o), P(s * p.hx, b, o), P(s * (p.hx + B), b, t), P(s * (p.hx + B), a, t)); } for (const q of [-1, 1]) if (!p.ohne || !p.ohne(0, q)) Q(P(s * p.hx, q * p.hz, o), P(s * (p.hx + B), q * p.hz, t), P(s * (p.hx + B * 0.72), q * (p.hz + B * 0.72), t), P(s * p.hx, q * (p.hz + B), t)); }
+}
 const rS = (w, a) => STEIN.r * (1 + 0.13 * noise(Math.cos(a) * 1.7 + 4, Math.sin(a) * 1.7) + 0.05 * noise(Math.cos(a) * 6, Math.sin(a) * 6 + 9));
 export function steinAbstand(w, x, z) { const dx = x - STEIN.x, dz = z - STEIN.z, d = Math.hypot(dx, dz); if (d > 420) return 1e3; return d - rS(w, Math.atan2(dz, dx)); }
 // Geländehöhe an die Plätze anpassen

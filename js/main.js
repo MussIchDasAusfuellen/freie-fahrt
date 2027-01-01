@@ -42,7 +42,7 @@ import { Traffic, Rules } from './traffic.js';
 import { Sound } from './audio.js';
 import { Input } from './input.js';
 import { Hud, buildMenu, sterne } from './hud.js';
-export const VERSION = '8.0';
+export const VERSION = '8.1';
 const $ = i => document.getElementById(i), coarse = matchMedia('(pointer:coarse)').matches, P = new URLSearchParams(location.search);
 
 const QUAL = {

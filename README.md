@@ -73,7 +73,7 @@ An der Zufahrt zum Fahrerlager öffnet sich die Auswahl, ebenso im Menü „Renn
 Schnellreise „Strandbad Seeheim“. 1,2 km Sandstrand mit Promenade, Palmen, Sonnenschirmen, Liegen, Badegästen, Schwimmern, Volleyballfeldern und drei Stegen, die sich mit dem Auto befahren lassen.
 
 - **Wasserfahrzeuge:** Jetski, Sportboot und Segelboot. Entweder im Menü „Fahrzeug“ unter „Wasser“ wählen oder mit dem Auto auf dem Steg neben einem liegenden Boot anhalten und „steuern“ antippen
-- **Segeln:** Winkel von Großsegel und Vorsegel sowie das Ruder sind einzeln einstellbar. Der Verklicker auf dem Mast und die Windanzeige links zeigen den scheinbaren Wind, der rote Bereich den Winkel, in dem das Boot nicht segeln kann. Die grünen Striche an den Reglern markieren die günstigste Stellung, „Trimm automatik“ übernimmt das Einstellen
+- **Segeln:** Ein Regler holt beide Segel dicht oder öffnet sie, das Vorsegel folgt dem Großsegel im passenden Abstand. Dazu kommt das Ruder. Der Verklicker auf dem Mast und die Windanzeige links zeigen den scheinbaren Wind, der rote Bereich den Winkel, in dem das Boot nicht segeln kann. Der grüne Strich am Regler markiert die günstigste Stellung, „Trimm automatik“ übernimmt das Einstellen
 - **Rennen:** Jetski-Sprint, Inselrunde, Küstenrennen, Bojenslalom, Regatta Seeheim, Inselregatta
 
 ## Skigebiet Falkenhorn (Falkenstadt, Norden)
@@ -109,8 +109,7 @@ Falkenhorntunnel (1.200 m), Steinbocktunnel (450 m), Rabentunnel (230 m), Kreuzb
 | Bagger: drehen, Ausleger / heben, senken / greifen | rundes Feld / Pedale / Greifen | Linker Stick / RT, LT / X | A D W S / E, Q / Enter |
 | Jetski, Sportboot | wie Auto | RT / LT, linker Stick | W / S, A / D |
 | Segelboot: Ruder | Lenkfeld | Linker Stick | A / D |
-| Segelboot: Großsegel dichtholen / fieren | Regler | RT / LT | W / S |
-| Segelboot: Vorsegel dichtholen / fieren | Regler | RB / LB | ↑ / ↓ |
+| Segelboot: Segel dicht holen / öffnen | Regler „Segel“ | RT / LT | W / S |
 | Ski, Snowboard: Hocke / Bremsen / Sprung | Schaltflächen | RT / LT / A | W / S / Leertaste |
 | Bus: Türen | Türen öffnen, schließen | RB / LB | E / F |
 

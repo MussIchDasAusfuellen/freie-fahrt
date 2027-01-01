@@ -2,7 +2,7 @@
 import { clamp, lerp, hash2, noise, TAU } from './util.js';
 import { LI } from './textures.js';
 import { HALF } from './world.js';
-import { lokal, punkt, landeplaetze, steinAbstand, STEIN, HALDEN, SCHULTER } from './plaetze.js';
+import { saumBau, lokal, punkt, landeplaetze, steinAbstand, STEIN, HALDEN, SCHULTER } from './plaetze.js';
 
 const EB = [0, 1, 0], BUNT = [0x8f2f28, 0x2c5a86, 0x3d6b4a, 0xb9b4a4, 0xc07a22, 0x55606a];
 export function platzVorbereiten(ch, lamp) {
@@ -11,6 +11,7 @@ export function platzVorbereiten(ch, lamp) {
 }
 function flaeche(ch, G, p, c) { // Belag in 10-m-Feldern, jedes Feld gehört zu dem Kartenstück, in dem es liegt
   const w = ch.w, kies = p.art === 'bau' || p.kies, L = kies ? LI.schotter : LI.asphalt, rep = kies ? 4.2 : 6.4, st = 9, nu = Math.round(2 * p.hx / st), nv = Math.round(2 * p.hz / st), tint = kies ? 0xcfc6b4 : 0xf2f0ec;
+  saumBau(w, G, p, LI.schotter, kies ? 0xcfc6b4 : 0xa39c88, (x, z) => ch.key(x, z) === c.k);
   const P = (u, v, y = 0.03) => { const [x, z] = punkt(p, u, v); return [x, w.S(x, z) + y, z]; };
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const u0 = -p.hx + 2 * p.hx * i / nu, u1 = -p.hx + 2 * p.hx * (i + 1) / nu, v0 = -p.hz + 2 * p.hz * j / nv, v1 = -p.hz + 2 * p.hz * (j + 1) / nv, m = punkt(p, (u0 + u1) / 2, (v0 + v1) / 2); if (ch.key(m[0], m[1]) !== c.k) continue; const o = {}; w.S(m[0], m[1], o);
     G.quad(P(u0, v1), P(u1, v1), P(u1, v0), P(u0, v0), [o.nx, o.ny, o.nz], [u0 / rep, v1 / rep, u1 / rep, v1 / rep, u1 / rep, v0 / rep, u0 / rep, v0 / rep], L, tint, 0, 0, kies ? 0 : 1);

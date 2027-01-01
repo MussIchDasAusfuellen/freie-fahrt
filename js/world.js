@@ -3,9 +3,9 @@ import { clamp, lerp, smooth, noise, fbm, rng, hash2, TAU } from './util.js';
 import { S as M } from './vehicles.js';
 
 import { bauStadt, bauDorf, flaechenBau, umriss, viertel, PARKS, KAI, MAUER } from './stadt.js';
-import { platzHaeuser, plaetzeBau, platzAn, platzHoehe, kahl, steinAbstand } from './plaetze.js';
+import { platzHaeuser, plaetzeBau, platzAn, saumHoehe, platzHoehe, kahl, steinAbstand } from './plaetze.js';
 import { spline } from './kurve.js';
-import { strandHoehe, skiHoehe, skiWald, tunnelBau, tunnelBerg, steg, sandAn, schneeAn, piste, STRAND, INSEL, imStrand } from './gebiete.js';
+import { strandHoehe, skiHoehe, skiWald, tunnelBau, tunnelBerg, steg, sandAn, schneeAn, piste, STRAND, INSEL, imStrand, PROMENADE } from './gebiete.js';
 import { gleisBau, strassenbahn, uebergaenge, bueHoehe, PLATZ, achse, breit, TG } from './gleise.js';
 export const WELT = (() => { try { const q = new URLSearchParams(globalThis.location.search).get('welt'); if (q) return q; return JSON.parse(localStorage.getItem('freie-fahrt') || '{}').welt || 'falkenstadt'; } catch (e) { return globalThis.WELT0 || 'falkenstadt'; } })();
 export const ORT = WELT === 'schwaikheim'; // zweite Welt aus amtlichen Geodaten
@@ -57,7 +57,9 @@ export const TRAVEL = ORT ? [
   { n: 'Bergstraße', x: 700, z: -3550 }, { n: 'Rennstrecke', race: 1 }, { n: 'Testgelände', x: 1580, z: 1180 },
   { n: 'Seeheim am See', x: 120, z: 3420 }, { n: 'Strandbad Seeheim', x: 880, z: 3796 }, { n: 'Skigebiet Falkenhorn', x: -2600, z: -3034 }, { n: 'Falkenhorntunnel', x: 760, z: -4085 }, { n: 'Feldwege Auenheim', x: -3150, z: 900 }, { n: 'Geländepark', x: 3050, z: -1250 },
 ];
+const s0 = (w, x, z) => w.S(x, z), SAUMF = [];
 export const PAD = { x: ORT ? 1e6 : 1600, z: 1180, hx: 170, hz: 70, yaw: 0 }; // Testgelände (Asphaltfläche)
+SAUMF.push(PAD, PROMENADE);
 
 // Fluss (Mittellinie) und Seen
 const RIVER = [[-1750, -2050], [-1380, -1960], [-900, -1900], [-380, -1760], [180, -1560], [560, -1240], [690, -860], [560, -480], [230, -200], [-180, 20], [-530, 290], [-730, 660], [-690, 1040], [-520, 1400], [-480, 1760], [-680, 2130], [-930, 2500], [-900, 2950], [-800, 3400], [-700, 4000], [-700, 4600]]; // S-förmig durch die Stadtmitte
@@ -101,7 +103,14 @@ export class World {
     const t = new Float32Array(n * n); // glätten: begrenzt Steigungen
     for (let k = 0; k < 7; k++) for (const [a, b] of [[1, n], [n, 1]]) { t.set(this.sg); for (let j = 1; j < n - 1; j++) for (let i = 1; i < n - 1; i++) { const q = j * n + i; this.sg[q] = 0.25 * t[q - a] + 0.5 * t[q] + 0.25 * t[q + a]; } }
   }
+  // Straßenhöhe; vor Bergtunneln ohne Querneigung, damit die Fahrbahn eben in die Röhre übergeht
   S(x, z, o) {
+    let h = this.S0(x, z, o); if (!this.zufahrt || z > -1500) return h;
+    for (const Z of this.zufahrt) { if (x < Z.x0 || x > Z.x1 || z < Z.z0 || z > Z.z1) continue; const P = Z.P; let d = 15, ax, az, t = 0, dx, dz; for (let i = 1; i < P.length; i++) { const a = P[i - 1], ex = P[i][0] - a[0], ez = P[i][1] - a[1], u = clamp(((x - a[0]) * ex + (z - a[1]) * ez) / (ex * ex + ez * ez), 0, 1), X = a[0] + ex * u, Y = a[1] + ez * u, q = Math.hypot(x - X, z - Y); if (q < d) { d = q; ax = X; az = Y; t = lerp(a[2], P[i][2], u); dx = ex; dz = ez; } } if (d >= 15) continue; const k = smooth(74, 46, t) * smooth(15, 7.5, d); if (k <= 0) continue;
+      h = lerp(h, this.S0(ax, az), k); if (o) { const l = Math.hypot(dx, dz), gx = -o.nx / o.ny, gz = -o.nz / o.ny, c = (-gx * dz + gz * dx) / l * k, a = gx + c * dz / l, b = gz - c * dx / l, m = 1 / Math.sqrt(1 + a * a + b * b); o.nx = -a * m; o.ny = m; o.nz = -b * m; } }
+    return h;
+  }
+  S0(x, z, o) {
     const n = this.sn, g = this.sg, D = this.sd || 32, u = (x - this.so) / D, v = (z - this.so) / D;
     const i = clamp(Math.round(u), 1, n - 2), j = clamp(Math.round(v), 1, this.sm - 2), a = clamp(u - i, -0.5, 0.5), b = clamp(v - j, -0.5, 0.5);
     const a0 = 0.5 * (0.5 - a) * (0.5 - a), a1 = 0.75 - a * a, a2 = 0.5 * (0.5 + a) * (0.5 + a), b0 = 0.5 * (0.5 - b) * (0.5 - b), b1 = 0.75 - b * b, b2 = 0.5 * (0.5 + b) * (0.5 + b);
@@ -296,7 +305,7 @@ export class World {
     }
     for (const n of this.nodes) if (n.arms && n.arms.length > 1 && !n.merge) {
       n.poly = this.junction(n); let R = 0; for (const p of n.poly) R = Math.max(R, Math.hypot(p[0] - n.x, p[1] - n.z)); n.R = R; n.mat = n.arms.every(a => a.e.T.mat === M.cobble) ? M.cobble : n.arms.every(a => a.e.T.mat === M.dirt) ? M.dirt : M.asphalt;
-      for (let z = Math.floor((n.z - R) / SEG); z <= Math.floor((n.z + R) / SEG); z++) for (let x = Math.floor((n.x - R) / SEG); x <= Math.floor((n.x + R) / SEG); x++) add(z * 4096 + x).j.push(n);
+      for (let z = Math.floor((n.z - R - 2) / SEG); z <= Math.floor((n.z + R + 2) / SEG); z++) for (let x = Math.floor((n.x - R - 2) / SEG); x <= Math.floor((n.x + R + 2) / SEG); x++) add(z * 4096 + x).j.push(n);
     }
   }
   // Umriss der Kreuzungsfläche mit ausgerundeten Ecken
@@ -397,17 +406,31 @@ export class World {
       }
       if (dk) { const l0 = Math.sqrt(dk.L2), k = (dk.k1 - dk.k0) / l0, l = 1 / Math.sqrt(1 + k * k); o.nx = -k * dk.dx / l0 * l; o.ny = l; o.nz = -k * dk.dz / l0 * l; if (best > s - 0.5 || dk.tu) { o.tu = dk.tu; o.h = best; o.mat = mat; return o; } mat = -1; best = -1e9; ed = 0; }
       if (mat < 0 || ed > 0) for (const n of c.j) if (Math.hypot(x - n.x, z - n.z) < n.R && this.inPoly(n.poly, x, z)) { if (s <= y && s >= best - 0.2) { best = s; mat = n.mat; ed = -1; } }
+      if (!ORT && (mat < 0 || ed > 0)) for (const n of c.j) if (Math.hypot(x - n.x, z - n.z) < n.R + 1.8) { // Böschung um die Ecken der Kreuzung
+        const P = n.poly; let d = 9; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[j], e0 = P[i][0] - a[0], e1 = P[i][1] - a[1], t = clamp(((x - a[0]) * e0 + (z - a[1]) * e1) / (e0 * e0 + e1 * e1 || 1), 0, 1); d = Math.min(d, Math.hypot(a[0] + e0 * t - x, a[1] + e1 * t - z)); } if (d < 1.8 && s - 0.34 * d / 1.8 > best && s - 0.34 * d / 1.8 <= y) { best = s - 0.34 * d / 1.8; mat = M.gravel; ed = 1; bg = null; dk = null; } }
       if (mat >= 0 && ed <= 0) { this.S(x, z, o); const bc = this.bueC && this.bueC.get(Math.floor(z / SEG) * 4096 + Math.floor(x / SEG)); if (bc) for (const b of bc) { const h = bueHoehe(b, x, z); if (h > 0) { const e = 0.3, gx = -o.nx / o.ny + (bueHoehe(b, x + e, z) - h) / e, gz = -o.nz / o.ny + (bueHoehe(b, x, z + e) - h) / e, l = 1 / Math.sqrt(1 + gx * gx + gz * gz); if (Math.abs(gx) < 0.25 && Math.abs(gz) < 0.25) { o.nx = -gx * l; o.ny = l; o.nz = -gz * l; } o.h = best + h; o.mat = M.asphalt; return o; } } if (bg) { const gx = -o.nx / o.ny + bs * bg.dx / bg.L2, gz = -o.nz / o.ny + bs * bg.dz / bg.L2, l = 1 / Math.sqrt(1 + gx * gx + gz * gz); o.nx = -gx * l; o.ny = l; o.nz = -gz * l; } o.h = best; o.mat = mat; return o; }
     }
     if (Math.abs(x - PAD.x) < PAD.hx && Math.abs(z - PAD.z) < PAD.hz) { o.h = this.S(x, z, o); o.mat = M.asphalt; return o; }
     if (!ORT) for (const p of PLATZ) if (Math.abs(x - p.x) < p.hx && Math.abs(z - p.z) < p.hz) { o.h = this.S(x, z, o) + 0.03; o.mat = M.pave; return o; }
     if (this.pZell) { const p = platzAn(this, x, z); if (p) { o.h = this.S(x, z, o) + 0.03; o.mat = p.art === 'bau' || p.kies ? M.gravel : M.asphalt; return o; } }
+    if (!ORT && this.rd && y > 5.5) { const d = this.stadtRand(x, z); if (d !== null) { o.h = this.S(x, z, o) + 0.12 - 0.45 * d / 3; o.mat = d < 0.6 ? M.pave : M.gravel; return o; } }
     if (!ORT && this.inCity(x, z) && y > 5.5) { // Gehweg und Hof, Bordstein 12 cm mit kurzer Schräge
       o.h = this.S(x, z, o) + 0.12; o.mat = M.pave; return o;
     }
     const h = this.ground(x, z, o);
+    { const q = this.saum(x, z); if (q !== null && s0(this, x, z) + q > Math.max(h, mat >= 0 ? best : -1e9) && h > this.waterLevel) { best = s0(this, x, z) + q; mat = M.gravel; } }
     if (mat >= 0 && best > h) { this.S(x, z, o); o.h = best; o.mat = mat; return o; }
     o.h = h; o.mat = h < this.waterLevel - 0.15 ? M.water : o.ny < 0.80 ? M.rock : M.grass; if (ORT && this.cls(x, z) === 4) o.mat = M.asphalt; else if (ORT && this.nass && this.nass(x, z)) o.mat = M.water; else if (this.pZell && kahl(this, x, z) > 0.4) o.mat = o.ny < 0.8 ? M.rock : M.gravel; else if (!ORT && z > 3700 && h > -0.15 && sandAn(x, z, h)) o.mat = M.sand; else if (!ORT && z < -2700 && schneeAn(x, z, h) > 0.5 && o.ny > 0.66) o.mat = M.schnee; else if (this.isField(x, z)) o.mat = !ORT && h < 0 ? o.mat : M.dirt; return o;
+  }
+  // befestigte Flächen laufen mit einer Rampe ins Gelände aus, die Strandallee geht eben in die Promenade über
+  saum(x, z) {
+    if (ORT) return null; if (x > 640 && x < 1524 && z > 3792.5 && z < 3801) return z < 3799.4 ? -0.03 : -0.03 + 0.09 * (z - 3799.4) / 1.6;
+    return saumHoehe(this, x, z, SAUMF);
+  }
+  // Abstand nach außen vom Gehwegrand des Außenrings, 0 bis 3 m, sonst null
+  stadtRand(x, z) {
+    if (!this.rdZ) { const Z = this.rdZ = new Map(); for (const r of this.rd) if (r.art === 'aussen') { const q = p => [p[0] + p[2] * p[4], p[1] + p[3] * p[4]], a = q(r.a), b = q(r.b), e = [a[0], a[1], b[0] - a[0], b[1] - a[1], r.a[2] + r.b[2], r.a[3] + r.b[3]]; for (let j = Math.floor((Math.min(a[1], b[1]) - 4) / 32); j <= Math.floor((Math.max(a[1], b[1]) + 4) / 32); j++) for (let i = Math.floor((Math.min(a[0], b[0]) - 4) / 32); i <= Math.floor((Math.max(a[0], b[0]) + 4) / 32); i++) { const k = j * 4096 + i, L = Z.get(k); L ? L.push(e) : Z.set(k, [e]); } } }
+    const L = this.rdZ.get(Math.floor(z / 32) * 4096 + Math.floor(x / 32)); if (!L) return null; let d = 3, g = 0; for (const e of L) { const px = x - e[0], pz = z - e[1], t = clamp((px * e[2] + pz * e[3]) / (e[2] * e[2] + e[3] * e[3] || 1), 0, 1), u = px - e[2] * t, v = pz - e[3] * t, l = Math.hypot(u, v); if (l < d) { d = l; g = u * e[4] + v * e[5]; } } return d >= 3 ? null : g > 0 ? d : this.inCity(x, z) ? null : 0;
   }
   underSpan(x, z) { return !!this.unter(x, z, 0); }
   // Unterführung an dieser Stelle: Abstand zur Achse der unteren Straße kleiner als die halbe lichte Weite

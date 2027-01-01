@@ -13,7 +13,7 @@ export function stadtRand(ch, G, B, W, r, c) {
   const vor = (g, o, y0, y1, L, t, k = 1) => g.quad(P(a, o, y0), P(b, o, y0), P(b, o, y1), P(a, o, y1), hin, UV(u * k, (y1 - y0) / 2.4 * k), L, t), rueck = (g, o, y0, y1, L, t, k = 1) => g.quad(P(b, o, y0), P(a, o, y0), P(a, o, y1), P(b, o, y1), weg, UV(u * k, (y1 - y0) / 2.4 * k), L, t);
   const flach = (g, oa, ob, y, L, t = 0xffffff, oa1 = oa, ob1 = ob) => g.quad(P(a, oa, y), P(b, oa1, y), P(b, ob1, y), P(a, ob, y), AUF, [0, 0, u, 0, u, (ob - oa) / 2.4, 0, (ob - oa) / 2.4], L, t);
   vor(G, 0, 7, Y, LI.beton, 0xe6e4de); const wa = a[4], wb = b[4];
-  if (art === 'aussen') { flach(G, 0, wa, Y, LI.gehweg, 0xffffff, 0, wb); G.quad(P(a, wa, Y), P(b, wb, Y), P(b, wb + 1, 6.6), P(a, wa + 1, 6.6), AUF, [0, 0, u, 0, u, 0.5, 0, 0.5], LI.gras, 0xdfe4d0); return; }
+  if (art === 'aussen') { flach(G, 0, wa, Y, LI.gehweg, 0xffffff, 0, wb); G.quad(P(a, wa, Y), P(b, wb, Y), P(b, wb + 3, 6.64), P(a, wa + 3, 6.64), AUF, [0, 0, u, 0, u, 0.5, 0, 0.5], LI.gras, 0xdfe4d0); return; }
   const schmal = Math.min(wa, wb) < 4; if (schmal) flach(G, 0, wa, Y, LI.gehweg, 0xffffff, 0, wb); else { flach(G, 0, 2.7, Y, LI.gehweg); flach(G, 2.7, wa, Y, LI.pflaster, 0xe9e2d4, 2.7, wb); }
   const Pi = (p, d, y) => P(p, p[4] - d, y), q4 = (g, A, C, D, E, n, h, L, t) => g.quad(A, C, D, E, n, UV(u, h), L, t), stahl = art === 'br' && e.type !== 'brA';
   if (!stahl) { // Brüstung aus Naturstein
