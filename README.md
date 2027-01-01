@@ -168,6 +168,7 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/carmesh.js`, `js/karosserie.js`, `js/flotte.js` | gezeichnete Fahrzeuge (Busse, Lkw), Räder, Ersatz ohne Netz |
 | `js/scheinwerfer.js`, `js/leuchten.js` | Zwei Lichtkegel je Fahrzeug, Lage der Leuchten |
 | `js/cockpit.js`, `js/cockpitbild.js` | Cockpits aller Fahrzeuge mit Bildschirmen, Spiegeln, Regen und Wischern |
+| `js/dekor.js` | Feinheiten der Karosserien: LED-Leuchten, Lufteinlässe, Griffe, Tankklappe, Rückstrahler |
 | `js/radio.js` | Internetradio mit Suche über radio-browser.info |
 | `js/traffic.js` | Verkehr, Ampeln, Regelprüfung |
 | `js/sky.js`, `js/wolken.js`, `js/fx.js` | Himmel, Wolken, Wetter, Partikel |

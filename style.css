@@ -41,12 +41,12 @@ button:focus-visible{outline:3px solid var(--gelb);outline-offset:2px}
 #side{position:absolute;left:calc(14px + var(--sl));bottom:calc(130px + var(--sb));display:flex;gap:6px}
 #side button,#gears button,#bHand{min-width:46px;height:44px;padding:0 10px;border-radius:6px;background:rgb(21 24 27/.5);font-size:15px;touch-action:none}
 #side button.an{background:var(--gelb);color:#111}
-#pedals{position:absolute;right:calc(14px + var(--sr));bottom:calc(12px + var(--sb));display:flex;gap:12px;align-items:flex-end;touch-action:none}
-#pedals div{position:relative;border-radius:10px;background:rgb(21 24 27/.45);box-shadow:inset 0 0 0 2px rgb(243 242 236/.35);overflow:hidden;pointer-events:none}
+#pedals{position:absolute;right:calc(14px + var(--sr));bottom:calc(12px + var(--sb));display:flex;gap:12px;align-items:flex-end;touch-action:none;pointer-events:none}
+#pedals div{position:relative;border-radius:10px;background:rgb(21 24 27/.45);box-shadow:inset 0 0 0 2px rgb(243 242 236/.35);overflow:hidden;pointer-events:auto;touch-action:none}
 #pB{width:96px;height:112px}#pG{width:80px;height:150px}
 #pedals s{position:absolute;left:0;right:0;bottom:0;height:0;background:rgb(243 242 236/.5)}#pB s{background:rgb(193 18 28/.75)}
-#pedals i{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-style:normal;font-size:15px;text-shadow:0 1px 2px #000}
-#bHand{position:absolute;right:calc(118px + var(--sr));bottom:calc(136px + var(--sb));width:84px;line-height:1.05;font-size:14px!important}
+#pedals i,#pedals s{pointer-events:none}#pedals i{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-style:normal;font-size:15px;text-shadow:0 1px 2px #000}
+#bHand{position:absolute;right:calc(106px + var(--sr));bottom:calc(132px + var(--sb));width:96px;height:56px!important;line-height:1.05;font-size:15px!important;z-index:1}#bHand.dn{background:rgb(193 18 28/.8)}
 #gears{position:absolute;right:calc(216px + var(--sr));bottom:calc(14px + var(--sb));display:flex;flex-direction:column;gap:8px}#gears button{width:56px;height:52px;font-size:26px}
 .nt #touch{display:none}
 #turn{position:fixed;inset:0;display:none;place-items:center;background:rgb(21 24 27/.82);font-size:22px;text-align:center;padding:30px;z-index:5}
@@ -151,9 +151,9 @@ table{border-collapse:collapse;width:100%;font-size:16px;margin-bottom:16px}td{p
 @media (max-width:760px){.heli:not(.nt) #hTab{left:calc(50% - 20px)}}
 #nB{position:absolute;left:0;right:0;bottom:0;height:6px;background:rgb(243 242 236/.20)}#nB i{display:block;height:100%;background:var(--gelb);transform:scaleX(0);transform-origin:0 50%}
 /* Feststellbremse */
-#bPark{position:absolute;right:calc(118px + var(--sr));bottom:calc(186px + var(--sb));width:84px;height:44px;border-radius:6px;background:rgb(21 24 27/.5);touch-action:none;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13.5px}#bPark i{font-style:normal}#bPark svg{width:25px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#bPark.an{background:#b3121c;color:#fff;box-shadow:inset 0 0 0 2px rgb(255 255 255/.45)}
+#bPark{position:absolute;right:calc(106px + var(--sr));bottom:calc(196px + var(--sb));width:96px;height:44px;border-radius:6px;background:rgb(21 24 27/.5);touch-action:none;display:flex;align-items:center;justify-content:center;gap:4px;font-size:13.5px}#bPark i{font-style:normal}#bPark svg{width:25px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#bPark.an{background:#b3121c;color:#fff;box-shadow:inset 0 0 0 2px rgb(255 255 255/.45)}
 .heli #bPark,.bagger #bPark,.nt #bPark{display:none}
-@media (max-height:480px){body:not(.nt):not(.bagger):not(.heli) #aTast{top:auto;bottom:calc(174px + var(--sb));transform:none}}
+@media (max-height:480px){body:not(.nt):not(.bagger):not(.heli) #aTast{top:auto;bottom:calc(172px + var(--sb));right:calc(8px + var(--sr));transform:none}body:not(.nt):not(.bagger):not(.heli) #aTast button{min-width:0;width:92px;padding:6px 6px;font-size:14px;line-height:1.15;overflow-wrap:anywhere;hyphens:auto}body:not(.nt):not(.bagger):not(.heli) #aTast button small{font-size:11.5px}}
 @media (max-height:372px){#auf #aT{display:none}#auf{top:calc(154px + var(--st))}}
 /* Profile auf mehreren Geräten */
 #profC{display:flex;gap:7px;justify-content:center;align-items:center;flex-wrap:wrap;margin-top:9px}#profC[hidden]{display:none}#profC p{flex:0 0 100%;font-size:15px;text-shadow:0 1px 3px #000}#profM:empty{display:none}#profC button{background:var(--blau);border-radius:6px;padding:9px 16px}#profC #profW{background:var(--asph2)}
