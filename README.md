@@ -39,7 +39,7 @@ Open-World-Fahrsimulation im Browser. 27 Fahrzeuge vom Tourenwagen von 1908 bis 
 | Oldtimer | Keil-Sportwagen 1974 | 375 PS, V12 | Mittelmotor, Heckantrieb |
 | Oldtimer | Rallyewagen 1985 | 306 PS, Fünfzylinder mit Turbolader | Allrad |
 
-Die Oldtimer haben eigene Cockpits mit Zeigeruhren, die echte Werte zeigen. ABS und die übrigen Assistenzsysteme lassen sich für ein Fahrgefühl wie damals im selben Menü abschalten.
+Alle Karosserien sind eigene Entwürfe in den Maßen ihrer Klasse, aufgebaut aus Formlinien mit festen Kanten. Die Oldtimer haben eigene Cockpits mit Zeigeruhren, die echte Werte zeigen. ABS und die übrigen Assistenzsysteme lassen sich für ein Fahrgefühl wie damals im selben Menü abschalten.
 
 Auswahl im Menü „Fahrzeug“: oben nach Art sortiert, in der Mitte das Fahrzeug auf der Drehbühne (ziehen dreht es), links die Assistenzsysteme, rechts die technischen Daten.
 

@@ -19,7 +19,7 @@ export const VEHICLES = [
   {
     id: 'klein', name: 'Kleinwagen', sub: '1,0 Turbo · 95 PS · Frontantrieb',
     ref: { a100: '10,8 s', vmax: '187 km/h' },
-    colors: [0x1f5fa8, 0xdfe3e6, 0x9d1c1f, 0x3b4146, 0xd7a21d],
+    colors: [0x2c4a69, 0xd6d9da, 0x74191b, 0x3a3f43, 0x8f979c],
     dim: { l: 4.07, w: 1.76, h: 1.46, front: 0.835, clear: 0.15 },
     units: [{
       m: 1235, cg: [-1.02, 0.54], k: [0.62, 1.27, 1.22],
@@ -41,7 +41,7 @@ export const VEHICLES = [
   {
     id: 'sport', ku: 0.0004, name: 'Sportwagen', sub: '4,0 Sechszylinder-Boxer · 525 PS · Heckmotor, Heckflügel',
     ref: { a100: '3,4 s', vmax: '298 km/h' },
-    colors: [0x3f7d20, 0xd98b00, 0xe9ebe8, 0x16181b, 0x1b4fa0],
+    colors: [0xd4d7d6, 0x8d9497, 0x17191b, 0x7a1416, 0x27486b],
     dim: { l: 4.56, w: 1.93, h: 1.37, front: 0.905, clear: 0.10 },
     units: [{
       m: 1525, cg: [-1.49, 0.455], k: [0.60, 1.14, 1.14],
@@ -63,7 +63,7 @@ export const VEHICLES = [
   {
     id: 'gelaende', name: 'Geländewagen', sub: '4,0 V8 Biturbo · 422 PS · Allrad, 3 Sperren',
     ref: { a100: '5,9 s', vmax: '210 km/h' },
-    colors: [0x6f7860, 0xc9c4b6, 0x25292b, 0x7e1518, 0x35506b],
+    colors: [0x666e5b, 0xb9b5a8, 0x25292b, 0x6c1719, 0x324858],
     dim: { l: 4.72, w: 1.98, h: 1.95, front: 0.97, clear: 0.27 },
     units: [{
       m: 2520, cg: [-1.36, 0.76], k: [0.82, 1.45, 1.42],
@@ -85,7 +85,7 @@ export const VEHICLES = [
   {
     id: 'buggy', typ: 'gelaende', name: 'Strandbuggy', sub: '2,3 Boxer Turbo · 210 PS · Heckantrieb, 60 cm Federweg', body: ['gelaendeD'], rim: 0.55, rad: { n: 8, dop: 0, b: [0.03, 0.03], z: [0.4, 0.8], t: 0.04, c: 'gun' }, eye: [-1.60, 1.40, -0.28], lenker: 1,
     ref: { a100: '4,9 s', vmax: '165 km/h' },
-    colors: [0xe8590c, 0x1f7a8c, 0xf2c230, 0x8d1f2d, 0xe9e6dc],
+    colors: [0xc2501a, 0x22626f, 0xc9a038, 0x741c29, 0xd9d6cd],
     dim: { l: 3.86, w: 2.10, h: 1.78, front: 0.56, clear: 0.39 },
     units: [{
       m: 860, cg: [-1.66, 0.63], k: [0.52, 1.02, 1.05],
@@ -107,7 +107,7 @@ export const VEHICLES = [
   {
     id: 'bus', name: 'Gelenkbus', sub: '18,1 m · 360 PS · 1.700 Nm',
     ref: { a100: '–', vmax: '85 km/h' },
-    colors: [0xf2f2ee, 0xe2b007, 0xb3202a, 0x2f6f9f],
+    colors: [0xe4e4e0, 0xc79b1a, 0x8f1f27, 0x2b5c80],
     dim: { l: 18.125, w: 2.55, h: 3.10, front: 2.805, clear: 0.30 },
     units: [{
       m: 10500, cg: [-3.19, 1.12], k: [1.12, 2.95, 2.95],
@@ -136,7 +136,7 @@ export const VEHICLES = [
   {
     id: 'lkw', name: 'Sattelzug 40 t', sub: '12,8 l Diesel · 449 PS · 2.200 Nm · 12 Gänge',
     ref: { a100: '–', vmax: '89 km/h' },
-    colors: [0x1d4f86, 0xb01e23, 0xe8e8e6, 0x2e6b46],
+    colors: [0x1f446b, 0x8f1f23, 0xdadad8, 0x2b5a40],
     dim: { l: 16.5, w: 2.55, h: 4.0, front: 1.44, clear: 0.28 },
     units: [{
       m: 7900, cg: [-1.22, 1.00], k: [0.95, 1.75, 1.75],
@@ -167,7 +167,7 @@ export const VEHICLES = [
   {
     id: 'kombi', typ: 'klein', name: 'Limousine', sub: '2,0 Turbo · 299 PS · 400 Nm · Heckantrieb, 9 Gänge', body: ['kombiD'], rim: 0.70, rad: { n: 9, dop: 0, b: [0.022, 0.026], z: [0.44, 0.84], t: 0.034, c: 'alu' }, eye: [-1.40, 1.235, -0.38],
     ref: { a100: '5,9 s', vmax: '250 km/h' },
-    colors: [0x5b6770, 0x16181b, 0xe4e6e6, 0x1c3a5e, 0x5c1a1e],
+    colors: [0x2a2f34, 0x9a9fa2, 0xdcdede, 0x1c3046, 0x471519],
     dim: { l: 4.93, w: 1.85, h: 1.47, front: 0.84, clear: 0.15 },
     units: [{
       m: 1745, cg: [-1.44, 0.55], k: [0.66, 1.38, 1.34],
@@ -189,7 +189,7 @@ export const VEHICLES = [
   {
     id: 'coupe', typ: 'sport', name: 'Roadster', sub: '2,0 Saugmotor · 184 PS · 1.050 kg · Heckantrieb, Stoffverdeck', verdeck: 1, body: ['coupeD'], rim: 0.72, rad: { n: 5, dop: 1, b: [0.030, 0.023], z: [0.30, 0.90], t: 0.042, c: 'gun' }, eye: [-1.45, 1.04, -0.36],
     ref: { a100: '6,5 s', vmax: '219 km/h' },
-    colors: [0x8a1418, 0x23272b, 0xd9dcdc, 0x1d4a37, 0x2a4f8f],
+    colors: [0x74191b, 0x23272b, 0xcfd2d2, 0x1d3f31, 0x28456b],
     dim: { l: 3.88, w: 1.74, h: 1.23, front: 0.745, clear: 0.13 },
     units: [{
       m: 1120, cg: [-1.13, 0.44], k: [0.58, 1.10, 1.08],
@@ -211,7 +211,7 @@ export const VEHICLES = [
   {
     id: 'pickup', typ: 'gelaende', name: 'Pick-up', sub: '6,7 V8 Turbodiesel · 475 PS · 1.424 Nm · Allrad, Sperren, Untersetzung', body: ['pickupD'], rim: 0.62, rad: { n: 6, dop: 1, b: [0.030, 0.026], z: [0.50, 0.76], t: 0.04, c: 'gun' }, eye: [-1.42, 1.80, -0.42],
     ref: { a100: '6,7 s', vmax: '165 km/h' },
-    colors: [0x7a3b12, 0x2c3a47, 0xdadcd8, 0x1a1c1e, 0x4e5a3c],
+    colors: [0x5c3018, 0x2a3641, 0xd0d2ce, 0x1a1c1e, 0x49533b],
     dim: { l: 6.58, w: 2.12, h: 2.15, front: 1.02, clear: 0.34 },
     units: [{
       m: 3650, cg: [-1.72, 0.93], k: [0.86, 1.92, 1.86],
@@ -233,7 +233,7 @@ export const VEHICLES = [
   {
     id: 'transporter', typ: 'klein', name: 'Van', sub: '2,0 Diesel · 150 PS · 380 Nm · Frontantrieb', body: ['vanD'], rim: 0.62, rad: { n: 10, dop: 0, b: [0.030, 0.036], z: [0.30, 0.50], t: 0.02, c: 'gun' }, eye: [-0.86, 1.70, -0.52],
     ref: { a100: '12,8 s', vmax: '182 km/h' },
-    colors: [0xe9eae8, 0xe0a80c, 0x2b5c8a, 0x8f1b1e, 0x3c4347],
+    colors: [0xdcddda, 0xb98d1c, 0x2a4f70, 0x781c1e, 0x3a4045],
     dim: { l: 4.81, w: 1.90, h: 1.96, front: 0.90, clear: 0.18 },
     units: [{
       m: 2150, cg: [-1.36, 0.70], k: [0.74, 1.46, 1.42],
@@ -255,7 +255,7 @@ export const VEHICLES = [
   {
     id: 'reisebus', typ: 'bus', name: 'Reisebus', sub: '13,1 m · 476 PS · 2.300 Nm · 12 Gänge', body: ['busR'], rim: 0.60, eye: [1.56, 1.98, -0.62],
     ref: { a100: '–', vmax: '100 km/h' },
-    colors: [0xb9bfc4, 0x14324f, 0xf0f0ec, 0x7d1a1e, 0x1f4d3a],
+    colors: [0xaab0b4, 0x162f49, 0xe2e2de, 0x6c191c, 0x1f4435],
     dim: { l: 13.1, w: 2.55, h: 3.75, front: 2.80, clear: 0.30 },
     units: [{
       m: 19400, cg: [-4.52, 1.28], k: [1.18, 3.65, 3.60],
@@ -278,7 +278,7 @@ export const VEHICLES = [
   {
     id: 'kipper', typ: 'lkw', name: 'Kipper 26 t', sub: '10,7 l Diesel · 394 PS · 2.100 Nm · 6×4', body: ['kipper'], rim: 0.58, eye: [0.03, 2.50, -0.62],
     ref: { a100: '–', vmax: '85 km/h' },
-    colors: [0xd98a06, 0x1f5d3a, 0xe8e8e6, 0xa01c20, 0x28547f],
+    colors: [0xb5781a, 0x21503a, 0xd9d9d7, 0x861f22, 0x29496b],
     dim: { l: 7.8, w: 2.55, h: 3.15, front: 1.44, clear: 0.32 },
     units: [{
       m: 24200, cg: [-3.12, 1.50], k: [1.08, 2.25, 2.20],
@@ -301,7 +301,7 @@ export const VEHICLES = [
   {
     id: 'laster', typ: 'lkw', name: 'Laster 12 t', sub: '6,7 l Diesel · 250 PS · 950 Nm · Koffer mit Ladebordwand', body: ['kipper'], rim: 0.58, eye: [0.24, 2.46, -0.62], ton: 'kipper',
     ref: { a100: '–', vmax: '89 km/h' },
-    colors: [0x266e4a, 0xe8e8e6, 0x1d4f86, 0xb01e23, 0xd98a06],
+    colors: [0x265a42, 0xd9d9d7, 0x1f446b, 0x8f1f23, 0xb5781a],
     dim: { l: 8.4, w: 2.55, h: 3.45, front: 1.44, clear: 0.28 },
     units: [{
       m: 10400, cg: [-2.62, 1.32], k: [1.05, 2.35, 2.30],
@@ -389,7 +389,7 @@ export const VEHICLES = [
   {
     id: 'heli', typ: 'heli', heli: 1, name: 'Hubschrauber', sub: '2 Turbinen · 1.200 PS · 3 t · Reise 230 km/h',
     ref: { a100: '–', vmax: '255 km/h' },
-    colors: [0xc8201a, 0xf0b400, 0x1c4f8f, 0xe9ebe8, 0x2a3034],
+    colors: [0xa32320, 0xc79a18, 0x1f446b, 0xd9dbd8, 0x2a3034],
     dim: { l: 12.2, w: 2.65, h: 3.5, front: 3.0, clear: 0.05 },
     units: [{ m: 2900, cg: [-0.05, 1.45], k: [0.85, 2.1, 2.1], box: [2.65, -6.9, 1.10, 0.05, 3.1], cd: 1.5, cl: 0, aeroY: 1.4, axles: [] }],
     diff: {}, gear: { type: 'converter', ratios: [1], final: 1 }, engine: { idle: 390, max: 400, tq: [[0, 0]] }, sound: { vol: 1 },
