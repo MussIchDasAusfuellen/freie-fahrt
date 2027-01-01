@@ -1,6 +1,6 @@
 # Freie Fahrt
 
-Open-World-Fahrsimulation im Browser. 27 Fahrzeuge vom Tourenwagen von 1908 bis zum Hubschrauber, drei steuerbare Zugarten, 44 Aufträge, Autorennen, Navigation, zwei Welten, Verkehr, Fußgänger, Tageszeit und Wetter. Läuft auf Smartphone, Tablet und Computer ohne Installation.
+Open-World-Fahrsimulation im Browser. 27 Fahrzeuge vom Tourenwagen von 1908 bis zum Hubschrauber, drei steuerbare Zugarten, 44 Aufträge, Rennen auf der Straße, auf dem Meer und im Schnee, Navigation, zwei Welten, Verkehr, Fußgänger, Tageszeit und Wetter. Läuft auf Smartphone, Tablet und Computer ohne Installation.
 
 - **Falkenstadt:** erfundene deutsche Großstadt (Stadtkern 2,8 km Durchmesser, rund 1.000 Kreuzungen und 7.800 Gebäude) mit Altstadt, Bankenviertel, Gründerzeitvierteln, Siedlungen und Gewerbe, durchzogen von einem S-förmigen Fluss mit elf Brücken; dazu acht gewachsene Dörfer, Autobahn, Berge, Seen und eine abgesperrte Rennstrecke (9,2 × 9,2 km). Fernzüge, S-Bahnen und Straßenbahnen verbinden die Orte mit der Hauptstadt
 - **Schwaikheim und Winnenden:** Nachbildung aus amtlichen Geodaten des Landes Baden-Württemberg (6,4 × 4,1 km) mit Schwaikheim, der Kernstadt Winnenden samt Schelmenholz und dem dazwischen liegenden Leutenbach, ohne die Winnender Teilorte: 17.774 Gebäude mit echten Dachformen und Höhen, Dachfarben aus dem Luftbild, 2.329 gemessenen Gauben und 3.420 Schornsteinen, Straßen mit Fahrbahn- und Gehwegbreiten aus dem Liegenschaftskataster, Kreisverkehre, B 14 mit Rampen, Talbrücke und dem 1,1 km langen, durchfahrbaren Tunnel Leutenbach, Bahnstrecke mit Tunnel und S-Bahn-Betrieb (S3 Backnang–Stuttgart), Bäche, Teiche, Fußwege, Sportplätze, Weinberge, Stromleitungen und rund 124.000 Bäume und Büsche mit gemessener Höhe
@@ -68,6 +68,25 @@ Start im Menü „Aufträge“ oder an einer Markierung auf der Karte. Jeder Auf
 
 An der Zufahrt zum Fahrerlager öffnet sich die Auswahl, ebenso im Menü „Rennen“: Kartrennen, Formel-3-Rennen, Geländerennen auf der neuen, 2,2 km langen Crossstrecke mit Schanzen, Wellen und Steilkurven sowie freies Fahren auf beiden Strecken. Bis zu sieben Gegner in drei Stärken, Bestenliste je Profil (`js/rennen.js`).
 
+## Strandbad Seeheim (Falkenstadt, Südküste)
+
+Schnellreise „Strandbad Seeheim“. 1,2 km Sandstrand mit Promenade, Palmen, Sonnenschirmen, Liegen, Badegästen, Schwimmern, Volleyballfeldern und drei Stegen, die sich mit dem Auto befahren lassen.
+
+- **Wasserfahrzeuge:** Jetski, Sportboot und Segelboot. Entweder im Menü „Fahrzeug“ unter „Wasser“ wählen oder mit dem Auto auf dem Steg neben einem liegenden Boot anhalten und „steuern“ antippen
+- **Segeln:** Winkel von Großsegel und Vorsegel sowie das Ruder sind einzeln einstellbar. Der Verklicker auf dem Mast und die Windanzeige links zeigen den scheinbaren Wind, der rote Bereich den Winkel, in dem das Boot nicht segeln kann. Die grünen Striche an den Reglern markieren die günstigste Stellung, „Trimm automatik“ übernimmt das Einstellen
+- **Rennen:** Jetski-Sprint, Inselrunde, Küstenrennen, Bojenslalom, Regatta Seeheim, Inselregatta
+
+## Skigebiet Falkenhorn (Falkenstadt, Norden)
+
+Schnellreise „Skigebiet Falkenhorn“, an der Talstation „Ski anschnallen“ oder „Snowboard anschnallen“ wählen. Eine Gondelbahn und zwei Sessellifte, auf denen man mitfährt (abkürzbar), blaue, rote und schwarze Abfahrt von 1,5 bis 2,1 km Länge und ein Funpark mit Schanzen.
+
+- **Fahren:** Ohne Eingabe gleitet man, Hocke macht schneller, Bremsen stellt quer. Für einen Sprung „Sprung“ halten und loslassen. In der Luft drehen die Lenkbefehle, Bremsen greift ans Brett. Wer quer landet, stürzt
+- **Rennen:** Familienpokal, Falkenhorn-Abfahrt, Riesenslalom, Teufelsrinne und Snowboard-Cross mit Gegnern, dazu zwei Sprungwettbewerbe nach Punkten
+
+## Bergtunnel (Falkenstadt)
+
+Falkenhorntunnel (1.200 m), Steinbocktunnel (450 m), Rabentunnel (230 m), Kreuzbergtunnel (220 m) und Ahorntunnel (120 m) auf den Bergstraßen im Norden.
+
 ## Steuerung
 
 | Funktion | Touch | Controller (Xbox-Belegung) | Tastatur |
@@ -88,6 +107,11 @@ An der Zufahrt zum Fahrerlager öffnet sich die Auswahl, ebenso im Menü „Renn
 | Hubschrauber: Nase und Kurve / steigen, sinken | rundes Feld / Pedale | Linker Stick / RT, LT | W S A D / E, Q |
 | Hubschrauber: seitlich fliegen, ohne zu drehen | Pfeile über „Seitwärts“ | LB / RB | Y / X oder , / . |
 | Bagger: drehen, Ausleger / heben, senken / greifen | rundes Feld / Pedale / Greifen | Linker Stick / RT, LT / X | A D W S / E, Q / Enter |
+| Jetski, Sportboot | wie Auto | RT / LT, linker Stick | W / S, A / D |
+| Segelboot: Ruder | Lenkfeld | Linker Stick | A / D |
+| Segelboot: Großsegel dichtholen / fieren | Regler | RT / LT | W / S |
+| Segelboot: Vorsegel dichtholen / fieren | Regler | RB / LB | ↑ / ↓ |
+| Ski, Snowboard: Hocke / Bremsen / Sprung | Schaltflächen | RT / LT / A | W / S / Leertaste |
 | Bus: Türen | Türen öffnen, schließen | RB / LB | E / F |
 
 ## Fahrphysik
@@ -175,7 +199,9 @@ Keine Installation, kein Build. Die 3D-Bibliothek [Three.js](https://threejs.org
 | `js/navi.js`, `js/wegpfeil.js`, `js/karte.js`, `js/spieler.js`, `js/abgleich.js`, `js/garage.js` | Navigation, Pfeile auf der Straße, Karte, Profile und ihr Abgleich zwischen Geräten, Fahrzeugmenü |
 | `js/flug.js`, `js/heli.js` | Flugphysik, Rotor |
 | `js/gleise.js`, `js/bahnbau.js` | Trassen, Bahnhöfe, Bahnübergänge, Straßenbahngleise |
-| `js/tunnel.js` | Straßentunnel der B 14 |
+| `js/tunnel.js` | Straßentunnel in beiden Welten |
+| `js/gebiete.js`, `js/gebietsbau.js`, `js/gebietsleben.js` | Strand und Skigebiet: Form, Bauten, Badegäste, Liegeplätze, Lifte |
+| `js/sport.js`, `js/boot.js`, `js/brett.js`, `js/sportmodelle.js` | Boote, Ski und Snowboard: Rennen und Anzeigen, Fahrphysik, Modelle |
 | `js/zugmodell.js`, `js/zuege.js` | Züge und Fahrbetrieb |
 | `js/textures.js`, `js/material.js`, `js/bild.js` | Oberflächen, Shader, Spiegelungen, Bildnachbearbeitung |
 | `js/auto.js` | Fahrzeugmodelle aus Dateien, Lack, Verformung |

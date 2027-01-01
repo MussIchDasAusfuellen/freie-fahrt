@@ -12,8 +12,10 @@ export const SURF = [
   { id: 'pave', mu: 0.92, wet: 0.62, rr: 1.3, slip: 1, slide: 0.82, amp: 0.003, wl: 0.6, snd: 'road', dust: 0 },
   { id: 'rock', mu: 0.80, wet: 0.60, rr: 3.0, slip: 1.6, slide: 0.9, amp: 0.05, wl: 2.2, snd: 'gravel', dust: 0.6 },
   { id: 'water', mu: 0.38, wet: 0.38, rr: 26, slip: 2.0, slide: 0.95, amp: 0.02, wl: 3, snd: 'water', dust: 0 },
+  { id: 'sand', mu: 0.50, wet: 0.56, rr: 9, slip: 2.8, slide: 0.95, amp: 0.018, wl: 2.2, snd: 'gravel', dust: 0.8 },
+  { id: 'schnee', mu: 0.30, wet: 0.28, rr: 5, slip: 2.6, slide: 0.92, amp: 0.012, wl: 2.6, snd: 'grass', dust: 0 },
 ];
-export const S = { asphalt: 0, cobble: 1, gravel: 2, dirt: 3, grass: 4, pave: 5, rock: 6, water: 7 };
+export const S = { asphalt: 0, cobble: 1, gravel: 2, dirt: 3, grass: 4, pave: 5, rock: 6, water: 7, sand: 8, schnee: 9 };
 
 export const VEHICLES = [
   {

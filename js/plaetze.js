@@ -27,6 +27,9 @@ export const HOEFE = [
   { id: 'hFisch', art: 'heli', n: 'Landeplatz Fischbach', bei: [-2790, 2350], zu: [-2650, 2350], hx: 22, hz: 18 },
   { id: 'fahrer', art: 'lager', n: 'Fahrerlager Motodrom', bei: [2240, 1495], zu: [2220, 1380], hx: 50, hz: 30, pad: 1 },
   { id: 'cross', art: 'lager', n: 'Crossgelände', bei: [2428, 1850], zu: [2560, 1850], hx: 34, hz: 26, kies: 1 },
+  { id: 'pBad', art: 'parken', n: 'Parkplatz Strandbad', bei: [880, 3793], zu: [880, 3700], hx: 62, hz: 18 },
+  { id: 'pHafen', art: 'parken', n: 'Parkplatz Bootssteg', bei: [1290, 3793], zu: [1290, 3700], hx: 50, hz: 18 },
+  { id: 'pSki', art: 'parken', n: 'Parkplatz Skigebiet', bei: [-2590, -3034], zu: [-2590, -2960], hx: 72, hz: 18 },
 ];
 // Steinbruch: Mitte, Halbmesser, Zufahrt von der K 7001
 export const STEIN = { x: 1960, z: -2540, r: 150, bei: [2335, -2135], tor: [2118, -2452], n: 'Steinbruch Falkenstein', lade: { x: 1985, z: -2552, a: 0.5, len: 26 } }; // lade: Gleis des Portalbaggers; Halde links (v < 0), Ladespur rechts (v > 0)

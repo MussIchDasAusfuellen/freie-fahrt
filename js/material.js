@@ -1,5 +1,6 @@
 // Materialien: gemeinsame Shader-Bausteine für Himmelsspiegelung, Nässe, Schnee, Laternenlicht und Fensterlicht.
 import * as THREE from './three.js';
+import { SCHNEE_GLSL, SAND_GLSL } from './gebiete.js';
 import { LI, DI, detTable } from './textures.js';
 import { ORT, HALF, XR, WB, NX, NC } from './world.js';
 const IN = `vWP.x>-${HALF}.&&vWP.x<${XR}.&&abs(vWP.z)<${HALF}.`, FLAECHE = `vec2(${WB}.,${2 * HALF}.)`; // Kartenrechteck
@@ -19,7 +20,7 @@ uniform float uMip; uniform sampler2D uDop; uniform vec4 uDopA; uniform vec3 uDo
 vec4 fein(vec2 p){ vec4 c=texture(uDop,(p-uDopA.xy)*uDopA.z); vec2 d=abs(p-uDopM.xy); c.rgb/=max(c.a,.01); c.a=smoothstep(.5,.96,c.a)*uDopM.z*smoothstep(uDopA.w,uDopA.w*.84,max(d.x,d.y)); return c; } // feines Luftbild rund um das Fahrzeug
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-uniform sampler2D uWolk,uWolk2; uniform float uWolkF,uWolkAn;
+${ORT ? '' : SCHNEE_GLSL + SAND_GLSL}uniform sampler2D uWolk,uWolk2; uniform float uWolkF,uWolkAn;
 vec4 wk(vec2 p){ return mix(textureLod(uWolk,p,0.),textureLod(uWolk2,p,0.),uWolkF); }
 vec4 wolken(vec3 d){ vec2 p=d.xz/(1.+max(d.y,0.))*.5+.5;
 #ifdef FEINWOLK
@@ -83,12 +84,14 @@ export const reihe = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.
 const Std = (hi, p) => hi ? new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0, ...p }) : new THREE.MeshLambertMaterial(p);
 
 // Wetter auf Bodenflächen; road > 0.5: Fahrbahn
-const WEATHER = `
+const WETTER0 = `
   float up=smoothstep(.4,.8,vWN.y); float pn=vns(vWP.xz*.35)*.65+vns(vWP.xz*1.7)*.35; float pud=0.;
   if(uWet>0.){ float w=uWet*up; diffuseColor.rgb*=mix(1.,road>.5?.52:.72,w); rgh=mix(rgh,road>.5?.30:.62,w); if(road>.5){ pud=smoothstep(.60,.72,pn)*w; rgh=mix(rgh,.04,pud); diffuseColor.rgb*=1.-pud*.55; } }
-  if(uSnow>0.){ float cv=uSnow*1.5-(road>.5?.55:.12); float sn=up*smoothstep(0.,.35,cv+(pn-.5)*.9)*(road>.5?.50+.34*pn:1.); vec3 sc=vec3(.80,.85,.91)*(.86+.2*pn); if(road>.5) sc=mix(sc,vec3(.52,.54,.57),.45*vns(vWP.xz*vec2(.9,.9)+7.)); diffuseColor.rgb=mix(diffuseColor.rgb,sc,sn*.96); rgh=mix(rgh,.72,sn); }
+  if(uSnow>0.){ float cv=uSnow*1.5-(road>.5?.55:.12); float sn=up*smoothstep(0.,.35,cv+(pn-.5)*.9)*(road>.5?.50+.34*pn:1.); vec3 sc=vec3(.80,.85,.91)*(.86+.2*pn)*SK; if(road>.5) sc=mix(sc,vec3(.52,.54,.57),.45*vns(vWP.xz*vec2(.9,.9)+7.)); diffuseColor.rgb=mix(diffuseColor.rgb,sc,sn*.96); rgh=mix(rgh,.72,sn); }
   if(uIce>0.&&road>.5){ float ic=uIce*up; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.40,.46,.52),ic*(.25+.35*pn)); rgh=mix(rgh,.07+.12*pn,ic); }
 `;
+// In Falkenstadt liegt oben in den Bergen und im Skigebiet immer Schnee (TR: im Tunnel bleibt es trocken)
+const WEATHER = ORT ? WETTER0.replace('*SK', '') : 'float hS=bergS(vWP)*TR, snw=max(uSnow,hS*(road>.5?.43:1.)); ' + WETTER0.replaceAll('uSnow', 'snw').replace('SK', 'mix(1.,.74+.20*vns(vWP.xz*.045),hS)');
 // Flurstücke wie in world.js field(): je Bildpunkt gerechnet, damit Feldränder gerade laufen. Ergebnis: Art, Zufall, Abstand zum Rand
 const FLUR = `
 float noiseJ(vec2 p){ ivec2 i=ivec2(floor(p)); vec2 f=p-vec2(i),u=f*f*f*(f*(f*6.-15.)+10.); vec4 r; for(int k=0;k<4;k++){ ivec2 q=i+ivec2(k&1,k>>1); uint h=uint(q.x)*374761393u+uint(q.y)*668265263u; h=(h^(h>>13))*1274126177u; float a=float((h^(h>>16))&63u)*.0490873852; vec2 d=f-vec2(k&1,k>>1); r[k]=cos(a)*d.x+sin(a)*d.y; } return mix(mix(r.x,r.y,u.x),mix(r.z,r.w,u.x),u.y)*1.5; }
@@ -109,7 +112,7 @@ export function makeMaterials(hi, det) {
     diffuseColor.rgb*=tx.rgb*mix(vTint.rgb,vec3(1.),glass); rgh=mix(rgh,.07,glass); ${det ? `{ vec3 fT=normalize(vec3(-vWN.z,0.,vWN.x)+1e-6); float fs=dFdx(vAuv.x)*dot(dFdx(vWP),fT)+dFdy(vAuv.x)*dot(dFdy(vWP),fT); vec2 fw=fwidth(vAuv);
       if(abs(vWN.y)<.3){ float wn=vns(vWP.xz*.31+vWP.y*.23)*.6+vns(vec2(dot(vWP.xz,fT.xz)*1.9,vWP.y*.35))*.4; diffuseColor.rgb*=mix(1.,.80+.36*wn,step(${LI.fach}.-.5,vAux.x)*(1.-glass)); }
       if(vFk.w>0.&&abs(vWN.y)<.3){ float g0=glass; vec3 ww=vTint.rgb*.80*mix(1.,dLu,.5); if(max(fw.x,fw.y)*max(vFs.w,1.)<.095){ vec3 c=diffuseColor.rgb; fassade(c,rgh,vN2,ww,fs<0.?-1.:1.,fw); diffuseColor.rgb=c; float nk=1.-smoothstep(.045,.095,max(fw.x*max(vFs.w,1.),fw.y)); glass*=1.-nk; } } }` : ''} bool nas=abs(vAux.z-4.)<.5; ${ORT ? DACH : ''} if(nas){ float t=uTime*.7; vec2 q=vWP.xz; vec2 g=vec2(vns(q*2.3+vec2(t,t*.6))-vns(q*2.3+vec2(.35,0.)+vec2(t,t*.6)),vns(q*2.3+vec2(t,t*.6))-vns(q*2.3+vec2(0.,.35)+vec2(t,t*.6)))+.5*vec2(vns(q*6.1-t)-vns(q*6.1+vec2(.3,0.)-t),vns(q*6.1-t)-vns(q*6.1+vec2(0.,.3)-t)); ${det ? 'vN2=normalize(vec3(g.x*.55,1.,g.y*.55));' : ''} diffuseColor.rgb=mix(vec3(.030,.040,.026),vec3(.075,.080,.050),vns(q*1.3)); glass=.0; rgh=.05; } if(vAux.w>1.5) rgh=mix(.42,.07,glass);
-    ${WEATHER.replaceAll('uWet', 'wetT').replaceAll('uSnow', 'snoT').replaceAll('uIce', 'eisT')}
+    ${WEATHER.replace('TR', 'trocken').replaceAll('uWet', 'wetT').replaceAll('uSnow', 'snoT').replaceAll('uIce', 'eisT')}
     #ifndef STANDARD
       diffuseColor.rgb+=glass*skyEnv(reflect(normalize(vWP-cameraPosition),vWN),.1)*.42*(1.-uNight*.7); if(road>.5) diffuseColor.rgb+=skyEnv(reflect(normalize(vWP-cameraPosition),vec3(0,1,0)),.2)*(wetT*.16+pud*.35)*up;
     #endif`;
@@ -143,18 +146,18 @@ export function makeMaterials(hi, det) {
     if(w.y>.02) cd=mix(cd,mix(texture(uAtlas,vec3(p.yx*.16,${LI.acker}.),uMip).rgb,g2*1.05,smoothstep(.0,.05,cb.g-cb.r+.012))*clamp(lb/.12,.55,1.5)*mix(vec3(1.),dr,.6),w.y*nr*mix(.6,.5,fo.a));
     if(w.z>.02) cd=mix(cd,texture(uAtlas,vec3(p*.24,${LI.wald}.),uMip).rgb*.9,w.z*.85);
     if(w.w>.02){ vec3 pf=texture(uAtlas,vec3(p*.42,${LI.pflaster}.),uMip).rgb*vec3(1.02,.99,.95), as=texture(uAtlas,vec3(p*.156,${LI.asphalt}.),uMip).rgb, sc=texture(uAtlas,vec3(p*.4,${LI.schotter}.),uMip).rgb; vec3 h=mix(pf,as,max(v.x,smoothstep(.52,.6,vns(p*.021+5.)))); h=mix(h,sc,v.y); h=mix(h,vec3(.30,.115,.055)*(.8+.4*e),v.z); h=mix(h,vec3(.24,.065,.05)*(.9+.2*e),v.w); h*=mix(clamp(lb/.16,.7,1.35),1.,max(v.z,v.w)); h*=mix(vec3(1.),clamp(dr,.72,1.6),.8); cd=mix(cd,h,w.w*nr*mix(.88,.62,fo.a)); }
-    diffuseColor.rgb*=cd*tL*(.80+.26*vns(p*.22)+.14*vns(p*1.3)); float rgh=.95; float road=0.; ${WEATHER}` : `
+    diffuseColor.rgb*=cd*tL*(.80+.26*vns(p*.22)+.14*vns(p*1.3)); float rgh=.95; float road=0.; ${WEATHER.replace('TR', '1.')}` : `
     vec2 p=vWP.xz; vN2=normalize(vWN); vec4 w=vSp; float e=vns(p*.55)*.5+vns(p*2.1)*.5; w=max(w-.0,0.)*(.6+.8*vec4(e,1.-e,e,1.-e)); w=pow(w,vec4(1.6)); w/=w.x+w.y+w.z+w.w+1e-4; vec2 lk=p; vec4 fl=vec4(0.); if(w.y>.01){ fl=flur(p,lk); float kf=fl.x<.5?0.:smoothstep(.7,1.5,fl.z+(vns(p*1.7)-.5)*.9); w.x+=w.y*(1.-kf); w.y*=kf; } ${TDETAIL}
     vec3 c=vec3(0.); float mc=vns(p*.021)*.6+vns(p*.09)*.4;
     if(w.x>.01){ vec3 g=mix(texture(uAtlas,vec3(p*.52,${LI.gras}.),uMip).rgb,texture(uAtlas,vec3(p*.23,${LI.wiese}.),uMip).rgb,.25+.6*smoothstep(.35,.7,mc)); g=mix(vec3(.105,.130,.042),g,.72)*(.86+.20*vns(p*1.3)+.12*vns(p*4.7)); c+=w.x*g*mix(vec3(.84,.90,.72),vec3(1.24,1.10,.94),mc); }
     if(w.y>.01){ float L=fl.x<1.5?${LI.acker}.:fl.x<2.5?${LI.getreide}.:${LI.raps}.; vec3 k=mix(texture(uAtlas,vec3(lk.yx*.13,L),uMip).rgb,texture(uAtlas,vec3(lk*.031,L),uMip).rgb,.35)*(.72+.42*mc+.24*fl.y); if(fl.x>2.5) k*=vec3(.80,.78,.9); float sp=abs(mod(lk.y,18.)-9.); if(fl.x>1.5) k=mix(k,vec3(.13,.095,.055),(1.-smoothstep(.16,.30,abs(sp-.9)))*.75*clamp(1.6-length(vWP-cameraPosition)*.004,.25,1.)); c+=w.y*k; }
     if(w.z>.01) c+=w.z*texture(uAtlas,vec3(p*.21,${LI.wald}.),uMip).rgb*(.7+.5*mc);
     if(w.w>.01) c+=w.w*mix(texture(uAtlas,vec3(vWP.xy*.09+vWP.z*.09,${LI.fels}.),uMip).rgb,texture(uAtlas,vec3(p*.023,${LI.fels}.),uMip).rgb,.4)*(.75+.5*mc);
-    diffuseColor.rgb*=c*vTint.rgb*2.*tL; float rgh=.95; float road=0.; ${WEATHER}`, emi: LAMP,
+    diffuseColor.rgb*=c*vTint.rgb*2.*tL; float rgh=.95; float road=0.; if(vWP.z>3600.){ vec2 sa=sandS(vWP); if(sa.x>.01){ float r1=vns(p*vec2(.9,5.)+2.*vns(p*.3)),r2=vns(p*9.); vec3 sd=mix(vec3(.56,.45,.30),vec3(.66,.56,.40),vns(p*.07)*.6+r1*.4)*(.86+.16*r2); sd=mix(sd,sd*vec3(.50,.46,.42),sa.y); diffuseColor.rgb=mix(diffuseColor.rgb,sd,sa.x); rgh=mix(rgh,mix(.93,.42,sa.y),sa.x); } } ${WEATHER.replace('TR', '1.')} if(hS>.2){ float pi=vWP.z<-2940.&&abs(vWP.x+2600.)<1060.?smoothstep(.2,.6,vSp.y):0., na=clamp(1.4-length(vWP-cameraPosition)*.022,0.,1.); vec2 g=vec2(vns(p*.31+vec2(.35,0.))-vns(p*.31),vns(p*.31+vec2(0.,.35))-vns(p*.31))*1.3+na*.5*vec2(vns(p*1.7+vec2(.3,0.))-vns(p*1.7),vns(p*1.7+vec2(0.,.3))-vns(p*1.7)); vN2=normalize(vN2-vec3(g.x,0.,g.y)*mix(.95,.10,pi)*hS); diffuseColor.rgb*=mix(1.,mix(.92,1.08-.10*na*smoothstep(-.3,.7,sin(p.x*24.+1.4*vns(p*.4))),pi),hS); }`, emi: LAMP,
   });
   M.farTerrain = base(Std(false, {}), {
     key: 'ft', fcommon: ORT ? '' : FLUR, vert: `attribute vec4 col; varying vec4 vC; varying vec3 vWP; varying vec3 vWN;\n`, frag: `uniform sampler2D uOrtho; varying vec4 vC; varying vec3 vWP; varying vec3 vWN;\n`, vmain: 'vC=col; vWP=(modelMatrix*vec4(transformed,1.)).xyz; vWN=normalize(mat3(modelMatrix)*objectNormal);',
-    map: `if(uWin.z>0.&&${IN}&&texture2D(uMask,(vWP.xz+${HALF}.)/${FLAECHE}).r>.5) discard; ${ORT ? `vec2 ou=(vWP.xz+${HALF}.)/${FLAECHE}; vec2 oe=smoothstep(vec2(.5),vec2(.485),abs(ou-.5)); diffuseColor.rgb*=mix(vC.rgb*(.78+.44*vns(vWP.xz*.05)),luft(texture2D(uOrtho,ou).rgb),oe.x*oe.y);` : `{ vec3 k=vC.rgb; vec2 lk; if(vC.a>.02){ vec4 fl=flur(vWP.xz,lk); vec3 f=fl.x<.5?vec3(.085,.115,.036):fl.x<1.5?vec3(.150,.098,.055):fl.x<2.5?vec3(.235,.195,.078):vec3(.36,.32,.028); f*=.78+.44*fl.y; f=mix(vec3(.05,.075,.024),f,smoothstep(1.,4.,fl.z)); k=mix(k,f,smoothstep(.3,.7,vC.a)); } diffuseColor.rgb*=k*(.74+.30*vns(vWP.xz*.05)+.22*vns(vWP.xz*.011)); }`} float rgh=.95; float road=0.; if(uSnow>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.89),uSnow*smoothstep(.5,.8,vWN.y)*.9);`,
+    map: `if(uWin.z>0.&&${IN}&&texture2D(uMask,(vWP.xz+${HALF}.)/${FLAECHE}).r>.5) discard; ${ORT ? `vec2 ou=(vWP.xz+${HALF}.)/${FLAECHE}; vec2 oe=smoothstep(vec2(.5),vec2(.485),abs(ou-.5)); diffuseColor.rgb*=mix(vC.rgb*(.78+.44*vns(vWP.xz*.05)),luft(texture2D(uOrtho,ou).rgb),oe.x*oe.y);` : `{ vec3 k=vC.rgb; vec2 lk; if(vC.a>.02){ vec4 fl=flur(vWP.xz,lk); vec3 f=fl.x<.5?vec3(.085,.115,.036):fl.x<1.5?vec3(.150,.098,.055):fl.x<2.5?vec3(.235,.195,.078):vec3(.36,.32,.028); f*=.78+.44*fl.y; f=mix(vec3(.05,.075,.024),f,smoothstep(1.,4.,fl.z)); k=mix(k,f,smoothstep(.3,.7,vC.a)); } diffuseColor.rgb*=k*(.74+.30*vns(vWP.xz*.05)+.22*vns(vWP.xz*.011)); }`} float rgh=.95; float road=0.; ${ORT ? '' : 'if(vWP.z>3600.){ vec2 sa=sandS(vWP); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.46,.31)*(1.-.5*sa.y),sa.x); }'} float snF=${ORT ? 'uSnow' : 'max(uSnow,bergS(vWP))'}; if(snF>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.89),snF*smoothstep(.5,.8,vWN.y)*.9);`,
   });
   // Laub
   const sway = 'float sw=sin(uTime*1.3+instanceMatrix[3].x*.31+instanceMatrix[3].z*.17+position.y*.4)*.012*position.y; transformed.x+=sw*(1.+uRain); transformed.z+=sw*.6;';
@@ -162,7 +165,7 @@ export function makeMaterials(hi, det) {
     key, vert: 'attribute vec2 auv; attribute float ao; varying vec2 vAuv; varying float vAo; varying vec3 vWP; varying vec3 vWN; varying vec3 vIC; varying vec2 vBo;\n', vcommon: 'uniform float uTime,uRain; uniform vec2 uStu;\n', vbegin: extra, vmain: 'vAuv=auv; vAo=ao; vIC=iK; vBo=instanceMatrix[3].xz; vec4 wp=modelMatrix*instanceMatrix*vec4(transformed,1.); vWP=wp.xyz; vWN=normalize(mat3(instanceMatrix)*objectNormal);',
     frag: 'uniform sampler2D uLeaf,uFernN; uniform sampler2DArray uAtlas; varying vec2 vAuv; varying float vAo; varying vec3 vWP; varying vec3 vWN; varying vec3 vIC; varying vec2 vBo;\n',
     map: `{ float bd=distance(vBo,cameraPosition.xz), ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); ${stufe === 2 ? 'vec3 kn=cross(dFdx(vWP),dFdy(vWP)); if((bd-uStu.y)/24.+1.<=ig||abs(dot(normalize(kn.xz+1e-6),normalize(cameraPosition.xz-vBo)))<.34) discard;' : `${stufe ? 'if((bd-uStu.x)/10.+1.<=ig||(bd-uStu.y)/24.+1.>ig) discard;' : 'if((bd-uStu.x)/10.+1.>ig) discard;'}`} } vec4 tx; float md=clamp(length(vWP-cameraPosition)*.004,0.,.28); ${fern ? 'tx=texture2D(uLeaf,vAuv); tx.rgb=pow(tx.rgb,vec3(2.2)); ' : `if(vAuv.x>1.5) tx=vec4(texture(uAtlas,vec3(vAuv-2.,${LI.rinde}.),uMip).rgb,1.); else { tx=texture2D(uLeaf,vAuv); }`} float bk=${fern ? '0.' : 'step(1.5,vAuv.x)'};
-      vec3 lc=tx.rgb*mix(vIC*vec3(.60,.62,.56),vec3(1.),bk); float lm=dot(lc,vec3(.3,.59,.11)); lc=mix(lc,vec3(lm)*vec3(1.04,1.02,.84),.36*(1.-bk)); diffuseColor=vec4(pow(lc*3.,vec3(1.25))*.333*vAo,mix(smoothstep(.12,.62,tx.a+md),1.,bk)); float rgh=.9; if(uSnow>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.88),uSnow*(.35+.5*smoothstep(-.1,.7,vWN.y))*step(.25,vns(vWP.xy*3.+vWP.z)));`,
+      vec3 lc=tx.rgb*mix(vIC*vec3(.60,.62,.56),vec3(1.),bk); float lm=dot(lc,vec3(.3,.59,.11)); lc=mix(lc,vec3(lm)*vec3(1.04,1.02,.84),.36*(1.-bk)); diffuseColor=vec4(pow(lc*3.,vec3(1.25))*.333*vAo,mix(smoothstep(.12,.62,tx.a+md),1.,bk)); float rgh=.9; float snF=${ORT ? 'uSnow' : 'max(uSnow,bergS(vWP)*.62)'}; if(snF>0.) diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.83,.88),snF*(.35+.5*smoothstep(-.1,.7,vWN.y))*step(.25,vns(vWP.xy*3.+vWP.z)));`,
     normal: fern ? '{ vec3 p1=dFdx(vWP),p2=dFdy(vWP); vec2 u1=dFdx(vAuv),u2=dFdy(vAuv); float sg=sign(u1.x*u2.y-u2.x*u1.y); vec3 T=normalize(p1*u2.y-p2*u1.y+1e-7)*sg,F=normalize(vec3(-T.z,0.,T.x)); if(dot(F,cameraPosition-vWP)<0.) F=-F; vec3 q=texture2D(uFernN,vAuv).rgb*2.-1.; vec3 nW=normalize(T*q.x+vec3(0.,q.y,0.)+F*max(q.z,.0)*.9); normal=normalize((viewMatrix*vec4(nW,0.)).xyz); }' : '{ vec2 lv=vAuv*vec2(44.,22.); vec3 nW=normalize(vWN+(1.-bk)*1.1*(vec3(vns(lv),vns(lv+17.),vns(lv+31.))-.5)); normal=normalize((viewMatrix*vec4(nW,0.)).xyz); }', emi: 'totalEmissiveRadiance+=diffuseColor.rgb*uNight*uCity*vec3(1.,.74,.42)*(.10+.16*smoothstep(.9,-.6,vWN.y)); { float tr=max(dot(normalize(vWP-cameraPosition),uSunDir),0.); totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.1,1.05,.45)*uSunCol*(tr*tr*tr*.36+.020)*vAo*vAo; }',
   });
   M.leaf = leaf('lf', sway, 0, 0); M.leafMitte = leaf('lm', sway, 0, 1); M.leafFar = leaf('lr', 'if(distance(instanceMatrix[3].xz,cameraPosition.xz)<uStu.y-26.) transformed*=0.;', 1, 2);

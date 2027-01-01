@@ -1,4 +1,5 @@
 // Himmel, Sonnenstand (50° N), Mond, Wolken, Wetter, Niederschlag, Wasserfläche
+import { ORT } from './world.js';
 import * as THREE from './three.js';
 import { clamp, lerp, smooth } from './util.js';
 import { U, COMMON } from './material.js';
@@ -35,6 +36,11 @@ function kaskade() {
 		#endif`);
 }
 
+// Wasserbild; feld: bewegtes Wellenfeld rund um ein Boot (boot.js), sonst die ruhige Fläche bis zum Horizont
+export const wasserFrag = feld => COMMON + `varying vec3 vW; uniform vec3 fogC; uniform float fogD; uniform vec4 uLoch; ${feld ? 'varying vec2 vG; varying float vK;' : ''} void main(){ ${feld ? '' : 'if(uLoch.w>.5&&max(abs(vW.x-uLoch.x),abs(vW.z-uLoch.y))<uLoch.z) discard;'} vec3 v=vW-cameraPosition; float D=length(v); v/=D; float k=smoothstep(900.,20.,D); vec2 p=vW.xz; vec2 g=vec2(0.); for(int i=0;i<3;i++){ float s=.13*pow(2.3,float(i)); vec2 q=p*s+uTime*vec2(.22,.17)*(1.+float(i)*.5); float a=vns(q); g+=vec2(vns(q+vec2(.35,0.))-a,vns(q+vec2(0.,.35))-a)*(.9-float(i)*.2); } ${feld ? 'vec3 n=normalize(vec3(g.x*.42*k-vG.x,1.,g.y*.42*k-vG.y));' : 'vec3 n=normalize(vec3(g.x*.42*k,1.,g.y*.42*k));'} float f=.03+.97*pow(1.-max(dot(-v,n),0.),5.); vec3 r=reflect(v,n); r.y=abs(r.y); vec3 deep=mix(vec3(.012,.05,.055),uZen*.10,.4)*(.25+dot(uHor,vec3(.33))); ${ORT ? '' : 'float fl=p.y>3880.?smoothstep(4095.,3930.,p.y):0.; deep=mix(deep,mix(vec3(.030,.190,.190),vec3(.16,.34,.29),fl*fl)*(.30+.95*dot(uHor,vec3(.33))),fl*.85);'} vec3 c=mix(deep,skyEnv(r,.05),f); c+=uSunCol*pow(max(dot(r,uSunDir),0.),260.)*3.; ${feld ? 'c=mix(c,vec3(.80,.86,.88)*(.25+dot(uHor,vec3(.5))),smoothstep(.55,1.05,vK+.35*(vns(p*1.9+uTime*.3)-.5))*.55);' : ''} float fg=1.-exp(-fogD*fogD*D*D); c=mix(c,fogC,fg); gl_FragColor=vec4(c,mix(${ORT ? '.86' : 'mix(.90,.50,fl*fl)'},1.,f));
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }`;
 export class Sky {
   constructor(scene, renderer, q) {
     this.scene = scene; this.r = renderer; this.q = q; this.time = 13; this.mode = 'sync'; this.speed = 1; this.w = 'sonne'; this.auto = false; this.cur = { ...WEATHER.sonne }; this.fade = 1; this.flash = 0; this.surf = { wet: 0, snow: 0, ice: 0 };
@@ -62,10 +68,7 @@ export class Sky {
     const m = q.drops, f = new Float32Array(m * 3); for (let i = 0; i < f.length; i++) f[i] = Math.random(); const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(f, 3));
     this.snow = new THREE.Points(sg, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { t: { value: 0 }, c: { value: new THREE.Vector3() }, col: { value: C(1, 1, 1) }, a: { value: 0 }, h: { value: 600 } }, vertexShader: 'uniform float t,h; uniform vec3 c; varying float vA; void main(){ vec3 B=vec3(40.,22.,40.); vec3 o=position*B+vec3(sin(t*.8+position.y*40.)*.7+t*.9,-1.7*t,cos(t*.6+position.x*30.)*.7); vec3 q=mod(o-c,B)-B*.5; vec4 m=viewMatrix*vec4(c+q,1.); vA=smoothstep(20.,8.,length(q)); gl_Position=projectionMatrix*m; gl_PointSize=clamp(h*.028*(.6+position.z)/-m.z,1.,14.); }', fragmentShader: 'uniform vec3 col; uniform float a; varying float vA; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(col,a*vA*smoothstep(.5,.15,d)); }' })); this.snow.frustumCulled = false; scene.add(this.snow);
     // Wasser
-    const wg = new THREE.PlaneGeometry(18000, 18000, 1, 1).rotateX(-Math.PI / 2); this.water = new THREE.Mesh(wg, new THREE.ShaderMaterial({ transparent: true, uniforms: { ...U, fogC: { value: scene.fog.color }, fogD: { value: 0 } }, vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: COMMON + `varying vec3 vW; uniform vec3 fogC; uniform float fogD; void main(){ vec3 v=vW-cameraPosition; float D=length(v); v/=D; float k=smoothstep(900.,20.,D); vec2 p=vW.xz; vec2 g=vec2(0.); for(int i=0;i<3;i++){ float s=.13*pow(2.3,float(i)); vec2 q=p*s+uTime*vec2(.22,.17)*(1.+float(i)*.5); float a=vns(q); g+=vec2(vns(q+vec2(.35,0.))-a,vns(q+vec2(0.,.35))-a)*(.9-float(i)*.2); } vec3 n=normalize(vec3(g.x*.42*k,1.,g.y*.42*k)); float f=.03+.97*pow(1.-max(dot(-v,n),0.),5.); vec3 r=reflect(v,n); r.y=abs(r.y); vec3 deep=mix(vec3(.012,.05,.055),uZen*.10,.4)*(.25+dot(uHor,vec3(.33))); vec3 c=mix(deep,skyEnv(r,.05),f); c+=uSunCol*pow(max(dot(r,uSunDir),0.),260.)*3.; float fg=1.-exp(-fogD*fogD*D*D); c=mix(c,fogC,fg); gl_FragColor=vec4(c,mix(.86,1.,f));
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }` })); this.water.renderOrder = 2; scene.add(this.water);
+    const wg = new THREE.PlaneGeometry(18000, 18000, 1, 1).rotateX(-Math.PI / 2); this.water = new THREE.Mesh(wg, new THREE.ShaderMaterial({ transparent: true, uniforms: { ...U, fogC: { value: scene.fog.color }, fogD: { value: 0 }, uLoch: { value: new THREE.Vector4(0, 0, 0, 0) } }, vertexShader: 'varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }', fragmentShader: wasserFrag(0) })); this.water.renderOrder = 2; scene.add(this.water);
     this.zen = C(0, 0, 0); this.hor = C(0, 0, 0); this.sc = C(0, 0, 0); this.sunDir = new THREE.Vector3(0, 1, 0);
   }
   set(w) { this.auto = w === 'auto'; if (!this.auto) this.w = w; else this.nextT = 0; }
