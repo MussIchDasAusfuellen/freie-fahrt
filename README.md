@@ -12,12 +12,12 @@ Open-World-Fahrsimulation im Browser. 17 Fahrzeuge vom Go-Kart bis zum Hubschrau
 | Klasse | Fahrzeug | Leistung | Antrieb |
 |---|---|---|---|
 | Pkw | Kleinwagen | 95 PS | Front |
-| Pkw | Limousine | 190 PS, Diesel | Heck |
-| Pkw | Sportcoupé | 510 PS | Heck |
-| Pkw | Sportwagen | 560 PS | Allrad |
+| Pkw | Limousine | 299 PS, Turbo | Heck |
+| Pkw | Roadster mit Stoffverdeck | 184 PS | Heck |
+| Pkw | Sportwagen | 525 PS, Sechszylinder-Boxer | Heckmotor, Heckantrieb |
 | Gelände | Geländewagen | 422 PS | Allrad, 3 Sperren, Untersetzung |
 | Gelände | Strandbuggy | 210 PS, Boxer | Heck, 52 bis 62 cm Federweg |
-| Gelände | Pick-up | 240 PS, Diesel | Allrad, Untersetzung |
+| Gelände | Pick-up | 475 PS, V8-Diesel | Allrad, 3 Sperren, Untersetzung |
 | Pkw | Van | 150 PS, Diesel | Front |
 | Nutzfahrzeug | Kipper 26 t | 394 PS, Diesel | 6×4 |
 | Nutzfahrzeug | Sattelzug 40 t | 449 PS, Diesel | Heck |
@@ -68,7 +68,8 @@ An der Zufahrt zum Fahrerlager öffnet sich die Auswahl, ebenso im Menü „Renn
 | Schalten von Hand | + / − | RB / LB | E / Q |
 | Zurücksetzen, reparieren | Zurück | B | R |
 | Fahrzeug / Kamera | oben rechts | Ansicht / Y | V / C |
-| Sperren und Untersetzung (Geländewagen) | Sperren | X | X |
+| Sperren und Untersetzung (Geländewagen, Pick-up) | Sperren | X | X |
+| Verdeck öffnen und schließen (Roadster, bis 50 km/h) | Verdeck | X | X |
 | Messwerte | Menü | Steuerkreuz ↓ | T |
 | Auftrag annehmen | Schaltfläche | X | Enter |
 | Blaulicht | Blaulicht | X | X |
@@ -89,7 +90,7 @@ Jeder Fahrzeugteil ist ein starrer Körper mit sechs Freiheitsgraden, gerechnet 
 - **Gelenke:** Königszapfen und Drehkranz mit Wank- und Knickkopplung
 - **Unfälle:** Impulsrechnung mit Reibung. Die Karosserie hängt an einem Gitter aus Knoten und Stäben mit Knautschzonen und steifer Fahrgastzelle (`js/schaden.js`): Blech faltet sich, Scheiben reißen, Leuchten erlöschen, Stoßfänger und Anbauteile reißen ab. Dazu verbogene Spur, Reifenpanne, Kühler- und Motorschaden
 
-Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Klasse. Trägheitsmomente, Feder- und Dämpferraten, Reifenbeiwerte und einzelne Übersetzungen sind geschätzt oder so berechnet, dass die Fahrleistungen passen. Die Karosserien der Pkw und des Pick-ups sind freie 3D-Modelle ohne Marken (siehe Quellen), Geländewagen, Busse, Lkw und Strandbuggy eigene Entwürfe. Kein Fahrzeug bildet ein bestimmtes Serienmodell nach.
+Die Daten stammen aus veröffentlichten Angaben zu Fahrzeugen der jeweiligen Klasse. Trägheitsmomente, Feder- und Dämpferraten, Reifenbeiwerte und einzelne Übersetzungen sind geschätzt oder so berechnet, dass die Fahrleistungen passen. Alle fahrbaren Fahrzeuge sind eigene Entwürfe in der Größe und Technik ihrer Klasse und bilden kein bestimmtes heutiges Serienmodell nach. Die Autos im Verkehr sind freie 3D-Modelle ohne Marken (siehe Quellen).
 
 ## Bahn
 
@@ -188,12 +189,11 @@ Welt direkt öffnen: `?welt=schwaikheim` oder `?welt=falkenstadt`
 |---|---|---|
 | Schwaikheim und Winnenden: Geländemodell DGM1, 3D-Gebäude LoD2, Basis-DLM, ALKIS, Oberflächenmodell, Luftbild | LGL-BW (2026), www.lgl-bw.de, bearbeitet | [Datenlizenz Deutschland – Namensnennung – Version 2.0](https://www.govdata.de/dl-de/by-2-0) |
 | Winnenden und Leutenbach: Achsen von Straßen, Wegen, Bahn und Bächen (basemap.de Web Vektor) | © basemap.de / BKG (2026), Datenquellen: GeoBasis-DE, bearbeitet | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de) |
-| Sportcoupé | [Generic Sport Coupé Car](https://sketchfab.com/3d-models/820a13c4831c41959ce75e6c2014e882), Márcio Meireles, bearbeitet | CC BY 4.0 |
-| Gelenkbus, Reisebus, Sattelzug, Kipper, Lkw im Verkehr | eigene Modelle, mit eigenem Werkzeug gerechnet | – |
-| Limousine | [Generic Sedan Car](https://sketchfab.com/3d-models/58c33766470d46e7b2aed542650494e5), Márcio Meireles, bearbeitet | CC BY 4.0 |
-| Kleinwagen, Pick-up, Van, Verkehr, geparkte Autos | [Generic passenger car pack](https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5), Comrade1280, bearbeitet | CC BY 4.0 |
-| Sportwagen | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, nach „Free Concept Car 004“ von Unity Fan, bearbeitet, Logos entfernt | CC BY 4.0 |
-| Geländewagen | eigener Entwurf | eigene Arbeit |
+| Verkehr und frühere Modelle | [Generic Sport Coupé Car](https://sketchfab.com/3d-models/820a13c4831c41959ce75e6c2014e882), Márcio Meireles, bearbeitet | CC BY 4.0 |
+| Alle fahrbaren Fahrzeuge, Lkw im Verkehr | eigene Modelle, mit eigenem Werkzeug gerechnet | – |
+| Verkehr und frühere Modelle | [Generic Sedan Car](https://sketchfab.com/3d-models/58c33766470d46e7b2aed542650494e5), Márcio Meireles, bearbeitet | CC BY 4.0 |
+| Verkehr, geparkte Autos | [Generic passenger car pack](https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5), Comrade1280, bearbeitet | CC BY 4.0 |
+| Frühere Modelle | [Car Concept](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept), © 2024 Darmstadt Graphics Group GmbH, Eric Chadwick, nach „Free Concept Car 004“ von Unity Fan, bearbeitet, Logos entfernt | CC BY 4.0 |
 | Texturen für Boden, Putz, Dächer, Rinde | ambientCG, Poly Haven, Nobiax/yughues, bearbeitet | CC0 |
 | Laub von Buche, Eiche, Ulme | LordSamueliSolo / LadyLionStudios, Sketchfab ([Buche](https://sketchfab.com/3d-models/beech-trees-free-low-poly-f59546058ee44e73920e79fa78614f21), [Eiche](https://sketchfab.com/3d-models/oak-trees-free-low-poly-7a689370f9ec46cea2cbc94641c225e6), [Ulme](https://sketchfab.com/3d-models/elm-trees-free-low-poly-352c29c013434d6585e74332699310e2)), bearbeitet | CC BY 4.0 |
 | Motoren, Hupen, Anlasser, Fehlzündungen, Hubschrauber | siehe [data/ton/QUELLEN.md](data/ton/QUELLEN.md) | CC0, CC BY 3.0, CC BY 4.0 |
